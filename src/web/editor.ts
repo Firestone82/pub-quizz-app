@@ -62,7 +62,7 @@ function changed(): void {
   status();
   drawTree();
   drawFiles();
-  drawPreview();
+  drawProblems();
   clearTimeout(timer);
   timer = window.setTimeout(() => void save(), 500);
 }
@@ -502,22 +502,16 @@ function drawForm(): void {
   const r = q ? roundOf(q.id) : findRound(selected);
   $('form').replaceChildren(...(selected === QUIZ && file ? quizForm() : q && r ? questionForm(q, r) : r ? roundForm(r)
     : [h('h2', {}, t.editor.nothing), h('p', {}, file ? t.editor.firstRound : t.editor.firstQuiz)]));
-  drawPreview();
+  drawProblems();
 }
 
-function drawPreview(): void {
+/** What still keeps the open question out of the game. */
+function drawProblems(): void {
   const q = findQuestion(selected);
   const bad = $('bad');
-  if (q && bad) {
-    bad.replaceChildren(...problems(q).map((p) => h('li', {}, p)));
-    bad.hidden = !bad.childElementCount;
-  }
-  $('preview').hidden = !q;
-  if (!q) return;
-  $('preview').replaceChildren(h('h2', {}, t.editor.onPhone), h('div', { class: 'phone' },
-    h('strong', {}, q.text || t.editor.questionText),
-    (q.image || q.audio) && h('i', {}, q.image && q.audio ? t.phone.media.both : q.image ? t.phone.media.image : t.phone.media.audio),
-    q.options.map((o, i) => h('div', { class: `c${i}` }, h('b', {}, LETTERS[i]), h('span', {}, o || t.editor.optionText)))));
+  if (!q || !bad) return;
+  bad.replaceChildren(...problems(q).map((p) => h('li', {}, p)));
+  bad.hidden = !bad.childElementCount;
 }
 
 // ---------- header ----------
