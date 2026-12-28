@@ -38,6 +38,7 @@ export const en = {
     locked: 'Locked',
     paused: 'Paused',
     ready: 'Get ready',
+    optionsIn: 'Options in',
     questionNo: (no: number, of: number): string => `Question ${no} of ${of}`,
     wake: 'Click for full screen and sound',
     fullscreen: 'Full screen',

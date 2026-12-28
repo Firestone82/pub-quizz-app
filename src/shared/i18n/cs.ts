@@ -37,6 +37,7 @@ export const cs: Messages = {
     locked: 'Zamčeno',
     paused: 'Pozastaveno',
     ready: 'Připravte se',
+    optionsIn: 'Možnosti za',
     questionNo: (no, of) => `Otázka ${no} z ${of}`,
     wake: 'Klikni pro celou obrazovku a zvuk',
     fullscreen: 'Celá obrazovka',

@@ -36,6 +36,7 @@ function connect(): void {
 }
 
 const clock = new Countdown((left, share, paused) => {
+  $('lead').hidden = view?.phase !== 'preview' || left === null;
   if (view?.phase === 'ready') {
     $('timer').hidden = $('clock').hidden = true;
     drawReady(left, paused);
@@ -44,7 +45,11 @@ const clock = new Countdown((left, share, paused) => {
   if (view?.phase === 'preview') {
     $('timer').hidden = $('clock').hidden = true;
     const soon = document.getElementById('soon');
-    if (soon) soon.textContent = t.optionsIn(left, paused);
+    // The countdown is in the side panel; only waiting for a click is said under the question.
+    if (soon) soon.textContent = left === null ? t.optionsIn(null, false) : '';
+    const text = String(Math.max(1, left ?? 1));
+    if ($('leadLeft').textContent !== text) { $('leadLeft').textContent = text; pop($('leadLeft')); }
+    $('leadHeld').style.visibility = paused ? 'visible' : 'hidden';
     return;
   }
   const stopped = left === null && view?.phase === 'locked';
