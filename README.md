@@ -33,14 +33,19 @@ npm start
 2. Click **Open presentation** and choose **On this computer**, then move that window to the TV or projector. If the TV has its own notebook, choose **On another device** and open the address there.
 3. Players scan the QR code and enter a name.
 4. Click **Start game**, then go on with the big button, `→` or a slide clicker.
+5. At the end every phone shows its place and who is just ahead and just behind. **Export the results** saves a table for Excel with everybody's answers.
 
 The app is in English and Czech. **Settings** has one language for the app and one for the quiz, which the presentation and the phones use.
+
+It also has six colour themes. Light or dark is chosen separately for the audience and for the quizmaster.
+
+![The six colour themes, dark and light](docs/images/themes.jpg)
 
 Scoring, time limits, when answers are shown and what to do when phones cannot connect: [docs/usage.md](docs/usage.md).
 
 ## Create a quiz
 
-Use the built-in editor, or let an AI agent write the file. [AGENTS.md](AGENTS.md) leads it to the [quiz guide](docs/creating-quizzes.md), so a request like this is enough:
+Use the built-in editor with pictures, sounds and sources, or let an AI agent write the file. [AGENTS.md](AGENTS.md) leads it to the [quiz guide](docs/creating-quizzes.md), so a request like this is enough:
 
 > Create a quiz about space with 3 rounds of 5 questions and a tiebreak. Verify every answer and add its source.
 

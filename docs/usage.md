@@ -54,6 +54,8 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 
 The **App** section has the language of the game page and the editor, the address the QR code leads to, six colour themes, each with its own accent, light or dark separately for the audience (presentation and phones) and for you (game page and editor), when the QR code is shown, animations and volume.
 
+![The six colour themes, dark and light](images/themes.jpg)
+
 ## Editor
 
 ![Quiz editor](images/editor.jpg)
