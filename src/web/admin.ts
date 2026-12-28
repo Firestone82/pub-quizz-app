@@ -148,28 +148,28 @@ function settings(v: AdminView): Node {
     v.quizzes.length || v.phase !== 'lobby' ? h('section', { class: 'gameRules' }, h('h2', {}, t.admin.gameRules(v.title)),
       v.phase !== 'lobby' && h('p', { class: 'warn' }, t.admin.running),
       origin(v), rulesForm(v.rules, setRules, v.defaults, v.frozen)) : '',
-    h('section', {}, h('h2', {}, t.admin.app),
+    h('section', {}, h('h2', {}, t.admin.app), h('div', { class: 'rules' },
       h('div', {}, h('label', { class: 'label', htmlFor: 'lang' }, t.admin.language),
         h('select', { id: 'lang', onchange: (e: Event) => config({ lang: (e.target as HTMLSelectElement).value }) },
           Object.entries(LANGUAGES).map(([code, l]) => h('option', { value: code, selected: code === c.lang }, l.name))),
-        h('p', { class: 'muted' }, t.admin.languageHelp)),
-      h('fieldset', { class: 'loose' }, h('legend', {}, t.admin.qrDuring),
+        h('p', { class: 'help' }, t.admin.languageHelp)),
+      h('div', {}, h('label', { class: 'label', htmlFor: 'net' }, t.admin.address),
+        h('select', { id: 'net', disabled: !v.addresses.length, onchange: (e: Event) => config({ url: (e.target as HTMLSelectElement).value }) },
+          v.addresses.length ? v.addresses.map((n) => h('option', { value: n.url, selected: n.url === v.url }, `${n.name}: ${n.url}`))
+            : h('option', {}, t.admin.noNetwork)),
+        h('p', { class: 'help' }, t.admin.addressHelp)),
+      h('fieldset', {}, h('legend', {}, t.admin.qrDuring),
         qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
         qrMode('toggle', t.admin.qrToggle, t.admin.qrToggleHelp),
         qrMode('always', t.admin.qrAlways, t.admin.qrAlwaysHelp)),
-      h('div', { class: 'pair' }, h('fieldset', { class: 'loose' }, h('legend', {}, t.admin.look),
-        check('motion', t.admin.motion, t.admin.motionHelp)),
-      h('div', { class: 'loose' }, h('label', { class: 'label', htmlFor: 'volume' }, t.admin.volume),
+      h('fieldset', {}, h('legend', {}, t.admin.look),
+        check('motion', t.admin.motion, t.admin.motionHelp),
+        h('label', { class: 'volume', htmlFor: 'volume' }, t.admin.volume),
         h('div', { class: 'inline' }, h('input', {
           type: 'range', id: 'volume', min: 0, max: 100, step: 5, value: c.volume,
           oninput: (e: Event) => { volume.value = `${(e.target as HTMLInputElement).value} %`; },
           onchange: (e: Event) => config({ volume: Number((e.target as HTMLInputElement).value) }),
-        }), volume)))),
-    h('section', {}, h('h2', {}, t.admin.network),
-      h('div', {}, h('label', { class: 'label', htmlFor: 'net' }, t.admin.address),
-        h('select', { id: 'net', disabled: !v.addresses.length, onchange: (e: Event) => config({ url: (e.target as HTMLSelectElement).value }) },
-          v.addresses.length ? v.addresses.map((n) => h('option', { value: n.url, selected: n.url === v.url }, `${n.name}: ${n.url}`))
-            : h('option', {}, t.admin.noNetwork)))));
+        }), volume)))));
 }
 
 function showPart(): void {

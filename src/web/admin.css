@@ -69,8 +69,7 @@ td:last-child { white-space: nowrap; text-align: end; padding-inline-end: 0; }
 #settings section { display: grid; gap: 18px; padding-bottom: 26px; border-bottom: 1px solid #cfdcd5; }
 #settings section:last-child { border: 0; }
 #settings h2 { font-size: 30px; }
-#settings select { max-width: 520px; }
-#settings input[type=range] { padding: 0; max-width: 320px; accent-color: var(--moss); border: 0; }
+#settings input[type=range] { flex: 1; width: auto; min-width: 0; padding: 0; accent-color: var(--moss); border: 0; }
 /* The address to type into the other device has to be readable at a glance. */
 .far .address { display: block; margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: #eef4f1; font: 700 26px/1.2 "Barlow Condensed", sans-serif; letter-spacing: .02em; overflow-wrap: anywhere; user-select: all; }
 .far p + p { margin-top: 10px; }
@@ -87,12 +86,13 @@ form.set { display: grid; gap: 22px; }
 .origin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 16px; border-radius: 12px; background: #eef4f1; margin-bottom: 12px; }
 .origin p { flex: 1 1 280px; }
 .origin.differs { background: #fff1c9; }
-#settings .label { display: block; font-weight: 700; margin-bottom: 10px; }
-#settings .loose > .label { margin-bottom: 4px; }
+#settings .label { display: block; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+#settings .help { font-size: 15px; margin-top: 4px; color: #3f5449; }
+#settings .volume { display: block; margin-top: 8px; }
+#settings .inline { flex-wrap: nowrap; }
 .set .label { font-weight: 700; padding: 0; margin-bottom: 4px; display: block; }
 .rounds label small { margin-inline-start: auto; text-align: end; }
 fieldset .check span, .rounds .check span { overflow-wrap: anywhere; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; align-items: start; }
 .warn { background: #fff1c9; border-radius: 10px; padding: 12px 16px; }
 @media (max-width: 1100px) { #title { max-width: 200px; } }
 @media (max-width: 960px) {
@@ -100,5 +100,4 @@ fieldset .check span, .rounds .check span { overflow-wrap: anywhere; }
   #cols { grid-template-columns: minmax(0, 1fr); }
   #people { border: 0; border-top: 1px solid #cfdcd5; }
   #controls { position: sticky; bottom: 0; }
-  .pair { grid-template-columns: minmax(0, 1fr); }
 }

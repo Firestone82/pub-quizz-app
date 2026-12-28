@@ -62,7 +62,7 @@ dialog form.stacked { flex-direction: column; }
 fieldset { border: 0; padding: 0; margin: 0; }
 legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
 .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px 28px; align-items: start; }
-.rules .check, .loose .check { align-items: flex-start; padding: 5px 0; line-height: 1.3; }
+.rules .check { align-items: flex-start; padding: 5px 0; line-height: 1.3; }
 .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; }
 .inline select { width: auto; }
 /* A choice with its value on the same row. */

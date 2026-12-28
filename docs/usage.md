@@ -51,7 +51,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | Standings on the presentation | After every answer, after every round, or never |
 | Language of the quiz | Language of the presentation and the phones |
 
-The **App** section has the language of the game page and the editor, when the QR code is shown, animations and volume. **Network** chooses the address in the QR code.
+The **App** section has the language of the game page and the editor, the address the QR code leads to, when the QR code is shown, animations and volume.
 
 ## Editor
 
