@@ -56,10 +56,11 @@ function connect(): void {
 }
 
 const clock = new Countdown((left, share, paused) => {
-  const low = left !== null && left <= 5 && !paused && !view?.auto;
+  const ready = view?.phase === 'ready';
+  const low = left !== null && left <= 5 && !paused && !view?.auto && !ready;
   $('clock').hidden = left === null;
-  $('timer').textContent = t.admin.secondsLeft(left ?? 0, paused, !!view?.auto);
-  $('timer').classList.toggle('words', !!view?.auto);
+  $('timer').textContent = t.admin.secondsLeft(left ?? 0, paused, ready ? 'question' : view?.auto ? 'answer' : '');
+  $('timer').classList.toggle('words', ready || !!view?.auto);
   $('timer').classList.toggle('low', low);
   $('clock').classList.toggle('low', low);
   (document.querySelector('.bar i') as HTMLElement).style.transform = `scaleX(${share})`;
@@ -221,6 +222,8 @@ function stage(v: AdminView): Node[] {
     case 'lobby': return [lobby(v)];
     case 'round': return [h('p', { class: 'muted' }, t.admin.titleOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)),
       h('h2', {}, v.place?.round ?? ''), h('p', {}, t.questions(v.place?.of ?? 0))];
+    case 'ready': return [h('p', { class: 'muted' }, t.admin.readyOnTv),
+      h('h2', {}, v.place ? t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf) : t.admin.tieFor(t.list(v.tie?.names ?? [])))];
     case 'score': return [h('p', { class: 'muted' }, t.admin.scoreOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)), h('h2', {}, v.place?.round ?? '')];
     case 'reviewIntro': return v.place ? [h('p', { class: 'muted' }, t.admin.roundEnd(v.place.roundNo, v.place.roundOf)), h('h2', {}, v.place.round), h('p', {}, t.admin.roundReview)] : [h('h2', {}, t.admin.allDone), h('p', {}, t.admin.review)];
     case 'final': return final(v);
@@ -238,6 +241,7 @@ function nextLabel(v: AdminView): string {
   switch (v.phase) {
     case 'lobby': return text.start;
     case 'round': return text.first;
+    case 'ready': return text.now;
     case 'question': return limitOf(v.settings) ? text.lock : v.settings.reveal === 'now' ? text.reveal : onward;
     case 'locked': return v.settings.reveal === 'now' ? text.reveal : onward;
     case 'reveal': return onward;

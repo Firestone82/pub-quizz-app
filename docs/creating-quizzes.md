@@ -97,6 +97,7 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | `auto` | Seconds after which a waiting answer shows by itself, `0` = on click |
 | `scoring` | `correct` = one point, `speed` = 500 to 1000 points by speed |
 | `timed`, `limit` | Whether there is a time limit, and its seconds (3 to 600). `speed` always uses it |
+| `ready` | Seconds counted down before every question opens (up to 60), `0` = it opens at once |
 | `change` | Whether an answer can be changed while the question is open |
 | `shuffle` | Whether options are shuffled |
 | `standings` | Show the standings `never`, after every `answer` or every `round` |

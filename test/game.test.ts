@@ -14,7 +14,7 @@ const quiz: Quiz = {
     { id: 'rx', title: 'Extra', kind: 'extra', questions: [q('x1', 1)] },
   ],
 };
-const settings: Settings = { reveal: 'end', auto: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
+const settings: Settings = { reveal: 'end', auto: 0, ready: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
 const look = { qr: true, motion: true, lang: 'en' };
 const all = (): boolean => true;
 const none = (): boolean => false;
@@ -461,7 +461,7 @@ test('rules that cannot matter any more are reported as frozen', () => {
   assert.equal(game.phase, 'reviewIntro');
   assert.equal(list(), 'timed,limit,change,shuffle,reveal');
   finish(game);
-  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings');
+  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings,ready');
   assert.deepEqual(g.frozen(g.newGame()), []);
 });
 
@@ -628,4 +628,80 @@ test('the phone ends with the place before and after the last question or round'
     assert.equal(bob?.before, 1);
     assert.equal(ann && 'ranking' in ann, false, 'the whole table is only on the presentation');
   }
+});
+
+test('a countdown hides the question until it ends', () => {
+  const game = begin({ ready: 5, timed: true, limit: 10 });
+  step(game, 1, 1000);
+  assert.equal(game.phase, 'ready');
+  const texts = JSON.stringify([g.phoneView(game, 'Ann'), g.tvView(game, quiz, settings, all, look)]);
+  assert.ok(!texts.includes('Q q1') && !texts.includes('"options"') && !texts.includes('"q1"'), 'nothing of the question leaves the laptop');
+  assert.equal(g.phoneView(game, 'Ann').clock?.end, 6000);
+  assert.equal(view(game).upcoming, 'Q q1');
+  assert.equal(g.answer(game, 'Ann', 'q1', 0, 2000), false);
+  assert.equal(g.tick(game, all, 5999), false);
+  assert.ok(g.tick(game, all, 6000));
+  assert.equal(game.phase, 'question');
+  assert.equal(view(game).clock?.end, 16_000, 'the time for the answer starts with the question');
+  step(game, 2, 7000);
+  assert.equal(game.phase, 'ready', 'every question has its own countdown');
+  step(game, 1, 7500);
+  assert.equal(game.phase, 'question', 'a click skips the rest');
+  assert.equal(game.openedAt, 7500);
+});
+
+test('the countdown can be paused, prolonged, switched off and gone back from', () => {
+  const game = begin({ ready: 5 });
+  step(game);
+  assert.ok(g.pause(game, 2000));
+  assert.equal(g.tick(game, all, 60_000), false);
+  assert.ok(g.pause(game, 60_000));
+  assert.ok(g.extend(game, 10));
+  assert.equal(g.tick(game, all, 72_999), false);
+  assert.ok(g.tick(game, all, 73_000));
+  step(game, 1, 80_000);
+  assert.equal(game.phase, 'ready');
+  assert.ok(g.canBack(game));
+  g.back(game, 81_000);
+  assert.deepEqual([game.phase, g.current(game)?.q.id], ['question', 'q1']);
+  step(game, 1, 82_000);
+  g.setRules(game, { ...game.settings, ready: 0 }, 83_000);
+  assert.deepEqual([game.phase, g.current(game)?.q.id, game.openedAt], ['question', 'q2', 83_000]);
+  step(game, 2, 84_000);
+  assert.equal(game.phase, 'question', 'no countdown any more');
+});
+
+test('a round can be skipped and the game ended during the countdown', () => {
+  const skip = begin({ ready: 5 });
+  step(skip);
+  assert.ok(g.skipRound(skip));
+  assert.deepEqual([skip.phase, g.current(skip)?.q.id], ['round', 'q3']);
+  const end = begin({ ready: 5 });
+  step(end);
+  g.finish(end, 'results');
+  assert.equal(end.phase, 'lobby', 'nothing has been asked');
+});
+
+test('a tiebreak has the countdown too and the speed counts from its end', () => {
+  const game = begin({ ready: 5 });
+  while (game.phase !== 'final') {
+    const item = g.current(game);
+    if (game.phase === 'question' && item) for (const n of ['Ann', 'Bob']) g.answer(game, n, item.q.id, item.q.correct, 5);
+    step(game);
+  }
+  assert.ok(!g.frozen(game).includes('ready'));
+  assert.ok(g.startTie(game, quiz, 1000));
+  assert.equal(game.phase, 'ready');
+  assert.ok(!g.canBack(game) && !g.canSkip(game));
+  assert.ok(!JSON.stringify([g.phoneView(game, 'Ann'), g.tvView(game, quiz, settings, all, look)]).includes('Q t1'));
+  assert.equal(g.phoneView(game, 'Ann').tie?.playing, true);
+  assert.equal(view(game).upcoming, 'Q t1');
+  assert.ok(g.tick(game, all, 6000));
+  assert.equal(game.phase, 'tiebreak');
+  g.answer(game, 'Ann', 't1', 3, 6400);
+  assert.equal(game.tie?.answers.Ann?.ms, 400);
+  const other = structuredClone(game);
+  other.phase = 'ready';
+  g.finish(other, 'answers');
+  assert.deepEqual([other.phase, other.tie, other.items.length], ['final', null, 3]);
 });

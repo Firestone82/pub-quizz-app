@@ -52,6 +52,11 @@ export class Countdown {
   }
 }
 
+/** A short bounce for a number that has just changed. */
+export function pop(el: HTMLElement): void {
+  if (!calm()) el.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+}
+
 export const calm = (): boolean => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**

@@ -6,6 +6,8 @@ import { h } from './dom';
 
 /** The wait offered next to the switched-off automatic answer: the last one used. */
 let lastWait = 5;
+/** The same for the countdown before a question. */
+let lastReady = 5;
 const langName = (code: string): string => (code ? LANGUAGES[code]?.name ?? code : t.rules.sameLanguage(LANGUAGES[lang]?.name ?? ''));
 
 /** One line of the form, the rules it changes and their value in words. */
@@ -13,6 +15,7 @@ interface Line { keys: (keyof Rules)[]; say: (r: Rules) => string }
 const LINES = {
   scoring: { keys: ['scoring'], say: (r) => (t.rules.say[r.scoring]) },
   time: { keys: ['timed', 'limit'], say: (r) => `${r.timed ? t.rules.say.timed : t.rules.say.untimed}, ${t.seconds(r.limit)}` },
+  ready: { keys: ['ready'], say: (r) => (r.ready ? t.seconds(r.ready) : t.rules.say.off) },
   change: { keys: ['change'], say: (r) => (r.change ? t.rules.say.allowed : t.rules.say.forbidden) },
   shuffle: { keys: ['shuffle'], say: (r) => (r.shuffle ? t.rules.say.on : t.rules.say.off) },
   reveal: { keys: ['reveal'], say: (r) => t.rules.say.reveal[r.reveal] },
@@ -48,6 +51,8 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
   const limits = [...new Set([10, 15, 20, 30, 45, 60, 90, 120, r.limit])].sort((a, b) => a - b);
   if (r.auto || saved?.auto) lastWait = r.auto || saved?.auto || lastWait;
   const waits = [...new Set([2, 3, 5, 10, 15, 20, 30, lastWait])].sort((a, b) => a - b);
+  if (r.ready || saved?.ready) lastReady = r.ready || saved?.ready || lastReady;
+  const readies = [...new Set([3, 5, 10, 15, 20, 30, 60, lastReady])].sort((a, b) => a - b);
   return h('div', { class: 'rules' },
     h('fieldset', {}, h('legend', {}, t.rules.points), line('scoring',
       radio('scoring', 'correct', t.rules.correct, t.rules.correctHelp),
@@ -57,7 +62,12 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
         h('label', { class: 'check' },
           h('input', { type: 'checkbox', id: 'set-timed', disabled: speed || off('timed'), checked: speed || r.timed, onchange: (e: Event) => set({ timed: (e.target as HTMLInputElement).checked }) }),
           h('span', {}, t.rules.timed, h('small', {}, speed ? t.rules.speedNeedsTime : t.rules.timedHelp))),
-        select('limit', t.rules.lockAfter, !limitOf(r) || off('limit'), limits.map((s) => [String(s), t.forSeconds(s)]), String(r.limit), (v) => set({ limit: Number(v) }))))),
+        select('limit', t.rules.lockAfter, !limitOf(r) || off('limit'), limits.map((s) => [String(s), t.forSeconds(s)]), String(r.limit), (v) => set({ limit: Number(v) })))),
+    line('ready', h('div', { class: 'with' },
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', id: 'set-readyOn', disabled: off('ready'), checked: !!r.ready, onchange: (e: Event) => set({ ready: (e.target as HTMLInputElement).checked ? lastReady : 0 }) }),
+        h('span', {}, t.rules.ready, h('small', {}, t.rules.readyHelp))),
+      select('set-ready', t.rules.readyFor, !r.ready || off('ready'), readies.map((s) => [String(s), t.forSeconds(s)]), String(r.ready || lastReady), (v) => set({ ready: Number(v) }))))),
     h('fieldset', {}, h('legend', {}, t.rules.answers),
       line('change', check('change', t.rules.change, speed ? t.rules.changeSpeedHelp : t.rules.changeHelp)),
       line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp)),

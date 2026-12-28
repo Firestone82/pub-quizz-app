@@ -1,7 +1,7 @@
 import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, calm, glide, h, useLang } from './dom';
+import { $, Countdown, calm, glide, h, pop, useLang } from './dom';
 
 let ws: WebSocket;
 let view: TvView | null = null;
@@ -36,6 +36,11 @@ function connect(): void {
 }
 
 const clock = new Countdown((left, share, paused) => {
+  if (view?.phase === 'ready') {
+    $('timer').hidden = $('clock').hidden = true;
+    drawReady(left, paused);
+    return;
+  }
   const stopped = left === null && view?.phase === 'locked';
   const low = left !== null && left <= 5 && !paused;
   $('timer').hidden = left === null && !stopped;
@@ -48,6 +53,15 @@ const clock = new Countdown((left, share, paused) => {
   $('clock').classList.toggle('low', low);
   ($('clock').firstElementChild as HTMLElement).style.transform = `scaleX(${share})`;
 });
+
+/** The number on the screen before a question; every new one pops in. */
+function drawReady(left: number | null, paused: boolean): void {
+  const el = document.getElementById('ready');
+  if (!el) return;
+  const text = String(Math.max(1, left ?? 1));
+  if (el.textContent !== text) { el.textContent = text; pop(el); }
+  $('readyText').textContent = paused ? t.tv.paused : t.tv.ready;
+}
 
 // ---------- sound ----------
 const audio = $<HTMLAudioElement>('audio');
@@ -191,6 +205,9 @@ function stage(v: TvView): Node {
         h('h1', {}, round), h('p', {}, t.questions(of)),
         roundOf > 1 && h('div', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: roundOf }, (_, i) => h('i', { class: i + 1 < roundNo ? 'done' : i + 1 === roundNo ? 'now' : '' }))));
     }
+    case 'ready': return h('div', { class: 'title' }, h('p', {}, v.tie ? t.list(v.tie.names) : v.place?.round),
+      h('h1', {}, v.tie ? t.tv.tiebreak : t.tv.questionNo(v.place?.no ?? 1, v.place?.of ?? 1)),
+      h('div', { class: 'badge', id: 'ready', role: 'timer' }), h('p', { id: 'readyText' }, t.tv.ready));
     case 'reviewIntro': return v.place ? h('div', { class: 'title' }, h('p', {}, v.place.roundOf > 1 ? t.tv.roundEndOf(v.place.roundNo, v.place.roundOf) : t.tv.roundEnd), h('h1', {}, v.place.round), h('p', {}, t.tv.review)) : h('div', { class: 'title' }, h('h1', {}, t.tv.allDone), h('p', {}, t.tv.review));
     case 'score': return scoreStage(v);
     case 'final': return board('final', '', t.tv.results, v.ranking ?? []);
@@ -310,7 +327,7 @@ function draw(v: TvView): void {
     stageKey = key;
   }
   $('place').replaceChildren(...(v.phase === 'tiebreak' ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
-    : v.place && !['round', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
+    : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
 
   const asking = v.question?.correct === undefined && ['question', 'locked', 'tiebreak'].includes(v.phase);
   $('count').hidden = !asking || !answering;

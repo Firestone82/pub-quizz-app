@@ -1,7 +1,7 @@
 import type { FromPhone, PhoneView, ToPhone } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, h, useLang } from './dom';
+import { $, Countdown, h, pop, useLang } from './dom';
 
 const store = {
   get(key: string): string { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
@@ -32,9 +32,19 @@ function status(ok: boolean, text: string): void {
   document.body.classList.toggle('off', !ok);
   $('state').textContent = text;
 }
+/** The last number of the countdown, because the screen is redrawn with every message. */
+let readyShown = '';
 const clock = new Countdown((left, share, paused) => {
   const box = $('clock');
-  box.hidden = left === null || joining;
+  const ready = view?.phase === 'ready' ? document.getElementById('ready') : null;
+  box.hidden = left === null || joining || !!ready;
+  if (ready) {
+    const text = String(Math.max(1, left ?? 1));
+    if (ready.textContent !== text) { ready.textContent = text; if (text !== readyShown) pop(ready); }
+    readyShown = text;
+    $('readyText').textContent = paused ? t.phone.readyPaused : t.phone.ready;
+    return;
+  }
   box.classList.toggle('low', left !== null && left <= 5 && !paused);
   box.classList.toggle('held', paused);
   (box.firstElementChild as HTMLElement).style.transform = `scaleX(${share})`;
@@ -205,6 +215,11 @@ function screen(v: PhoneView): Node[] {
       h('div', { class: 'badge', 'aria-hidden': 'true' }, v.place?.roundNo),
       h('h1', {}, v.place?.round ?? ''),
       h('p', {}, t.questions(v.place?.of ?? 0)))];
+    case 'ready': return [h('div', { class: 'mid center' },
+      h('p', {}, v.tie ? v.tie.playing ? t.phone.tieRule : t.phone.tiePlayers(t.list(v.tie.names)) : v.place?.round),
+      h('h1', {}, v.tie ? t.phone.tiebreak : t.phone.questionOf(v.place?.no ?? 1, v.place?.of ?? 1)),
+      h('div', { class: 'badge', id: 'ready', role: 'timer' }),
+      h('p', { id: 'readyText' }, t.phone.ready))];
     case 'score': return [h('div', { class: 'mid center' },
       h('p', {}, t.phone.roundEnd),
       h('h1', {}, v.place?.round ?? ''),

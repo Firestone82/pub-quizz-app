@@ -42,6 +42,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | --- | --- |
 | Points | One per correct answer, or 500 to 1000 by speed |
 | Time per question | No limit, or answers lock after a set time |
+| Countdown before the question | Off, or 3 to 60 seconds. The question stays hidden until it ends; **Open now** skips the rest |
 | Answers | Allow changing the answer, shuffle options, show answers automatically after 2 to 30 seconds |
 | Correct answers | At the end, after every round, or right after every question |
 | Standings on the presentation | After every answer, after every round, or never |

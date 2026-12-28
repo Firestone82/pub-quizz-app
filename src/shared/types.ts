@@ -30,6 +30,8 @@ export interface Rules {
   reveal: 'end' | 'round' | 'now';
   /** Seconds after which a waiting answer shows by itself, 0 = when the quizmaster goes on. */
   auto: number;
+  /** Seconds counted down before every question opens, 0 = it opens at once. */
+  ready: number;
   /** `correct`: one point per correct answer. `speed`: faster answers score more. */
   scoring: 'correct' | 'speed';
   /** Whether answers lock after `limit` seconds. Points for speed always need it. */
@@ -78,7 +80,7 @@ export interface Config {
 export interface QuizFile { file: string; title: string; questions: number }
 
 export type Phase =
-  | 'lobby' | 'round' | 'question' | 'locked' | 'reveal'
+  | 'lobby' | 'round' | 'ready' | 'question' | 'locked' | 'reveal'
   | 'score' | 'reviewIntro' | 'review' | 'final' | 'tiebreak';
 
 export interface RankRow { id: string; name: string; points: number; rank: number }
@@ -88,7 +90,7 @@ export interface RoundInfo { id: string; title: string; kind: RoundKind; count: 
 /** Position of the current question, ready to be printed. */
 export interface Place { round: string; no: number; of: number; total: number; totalOf: number; roundNo: number; roundOf: number }
 
-/** Countdown of the current question: when it closes (server time) and how long it runs in total. */
+/** Countdown to the current question or of it: when it opens or closes (server time) and how long it runs in total. */
 export interface Clock { end: number; span: number; /** Milliseconds left while the countdown is paused. */ left?: number }
 
 export interface AdminPlayer {
