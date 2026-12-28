@@ -210,12 +210,15 @@ function screen(v: PhoneView): Node[] {
       h('h1', {}, v.place?.round ?? ''),
       cheers())];
     case 'reviewIntro': return v.place ? [h('div', { class: 'mid center' }, h('p', {}, t.phone.roundEnd), h('h1', {}, v.place.round), cheers(), h('p', {}, t.phone.roundReview))] : mid(h('h1', {}, t.phone.done), h('p', {}, t.phone.review));
-    case 'final': return mid(
-      h('p', {}, t.phone.yourPlace),
-      h('p', { class: 'big' }, v.rank ? t.phone.place(v.rank) : ''),
-      h('h1', {}, v.maxPoints ? t.pointsOf(v.points ?? 0, v.maxPoints) : t.points(v.points ?? 0)),
-      v.rank === 1 && h('p', {}, t.phone.congratulations),
-    );
+    case 'final': {
+      const up = v.before && v.rank ? v.before.rank - v.rank : 0;
+      return [h('div', { class: 'mid center' },
+        h('p', {}, t.phone.yourPlace),
+        h('p', { class: 'big' }, v.rank ? t.phone.place(v.rank) : ''),
+        v.before && h('p', { class: 'was' }, up !== 0 && h('b', { class: up > 0 ? 'rose' : 'fell' }, `${up > 0 ? '▲' : '▼'} ${Math.abs(up)}`), t.phone.before(v.before.rank, v.before.round)),
+        h('h1', {}, v.maxPoints ? t.pointsOf(v.points ?? 0, v.maxPoints) : t.points(v.points ?? 0)),
+        v.rank === 1 && h('p', {}, t.phone.congratulations))];
+    }
     default: return questionScreen(v);
   }
 }

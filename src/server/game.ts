@@ -755,6 +755,11 @@ export function phoneView(g: Game, playerId: string): PhoneView {
     const row = ranking(g).find((r) => r.id === playerId);
     view.points = row?.points;
     view.rank = row?.rank;
+    const round = g.settings.standings === 'round';
+    const end = g.items[g.items.length - 1];
+    const earlier = (it: Item): boolean => (round ? it.roundId !== end?.roundId : it !== end);
+    const was = g.items.some(earlier) ? ranking(g, earlier).find((r) => r.id === playerId) : undefined;
+    if (was) view.before = { rank: was.rank, round };
     view.maxPoints = maxPoints(g);
   }
   return view;

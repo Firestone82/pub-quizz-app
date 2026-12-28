@@ -111,6 +111,7 @@ export const cs: Messages = {
     review: 'Teď si projdeme správné odpovědi. Sleduj televizi.',
     yourPlace: 'Tvoje umístění',
     place: (n) => `${n}.`,
+    before: (n, round) => `Před ${round ? 'posledním kolem' : 'poslední otázkou'}: ${n}. místo`,
     congratulations: 'Gratulujeme k vítězství!',
   },
 

@@ -3,6 +3,7 @@ const count = (n: number, one: string, many: string): string => `${num(n)} ${n =
 const questions = (n: number): string => count(n, 'question', 'questions');
 const players = (n: number): string => count(n, 'player', 'players');
 const seconds = (n: number): string => count(n, 'second', 'seconds');
+const ordinal = (n: number): string => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
 const points = (n: number): string => count(n, 'point', 'points');
 
 export const en = {
@@ -110,7 +111,8 @@ export const en = {
     done: 'All done',
     review: 'Now we go through the correct answers. Watch the TV.',
     yourPlace: 'Your place',
-    place: (n: number): string => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`,
+    place: (n: number): string => ordinal(n),
+    before: (n: number, round: boolean): string => `Before the last ${round ? 'round' : 'question'}: ${ordinal(n)}`,
     congratulations: 'Congratulations, you won!',
   },
 

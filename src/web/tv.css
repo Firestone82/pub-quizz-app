@@ -84,12 +84,9 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .board p { grid-row: 1; color: #cfe6da; }
 .board ol { grid-row: 3; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); align-content: start; column-gap: calc(var(--u) * 5); }
 .board li { font-size: max(13px, min(var(--u) * 3, 72vh / var(--rows) / 2.05)); }
-#verdict { margin-top: auto; display: grid; gap: calc(var(--u) * .5); text-align: center; font-size: calc(var(--u) * 1.9); }
+/* The winner is in the middle of what the QR code leaves free. */
+#verdict { margin-block: auto; display: grid; justify-items: center; gap: calc(var(--u) * .5); text-align: center; font-size: calc(var(--u) * 1.9); }
 #verdict:not([hidden]) + #join { margin-top: 0; }
-#verdict:not([hidden]):has(+ #join[hidden]) { margin-bottom: auto; }
-/* The winner belongs to the top, the QR code stays at the bottom. */
-#verdict.final:not([hidden]) { margin-top: 0; }
-#verdict.final:not([hidden]) + #join { margin-top: auto; }
 #verdict h2 { color: var(--gold); font-size: calc(var(--u) * var(--size, 4.6)); overflow-wrap: anywhere; text-wrap: balance; }
 .score.title h1 { font-size: calc(var(--u) * 6.5); }
 .board li.top { font-weight: 700; color: var(--gold); }

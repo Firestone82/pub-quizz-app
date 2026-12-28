@@ -611,3 +611,21 @@ test('the quizmaster can rename a player, even one whose phone is away', () => {
   g.join(game, 'Ann', 'Ann', none);
   assert.equal(game.players[0]?.name, 'Ann', 'later the player may change it back');
 });
+
+test('the phone ends with the place before and after the last question or round', () => {
+  for (const standings of ['answer', 'round'] as const) {
+    const game = begin({ reveal: 'now', standings });
+    while (game.phase !== 'final') {
+      const item = game.phase === 'question' ? g.current(game) : undefined;
+      // Bob knows only the very first question, Ann all the others.
+      if (item) g.answer(game, item === game.items[0] ? 'Bob' : 'Ann', item.q.id, item.q.correct, 0);
+      step(game);
+    }
+    const [ann, bob] = ['Ann', 'Bob'].map((id) => g.phoneView(game, id));
+    assert.equal(ann?.rank, 1);
+    assert.deepEqual(ann?.before, { rank: 1, round: standings === 'round' });
+    assert.equal(bob?.rank, 2);
+    assert.equal(bob?.before?.rank, 1);
+    assert.equal(ann && 'ranking' in ann, false, 'the whole table is only on the presentation');
+  }
+});
