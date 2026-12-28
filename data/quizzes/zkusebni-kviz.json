@@ -1,0 +1,311 @@
+{
+  "title": "Zkušební kvíz",
+  "rev": 3,
+  "defaults": {
+    "reveal": "now",
+    "scoring": "speed",
+    "timed": true,
+    "limit": 30,
+    "change": false,
+    "shuffle": true,
+    "standings": "answer",
+    "average": "never"
+  },
+  "rounds": [
+    {
+      "id": "zk-r1",
+      "title": "Česko",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "zk-1",
+          "text": "Která hora je v Česku nejvyšší?",
+          "options": [
+            "Praděd",
+            "Sněžka",
+            "Lysá hora",
+            "Klínovec"
+          ],
+          "correct": 1,
+          "explain": "Měří 1 603 metrů a stojí na hranici s Polskem.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Sn%C4%9B%C5%BEka"
+            }
+          ]
+        },
+        {
+          "id": "zk-2",
+          "text": "Které město proslavil perník?",
+          "options": [
+            "Pardubice",
+            "Olomouc",
+            "Karlovy Vary",
+            "Tábor"
+          ],
+          "correct": 0,
+          "explain": "Perník se tu pekl ve velkém a název pardubický perník zná celé Česko.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Pern%C3%ADk"
+            }
+          ]
+        },
+        {
+          "id": "zk-3",
+          "text": "Která řeka je na území Česka nejdelší?",
+          "options": [
+            "Labe",
+            "Morava",
+            "Ohře",
+            "Vltava"
+          ],
+          "correct": 3,
+          "explain": "Vltava měří 430 kilometrů. U soutoku s Labem se sice jméno ztratí, ale na českém území je delší.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Vltava"
+            }
+          ]
+        },
+        {
+          "id": "zk-4",
+          "text": "Kolik krajů má Česko, když se počítá i Praha?",
+          "options": [
+            "8",
+            "13",
+            "14",
+            "16"
+          ],
+          "correct": 2,
+          "explain": "Krajů je 13 a k nim patří hlavní město Praha, které je krajem i obcí zároveň.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Kraje_v_%C4%8Cesku"
+            }
+          ]
+        },
+        {
+          "id": "zk-5",
+          "text": "Co proslavilo českého vědce Ottu Wichterleho?",
+          "options": [
+            "Lodní šroub",
+            "Měkké kontaktní čočky",
+            "Bleskosvod",
+            "Oblouková lampa"
+          ],
+          "correct": 1,
+          "explain": "První čočky odléval na přístroji ze stavebnice Merkur.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Otto_Wichterle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zk-r2",
+      "title": "Svět a příroda",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "zk-6",
+          "text": "Která planeta sluneční soustavy je největší?",
+          "options": [
+            "Saturn",
+            "Neptun",
+            "Jupiter",
+            "Země"
+          ],
+          "correct": 2,
+          "explain": "Je asi 2,5krát hmotnější než všechny ostatní planety dohromady.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Jupiter_(planeta)"
+            }
+          ]
+        },
+        {
+          "id": "zk-7",
+          "text": "Které zvíře je nejtěžší ze všech dnes žijících?",
+          "options": [
+            "Plejtvák obrovský",
+            "Slon africký",
+            "Žralok obrovský",
+            "Krakatice obrovská"
+          ],
+          "correct": 0,
+          "explain": "Může vážit kolem 200 tun.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Plejtv%C3%A1k_obrovsk%C3%BD"
+            }
+          ]
+        },
+        {
+          "id": "zk-8",
+          "text": "Které město je hlavním městem Austrálie?",
+          "options": [
+            "Sydney",
+            "Melbourne",
+            "Perth",
+            "Canberra"
+          ],
+          "correct": 3,
+          "explain": "Vybrali ho jako kompromis mezi soupeřícími městy Sydney a Melbourne.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Canberra"
+            }
+          ]
+        },
+        {
+          "id": "zk-9",
+          "text": "Která země má nejvíc obyvatel?",
+          "options": [
+            "Čína",
+            "Indie",
+            "Spojené státy",
+            "Indonésie"
+          ],
+          "correct": 1,
+          "explain": "Má jich přes 1,4 miliardy a předběhla Čínu.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Indie"
+            }
+          ]
+        },
+        {
+          "id": "zk-10",
+          "text": "Kolik srdcí má chobotnice?",
+          "options": [
+            "Jedno",
+            "Dvě",
+            "Tři",
+            "Osm"
+          ],
+          "correct": 2,
+          "explain": "Jedno pohání krev celým tělem a dvě ji ženou žábrami.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Octopus"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zk-r3",
+      "title": "Sport, umění a hry",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "zk-11",
+          "text": "Kolik hráčů jednoho týmu začíná fotbalový zápas na hřišti?",
+          "options": [
+            "9",
+            "10",
+            "11",
+            "12"
+          ],
+          "correct": 2,
+          "explain": "Deset hráčů v poli a brankář.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Fotbal"
+            }
+          ]
+        },
+        {
+          "id": "zk-12",
+          "text": "Kdo namaloval Monu Lisu?",
+          "options": [
+            "Leonardo da Vinci",
+            "Michelangelo",
+            "Raffael",
+            "Rembrandt"
+          ],
+          "correct": 0,
+          "explain": "Začal ji malovat ve Florencii kolem roku 1503.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Mona_Lisa"
+            }
+          ]
+        },
+        {
+          "id": "zk-13",
+          "text": "Kolik polí má šachovnice?",
+          "options": [
+            "36",
+            "49",
+            "64",
+            "81"
+          ],
+          "correct": 2,
+          "explain": "Osm řad po osmi polích.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/%C5%A0achovnice"
+            }
+          ]
+        },
+        {
+          "id": "zk-14",
+          "text": "Kde vyhráli čeští hokejisté v roce 1998 olympijské zlato?",
+          "options": [
+            "V Lillehammeru",
+            "V Naganu",
+            "V Salt Lake City",
+            "V Turíně"
+          ],
+          "correct": 1,
+          "explain": "Ve finále porazili Rusko 1:0 gólem Petra Svobody.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/Petr_Svoboda_(1966)"
+            }
+          ]
+        },
+        {
+          "id": "zk-15",
+          "text": "Která divadelní hra dala světu slovo robot?",
+          "options": [
+            "Bílá nemoc",
+            "Matka",
+            "Ze života hmyzu",
+            "R.U.R."
+          ],
+          "correct": 3,
+          "explain": "Karel Čapek ji napsal v roce 1920. Slovo mu poradil bratr Josef.",
+          "sources": [
+            {
+              "label": "Wikipedie",
+              "url": "https://cs.wikipedia.org/wiki/R.U.R."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

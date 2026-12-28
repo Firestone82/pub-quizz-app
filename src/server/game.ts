@@ -1,0 +1,763 @@
+import type {
+  AdminView, Average, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
+} from '../shared/types';
+import { t } from '../shared/i18n';
+import { BASE_RULES, cleanRules, limitOf, problems } from '../shared/quiz';
+
+export interface Player { id: string; name: string }
+export interface Answer { i: number; ms: number }
+
+/** One question in the running game. It is a copy, so edits made meanwhile cannot break the game. */
+export interface Item {
+  roundId: string;
+  round: string;
+  no: number;
+  of: number;
+  q: Question;
+  /** Options as written in the quiz, for when shuffling is switched during the game. */
+  plain?: Pick<Question, 'options' | 'correct'>;
+  /** Time the question was opened with, so a later change does not touch its points. */
+  limit?: number;
+  /** The answer was shown right after the question, so the walkthrough leaves it out. */
+  seen?: boolean;
+}
+
+export interface Tie {
+  ids: string[];
+  item: Item;
+  answers: Record<string, Answer>;
+  done: boolean;
+  winner: string | null;
+}
+
+export interface Game {
+  phase: Phase;
+  settings: Settings;
+  players: Player[];
+  items: Item[];
+  index: number;
+  /** Answers by question id and player id. */
+  answers: Record<string, Record<string, Answer>>;
+  openedAt: number;
+  /** Seconds the quizmaster has added to the current question. */
+  extra: number;
+  /** When the countdown was stopped, null while it runs. */
+  pausedAt: number | null;
+  /** The answer waiting to be shown by itself: what it waits for, and since when. */
+  auto: { key: string; from: number; pausedAt: number | null } | null;
+  /** What the score of a round interrupts, set only in the `score` phase. */
+  summary: 'ask' | 'review' | null;
+  /** `roundId` is set while only the answers of that round are gone through. */
+  review: { from: number; index: number; shown: boolean; roundId?: string };
+  tie: Tie | null;
+  usedTie: string[];
+  champion: string | null;
+}
+
+export const DEFAULT_SETTINGS: Settings = { ...BASE_RULES, roundIds: [] };
+
+export function newGame(players: Player[] = [], settings: Settings = DEFAULT_SETTINGS): Game {
+  return {
+    phase: 'lobby', settings, players, items: [], index: 0, answers: {}, openedAt: 0, extra: 0, pausedAt: null, auto: null, summary: null,
+    review: { from: 0, index: 0, shown: false }, tie: null, usedTie: [], champion: null,
+  };
+}
+
+export const cleanSettings = (raw: Partial<Settings> | undefined): Settings => ({
+  ...cleanRules(raw), roundIds: Array.isArray(raw?.roundIds) ? raw.roundIds.map(String) : [],
+});
+
+export type Random = () => number;
+
+/** Fisher-Yates over the options; the correct one is followed to its new place. */
+export function shuffled(q: Question, random: Random): Question {
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j] as number, order[i] as number];
+  }
+  return { ...q, options: order.map((k) => q.options[k] ?? ''), correct: order.indexOf(q.correct) };
+}
+
+/** Playable questions of a round, copied and with options in the order this game will use. */
+function itemsOf(quiz: Quiz, roundId: string, shuffle: boolean, random: Random = Math.random): Item[] {
+  const round = quiz.rounds.find((r) => r.id === roundId);
+  if (!round) return [];
+  const ready = round.questions.filter((q) => !problems(q).length);
+  return ready.map((q, i) => ({
+    roundId, round: round.title, no: i + 1, of: ready.length,
+    q: shuffle && !q.keepOrder ? shuffled(structuredClone(q), random) : structuredClone(q),
+    plain: { options: [...q.options], correct: q.correct },
+  }));
+}
+
+export function start(g: Game, quiz: Quiz, raw: Settings, random: Random = Math.random): boolean {
+  if (g.phase !== 'lobby') return false;
+  const settings = cleanSettings(raw);
+  const items = quiz.rounds.filter((r) => settings.roundIds.includes(r.id)).flatMap((r) => itemsOf(quiz, r.id, settings.shuffle, random));
+  if (!items.length) return false;
+  Object.assign(g, newGame(g.players, settings), { items, phase: 'round' });
+  return true;
+}
+
+/** Plays one more round after the final ranking; the points carry over. */
+export function addRound(g: Game, quiz: Quiz, roundId: string): boolean {
+  if (g.phase !== 'final' || g.items.some((it) => it.roundId === roundId)) return false;
+  const used = new Set([...g.items.map((it) => it.q.id), ...g.usedTie]);
+  const extra = itemsOf(quiz, roundId, g.settings.shuffle).filter((it) => !used.has(it.q.id));
+  if (!extra.length) return false;
+  g.review = { from: g.items.length, index: g.items.length, shown: false };
+  g.index = g.items.length;
+  g.items.push(...extra);
+  g.champion = null;
+  g.phase = 'round';
+  return true;
+}
+
+export const current = (g: Game): Item | undefined => g.items[g.index];
+const canChange = (g: Game): boolean => g.settings.change;
+/** While the countdown is paused, time stands still for the answers too. */
+const time = (g: Game, now: number): number => g.pausedAt ?? now;
+const endOf = (g: Game): number | undefined =>
+  g.phase === 'question' && limitOf(g.settings) ? g.openedAt + (limitOf(g.settings) + g.extra) * 1000 : undefined;
+const clock = (g: Game): Clock | undefined => {
+  const end = endOf(g);
+  if (end === undefined) return undefined;
+  return { end, span: end - g.openedAt, ...(g.pausedAt === null ? {} : { left: end - g.pausedAt }) };
+};
+export const deadline = (g: Game): number | undefined => (g.pausedAt === null ? endOf(g) : undefined);
+
+/** Names the hidden answer the audience is waiting for, empty when none is to show by itself. */
+function autoKey(g: Game): string {
+  const { auto, reveal } = g.settings;
+  if (!auto) return '';
+  if (g.phase === 'locked' && reveal === 'now') return `${auto}|locked|${g.index}`;
+  return g.phase === 'review' && !g.review.shown ? `${auto}|review|${g.review.index}` : '';
+}
+const autoClock = (g: Game): Clock | undefined => {
+  if (!g.auto || g.auto.key !== autoKey(g)) return undefined;
+  const { from, pausedAt } = g.auto;
+  const end = from + g.settings.auto * 1000;
+  return { end, span: g.settings.auto * 1000, ...(pausedAt === null ? {} : { left: end - pausedAt }) };
+};
+
+/** Starts the wait when an answer comes up for showing, and shows it when the wait is over. */
+function autoTick(g: Game, now: number): boolean {
+  const key = autoKey(g);
+  if (key !== (g.auto?.key ?? '')) {
+    g.auto = key ? { key, from: now, pausedAt: null } : null;
+    return true;
+  }
+  const end = autoClock(g)?.end;
+  if (end === undefined || g.auto?.pausedAt !== null || now < end) return false;
+  g.auto = null;
+  if (g.phase === 'locked') reveal(g); else g.review.shown = true;
+  return true;
+}
+
+/** Stops the countdown of the open question or of the waiting answer, or lets it go on. Answers are accepted meanwhile. */
+export function pause(g: Game, now: number): boolean {
+  if (g.auto && autoClock(g)) {
+    if (g.auto.pausedAt === null) g.auto.pausedAt = now;
+    else { g.auto.from += now - g.auto.pausedAt; g.auto.pausedAt = null; }
+    return true;
+  }
+  if (endOf(g) === undefined) return false;
+  if (g.pausedAt === null) g.pausedAt = now;
+  else { g.openedAt += now - g.pausedAt; g.pausedAt = null; }
+  return true;
+}
+
+function open(g: Game, now: number): void {
+  g.phase = 'question';
+  g.openedAt = now;
+  g.extra = 0;
+  g.pausedAt = null;
+  const item = current(g);
+  if (item) item.limit = limitOf(g.settings);
+}
+
+/** Rules it is too late to change, because everything they decide about has already happened. */
+export function frozen(g: Game): (keyof Rules)[] {
+  if (g.phase === 'lobby') return [];
+  const ahead = (asking(g) || !!g.review.roundId) && (g.phase === 'round' || g.index + 1 < g.items.length);
+  const answering = ahead || g.phase === 'question';
+  return [
+    ...(answering ? [] : ['timed', 'limit', 'change'] as const),
+    ...(ahead ? [] : ['shuffle'] as const),
+    ...(answering || g.phase === 'locked' ? [] : ['reveal'] as const),
+    ...(['final', 'tiebreak'].includes(g.phase) ? ['auto', 'standings'] as const : []),
+  ];
+}
+
+/** Changes the rules of a running game. Points follow the new scoring in the whole game. */
+export function setRules(g: Game, rules: Rules, now: number, random: Random = Math.random): void {
+  const before = g.settings;
+  g.settings = { ...cleanRules(rules), roundIds: before.roundIds };
+  const limit = limitOf(g.settings);
+  const item = current(g);
+  if (g.phase === 'question' && item && limit !== limitOf(before)) {
+    // The open question gets the whole new time, counted from now.
+    item.limit = limit;
+    g.extra = limit ? Math.ceil((time(g, now) - g.openedAt) / 1000) : 0;
+    if (!limit && g.pausedAt !== null) { g.openedAt += now - g.pausedAt; g.pausedAt = null; }
+  }
+  if (g.settings.shuffle === before.shuffle || !(asking(g) || g.review.roundId)) return;
+  const from = g.phase === 'round' ? g.index : g.index + 1;
+  for (const it of g.items.slice(from)) {
+    // Answers are kept by position, so a question somebody has answered stays as it is.
+    if (!it.plain || it.q.keepOrder || Object.keys(g.answers[it.q.id] ?? {}).length) continue;
+    const q = { ...it.q, options: [...it.plain.options], correct: it.plain.correct };
+    it.q = g.settings.shuffle ? shuffled(q, random) : q;
+  }
+}
+
+/** Whether the current walkthrough covers the question. */
+const inWalk = (g: Game, it: Item): boolean => !g.review.roundId || it.roundId === g.review.roundId;
+/** First question of the walkthrough from `from` on whose answer has not been shown yet, -1 when there is none. */
+const unseen = (g: Game, from: number): number => g.items.findIndex((it, i) => i >= Math.max(from, g.review.from) && !it.seen && inWalk(g, it));
+const unseenBefore = (g: Game, index: number): number => {
+  for (let i = index - 1; i >= g.review.from; i--) {
+    const it = g.items[i];
+    if (it && !it.seen && inWalk(g, it)) return i;
+  }
+  return -1;
+};
+
+function reveal(g: Game): void {
+  g.phase = 'reveal';
+  const item = current(g);
+  if (item) item.seen = true;
+}
+
+/** Whether the current question closes a round whose answers are to be gone through before the next one. */
+function walkNext(g: Game): boolean {
+  const id = current(g)?.roundId;
+  return g.settings.reveal === 'round' && !!id && asking(g) && g.items[g.index + 1]?.roundId !== id
+    && g.items.some((it, i) => i >= g.review.from && it.roundId === id && !it.seen);
+}
+
+function walkRound(g: Game): void {
+  g.review = { from: g.review.from, index: g.index, shown: false, roundId: current(g)?.roundId };
+  g.review.index = Math.max(0, unseen(g, 0));
+  g.phase = 'reviewIntro';
+}
+
+/** Where the game goes when there is nothing more to ask. */
+function endQuestions(g: Game): void {
+  delete g.review.roundId;
+  if (!g.items.length) { Object.assign(g, newGame(g.players, g.settings)); return; }
+  g.index = g.items.length - 1;
+  g.phase = unseen(g, 0) >= 0 ? 'reviewIntro' : 'final';
+}
+
+/** Takes questions that were not finished out of the game, so nobody loses points for them. */
+function dropUnasked(g: Game, unwanted: (it: Item) => boolean): number {
+  const from = ['locked', 'reveal', 'score', 'reviewIntro', 'review'].includes(g.phase) ? g.index + 1 : g.index;
+  const gone = g.items.filter((it, i) => i >= from && unwanted(it));
+  g.items = g.items.filter((it) => !gone.includes(it));
+  for (const it of gone) delete g.answers[it.q.id];
+  for (const roundId of new Set(gone.map((it) => it.roundId))) {
+    const left = g.items.filter((it) => it.roundId === roundId);
+    for (const it of left) it.of = left.length;
+  }
+  return from;
+}
+
+export const canSkip = (g: Game): boolean => ['round', 'question', 'locked', 'reveal'].includes(g.phase);
+const asking = (g: Game): boolean => canSkip(g) || g.summary === 'ask';
+const reviewing = (g: Game): boolean => g.phase === 'review' || g.summary === 'review';
+/** Index of the question the game is at. */
+const position = (g: Game): number => (reviewing(g) ? g.review.index : g.index);
+
+export function skipRound(g: Game): boolean {
+  const roundId = current(g)?.roundId;
+  if (!canSkip(g) || !roundId) return false;
+  const from = dropUnasked(g, (it) => it.roundId === roundId);
+  if (from > 0 && g.items[from - 1]?.roundId === roundId) {
+    g.index = from - 1;
+    if (walkNext(g)) { walkRound(g); return true; }
+  }
+  if (from >= g.items.length) endQuestions(g);
+  else { g.index = from; g.phase = 'round'; }
+  return true;
+}
+
+export function finish(g: Game, to: 'answers' | 'results'): boolean {
+  if (g.phase === 'lobby' || g.phase === 'final') return false;
+  if (asking(g) || g.review.roundId) {
+    dropUnasked(g, () => true);
+    endQuestions(g);
+  }
+  if (g.items.length && (to === 'results' || ['tiebreak', 'score'].includes(g.phase))) g.phase = 'final';
+  g.tie = null;
+  g.summary = null;
+  return true;
+}
+
+export function extend(g: Game, seconds: number): boolean {
+  if (!(seconds > 0 && seconds <= 600)) return false;
+  if (g.auto && autoClock(g)) { g.auto.from += Math.round(seconds) * 1000; return true; }
+  if (endOf(g) === undefined) return false;
+  g.extra += Math.round(seconds);
+  return true;
+}
+
+function advance(g: Game, now: number): void {
+  if (walkNext(g)) return walkRound(g);
+  const before = current(g);
+  if (g.index + 1 >= g.items.length) return endQuestions(g);
+  g.index++;
+  if (current(g)?.roundId !== before?.roundId) g.phase = 'round';
+  else open(g, now);
+}
+
+function nextReview(g: Game, now: number): void {
+  const at = unseen(g, g.review.index + 1);
+  if (at >= 0) { g.phase = 'review'; g.review = { ...g.review, index: at, shown: false }; return; }
+  if (!g.review.roundId) { g.phase = 'final'; return; }
+  g.items.forEach((it, i) => { if (i >= g.review.from && inWalk(g, it)) it.seen = true; });
+  delete g.review.roundId;
+  advance(g, now);
+}
+
+/** Whether the round ends with the answer shown now and there is something to say about it. */
+function scoreNext(g: Game): boolean {
+  const { phase, settings } = g;
+  if (phase !== 'reveal' && !(phase === 'review' && g.review.shown)) return false;
+  if (walkNext(g)) return false;
+  const at = position(g);
+  const following = g.items[reviewing(g) ? unseen(g, at + 1) : at + 1];
+  if (following && following.roundId === g.items[at]?.roundId) return false;
+  return settings.average === 'round' || (settings.standings === 'round' && !isLast(g, at));
+}
+
+export function next(g: Game, quiz: Quiz, now: number): void {
+  switch (g.phase) {
+    case 'round': return open(g, now);
+    case 'question':
+      // With a time limit the answers are locked first, by the clock or by the quizmaster.
+      if (limitOf(g.settings)) { g.phase = 'locked'; return; }
+      if (g.settings.reveal === 'now') return reveal(g);
+      return advance(g, now);
+    case 'locked':
+      if (g.settings.reveal === 'now') return reveal(g);
+      return advance(g, now);
+    case 'reveal':
+      if (scoreNext(g)) { g.phase = 'score'; g.summary = 'ask'; return; }
+      return advance(g, now);
+    case 'score': {
+      const from = g.summary;
+      g.summary = null;
+      return from === 'review' ? nextReview(g, now) : advance(g, now);
+    }
+    case 'reviewIntro':
+      g.phase = 'review';
+      g.review.index = Math.max(0, unseen(g, 0));
+      g.review.shown = false;
+      return;
+    case 'review':
+      if (!g.review.shown) g.review.shown = true;
+      else if (scoreNext(g)) { g.phase = 'score'; g.summary = 'review'; }
+      else nextReview(g, now);
+      return;
+    case 'tiebreak':
+      if (!g.tie) { g.phase = 'final'; return; }
+      if (!g.tie.done) return finishTie(g);
+      if (g.tie.winner || !startTie(g, quiz, now)) { g.phase = 'final'; g.tie = null; }
+      return;
+    default:
+  }
+}
+
+export function canBack(g: Game): boolean {
+  if (g.phase === 'score') return true;
+  if (g.phase === 'review') return g.review.shown || unseenBefore(g, g.review.index) >= 0;
+  if (g.settings.scoring !== 'correct') return false;
+  if (g.phase === 'locked') return true;
+  if (g.settings.reveal === 'now') return false;
+  // A question whose answer everybody has seen must not be opened again.
+  if (g.phase === 'reviewIntro') return !current(g)?.seen;
+  return ['round', 'question'].includes(g.phase) && g.index > g.review.from && !g.items[g.index - 1]?.seen;
+}
+
+/** Undo for an accidental click. Going back reopens the previous question with its answers kept. */
+export function back(g: Game, now: number): void {
+  if (!canBack(g)) return;
+  if (g.phase === 'score') { g.phase = g.summary === 'review' ? 'review' : 'reveal'; g.summary = null; return; }
+  if (g.phase === 'review') {
+    if (g.review.shown) g.review.shown = false;
+    else { g.review.index = unseenBefore(g, g.review.index); g.review.shown = true; }
+    return;
+  }
+  // A locked question is opened again, anything else returns to the one before.
+  if (g.phase !== 'reviewIntro' && g.phase !== 'locked') g.index--;
+  delete g.review.roundId;
+  open(g, now);
+}
+
+/** Closes the question when time is up, or when everybody online has given an answer that is final. Shows the answer when it is set to come by itself. */
+export function tick(g: Game, online: (id: string) => boolean, now: number): boolean {
+  if (g.phase === 'tiebreak' && g.tie && !g.tie.done) {
+    const tie = g.tie;
+    if (tie.ids.every((id) => tie.answers[id])) { finishTie(g); return true; }
+    return false;
+  }
+  if (autoTick(g, now)) return true;
+  if (g.phase !== 'question') return false;
+  const end = deadline(g);
+  const given = g.answers[current(g)?.q.id ?? ''] ?? {};
+  const waiting = g.players.filter((p) => online(p.id) && !given[p.id]);
+  const allIn = limitOf(g.settings) > 0 && !canChange(g) && Object.keys(given).length > 0 && !waiting.length;
+  if (!allIn && !(end && now >= end)) return false;
+  g.phase = 'locked';
+  return true;
+}
+
+export function answer(g: Game, playerId: string, questionId: string, i: number, now: number): boolean {
+  const options = onStage(g)?.q.options.length ?? 0;
+  if (!Number.isInteger(i) || i < 0 || i >= options || !g.players.some((p) => p.id === playerId)) return false;
+  if (g.phase === 'tiebreak' && g.tie && !g.tie.done) {
+    if (g.tie.item.q.id !== questionId || !g.tie.ids.includes(playerId) || g.tie.answers[playerId]) return false;
+    g.tie.answers[playerId] = { i, ms: now - g.openedAt };
+    return true;
+  }
+  const item = current(g);
+  if (g.phase !== 'question' || !item || item.q.id !== questionId) return false;
+  const end = deadline(g);
+  if (end && now > end) return false;
+  const given = (g.answers[questionId] ??= {});
+  if (given[playerId] && !canChange(g)) return false;
+  // Tapping the same option again must not make the answer look slower.
+  if (given[playerId]?.i !== i) given[playerId] = { i, ms: time(g, now) - g.openedAt };
+  return true;
+}
+
+function pointsFor(g: Game, it: Item, a: Answer | undefined): number {
+  if (!a || a.i !== it.q.correct) return 0;
+  if (g.settings.scoring === 'correct') return 1;
+  const share = Math.min(1, Math.max(0, a.ms / ((it.limit || g.settings.limit) * 1000)));
+  return Math.round(1000 * (1 - share / 2));
+}
+
+/** Questions whose answers the audience knows once the one at `index` has been shown. */
+const known = (g: Game, index: number) => (it: Item, i: number): boolean =>
+  i === index || i < g.review.from || !!it.seen || (reviewing(g) && i < index && inWalk(g, it));
+
+/** Ranking from all questions, or from those that `counts` lets through. Equal points share a rank. */
+export function ranking(g: Game, counts: (it: Item, i: number) => boolean = () => true): RankRow[] {
+  const rows = g.players.map((p) => ({
+    id: p.id, name: p.name, rank: 0,
+    points: g.items.filter(counts).reduce((s, it) => s + pointsFor(g, it, g.answers[it.q.id]?.[p.id]), 0),
+  }));
+  const first = (r: RankRow): number => (r.id === g.champion ? 0 : 1);
+  rows.sort((a, b) => b.points - a.points || first(a) - first(b) || a.name.localeCompare(b.name, t.locale));
+  rows.forEach((r, i) => {
+    const prev = rows[i - 1];
+    const same = prev && prev.points === r.points && prev.id !== g.champion;
+    r.rank = same ? prev.rank : i + 1;
+  });
+  return rows;
+}
+
+function average(g: Game, counts: (it: Item, i: number) => boolean): Average | undefined {
+  const count = g.items.filter(counts).length;
+  if (!count || !g.players.length) return undefined;
+  const points = ranking(g, counts).reduce((s, r) => s + r.points, 0) / g.players.length;
+  return { points, max: g.settings.scoring === 'correct' ? count : undefined };
+}
+/** Lets through the questions of the current round whose answers are known. */
+const ofRound = (g: Game) => (it: Item, i: number): boolean => it.roundId === g.items[position(g)]?.roundId && known(g, position(g))(it, i);
+
+/** The ranking without the points `added` last; none when they are the first ones anybody sees. */
+function rankingBefore(g: Game, index: number, added: (it: Item, i: number) => boolean): RankRow[] | undefined {
+  const counts = (it: Item, i: number): boolean => known(g, index)(it, i) && !added(it, i);
+  return g.items.some(counts) ? ranking(g, counts) : undefined;
+}
+
+const tieIds = (g: Game): string[] => {
+  const top = ranking(g).filter((r) => r.rank === 1 && r.points > 0);
+  return top.length > 1 ? top.map((r) => r.id) : [];
+};
+
+function tiePool(g: Game, quiz: Quiz): Item[] {
+  const used = new Set([...g.usedTie, ...g.items.map((it) => it.q.id)]);
+  return quiz.rounds.filter((r) => r.kind === 'tiebreak').flatMap((r) => itemsOf(quiz, r.id, g.settings.shuffle)).filter((it) => !used.has(it.q.id));
+}
+
+/** Only players sharing the first place answer; the fastest correct answer wins. */
+export function startTie(g: Game, quiz: Quiz, now: number): boolean {
+  const ids = tieIds(g);
+  const item = tiePool(g, quiz)[0];
+  if (!['final', 'tiebreak'].includes(g.phase) || !ids.length || !item) return false;
+  g.usedTie.push(item.q.id);
+  g.tie = { ids, item, answers: {}, done: false, winner: null };
+  g.phase = 'tiebreak';
+  g.openedAt = now;
+  return true;
+}
+
+function finishTie(g: Game): void {
+  const tie = g.tie;
+  if (!tie) return;
+  const right = Object.entries(tie.answers).filter(([, a]) => a.i === tie.item.q.correct).sort((a, b) => a[1].ms - b[1].ms);
+  tie.done = true;
+  tie.winner = right[0]?.[0] ?? null;
+  g.champion = tie.winner;
+}
+
+/**
+ * Adds a player, or gives a returning one the old seat. Names are unique, so the name alone
+ * is enough to come back from another phone. While the seat is in use, that phone has to
+ * confirm it with `takeOver`; otherwise two people of the same name would push each other out.
+ */
+export function join(
+  g: Game, id: string, name: string, online: (id: string) => boolean, takeOver = false,
+): { player: Player; replaced?: string } | { error: string; taken?: boolean } {
+  const same = (a: string, b: string): boolean => a.localeCompare(b, t.locale, { sensitivity: 'accent' }) === 0;
+  const mine = g.players.find((p) => p.id === id);
+  const holder = g.players.find((p) => p.id !== id && same(p.name, name));
+  if (holder && !mine) {
+    if (online(holder.id) && !takeOver) return { error: t.server.nameTaken(holder.name), taken: true };
+    const replaced = holder.id;
+    rename(g, replaced, id);
+    return { player: holder, replaced };
+  }
+  if (mine) {
+    if (g.phase === 'lobby') {
+      if (holder) return { error: t.server.nameUsed };
+      mine.name = name;
+    }
+    return { player: mine };
+  }
+  if (g.players.length >= 200) return { error: t.server.full };
+  const player = { id, name };
+  g.players.push(player);
+  return { player };
+}
+
+function rename(g: Game, from: string, to: string): void {
+  for (const p of g.players) if (p.id === from) p.id = to;
+  for (const given of [...Object.values(g.answers), ...(g.tie ? [g.tie.answers] : [])]) {
+    const a = given[from];
+    if (a) { given[to] = a; delete given[from]; }
+  }
+  if (g.tie) {
+    g.tie.ids = g.tie.ids.map((x) => (x === from ? to : x));
+    if (g.tie.winner === from) g.tie.winner = to;
+  }
+  if (g.champion === from) g.champion = to;
+}
+
+export function removePlayer(g: Game, id: string): void {
+  g.players = g.players.filter((p) => p.id !== id);
+  for (const given of Object.values(g.answers)) delete given[id];
+  if (g.tie) g.tie.ids = g.tie.ids.filter((x) => x !== id);
+  if (g.champion === id) g.champion = null;
+}
+
+const nameOf = (g: Game, id: string): string => g.players.find((p) => p.id === id)?.name ?? '';
+
+const placeOf = (g: Game, index: number): Place | undefined => {
+  const it = g.items[index];
+  if (!it) return undefined;
+  const rounds = [...new Set(g.items.map((x) => x.roundId))];
+  return {
+    round: it.round, no: it.no, of: it.of, total: index + 1, totalOf: g.items.length,
+    roundNo: rounds.indexOf(it.roundId) + 1, roundOf: rounds.length,
+  };
+};
+
+/** The question on stage now, whichever phase it is, and whether its answer may be seen. */
+function stage(g: Game): { item: Item; shown: boolean; given: Record<string, Answer>; index: number } | null {
+  if (g.phase === 'tiebreak' && g.tie) return { item: g.tie.item, shown: g.tie.done, given: g.tie.answers, index: -1 };
+  const inReview = g.phase === 'review';
+  if (!inReview && !['question', 'locked', 'reveal'].includes(g.phase)) return null;
+  const index = inReview ? g.review.index : g.index;
+  const item = g.items[index];
+  return item ? { item, shown: inReview ? g.review.shown : g.phase === 'reveal', given: g.answers[item.q.id] ?? {}, index } : null;
+}
+
+/** Nothing more is to be revealed after this one, so the standings wait for the final screen. */
+function isLast(g: Game, index: number): boolean {
+  if (!reviewing(g)) return index + 1 === g.items.length && unseen(g, 0) < 0;
+  return unseen(g, index + 1) < 0 && (!g.review.roundId || (g.index + 1 === g.items.length && !restUnseen(g)));
+}
+/** Whether answers from other rounds wait for the final walkthrough, e.g. after the rule was changed. */
+const restUnseen = (g: Game): boolean => g.items.some((it, i) => i >= g.review.from && i <= g.index && !it.seen && !inWalk(g, it));
+
+function afterStep(g: Game): AdminView['after'] {
+  if (walkNext(g)) return 'answers';
+  if (!g.review.roundId || !reviewing(g) || unseen(g, g.review.index + 1) >= 0) return undefined;
+  return g.index + 1 < g.items.length ? 'round' : restUnseen(g) ? 'rest' : undefined;
+}
+
+/** Where the game is, for the screens between questions too. */
+const placeNow = (g: Game, s: { index: number } | null): Place | undefined =>
+  ['round', 'score'].includes(g.phase) ? placeOf(g, position(g))
+    : g.phase === 'reviewIntro' ? (g.review.roundId ? placeOf(g, g.index) : undefined)
+      : s && s.index >= 0 ? placeOf(g, s.index) : undefined;
+
+const maxPoints = (g: Game): number | undefined => (g.settings.scoring === 'correct' ? g.items.length : undefined);
+
+type FromGame = Pick<AdminView,
+  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'roundAverage' | 'tie'>;
+
+/** The quizmaster sees everything, including the correct answer and what players have just picked. */
+export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, ping: (id: string) => number | null): FromGame {
+  const s = stage(g);
+  const rows = new Map(ranking(g).map((r) => [r.id, r]));
+  const upcoming = g.phase === 'round' ? g.items[g.index]
+    : g.phase === 'reviewIntro' ? g.items[unseen(g, 0)]
+      : reviewing(g) ? g.items[unseen(g, g.review.index + 1)] ?? (g.review.roundId ? g.items[g.index + 1] : undefined)
+        : asking(g) ? g.items[g.index + 1] : undefined;
+  const hidden = g.items.map((it, i) => (i >= g.review.from && i <= g.index && !it.seen ? i : -1)).filter((i) => i >= 0);
+  return {
+    phase: g.phase, settings: g.settings,
+    players: g.players.map((p) => ({
+      id: p.id, name: p.name, online: online(p.id), ping: ping(p.id), answer: s?.given[p.id]?.i,
+      points: rows.get(p.id)?.points ?? 0, rank: rows.get(p.id)?.rank ?? 0,
+    })).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, t.locale)),
+    place: placeNow(g, s),
+    question: s?.item.q,
+    shown: !!s?.shown,
+    last: g.phase === 'score' ? isLast(g, position(g)) : !!s && isLast(g, s.index),
+    upcoming: upcoming?.q.text,
+    clock: clock(g),
+    auto: autoClock(g),
+    maxPoints: maxPoints(g),
+    canBack: canBack(g),
+    canSkip: canSkip(g),
+    walk: hidden.some((i) => i !== g.index || g.settings.reveal !== 'now'),
+    unseen: hidden.some((i) => i !== g.index || g.phase === 'locked'),
+    reviewing: reviewing(g),
+    roundWalk: !!g.review.roundId,
+    after: afterStep(g),
+    scoreNext: scoreNext(g),
+    frozen: frozen(g),
+    roundAverage: g.phase === 'score' ? average(g, ofRound(g)) : undefined,
+    tie: tieView(g, quiz),
+  };
+}
+
+function tieView(g: Game, quiz: Quiz): AdminView['tie'] {
+  if (g.phase === 'tiebreak' && g.tie) {
+    return {
+      names: g.tie.ids.map((id) => nameOf(g, id)), done: g.tie.done, left: tiePool(g, quiz).length,
+      winner: g.tie.winner ? nameOf(g, g.tie.winner) : undefined,
+    };
+  }
+  const ids = g.phase === 'final' ? tieIds(g) : [];
+  return ids.length ? { names: ids.map((id) => nameOf(g, id)), done: false, left: tiePool(g, quiz).length } : undefined;
+}
+
+export interface Look { qr: boolean; motion: boolean; lang: string }
+
+/** Everything the audience may see. Notes and file names, which could give the answer away, stay out. */
+export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: string) => boolean, look: Look): TvView {
+  const s = stage(g);
+  const inLobby = g.phase === 'lobby';
+  const rounds = quiz.rounds.filter((r) => settings.roundIds.includes(r.id));
+  const voters = g.phase === 'tiebreak' && g.tie ? g.players.filter((p) => g.tie?.ids.includes(p.id)) : g.players;
+  const view: TvView = {
+    phase: g.phase, title: quiz.title, settings: inLobby ? settings : g.settings,
+    counts: { rounds: rounds.length, questions: rounds.flatMap((r) => r.questions).filter((q) => !problems(q).length).length },
+    players: inLobby ? g.players.map((p) => ({ name: p.name, online: online(p.id) })) : [],
+    answered: s ? voters.filter((p) => s.given[p.id]).length : 0,
+    answering: voters.length,
+    place: placeNow(g, s),
+    clock: clock(g), qr: look.qr, motion: look.motion, lang: look.lang,
+  };
+  if (s) {
+    const { q } = s.item;
+    view.question = { key: q.id, text: q.text, options: q.options, image: !!q.image, audio: !!q.audio };
+    if (s.shown) {
+      view.question.correct = q.correct;
+      view.question.explain = q.explain;
+      view.question.votes = q.options.map((_, i) => voters.filter((p) => s.given[p.id]?.i === i).map((p) => p.name));
+      view.question.missing = voters.filter((p) => !s.given[p.id]).map((p) => p.name);
+      if (g.settings.standings === 'answer' && s.index >= 0 && !isLast(g, s.index)) {
+        view.ranking = ranking(g, known(g, s.index));
+        view.previous = rankingBefore(g, s.index, (_, i) => i === s.index);
+      }
+      if (g.settings.average === 'answer' && s.index >= 0) view.average = average(g, known(g, s.index));
+    }
+  }
+  if (g.phase === 'score') {
+    if (g.settings.standings !== 'never' && !isLast(g, position(g))) {
+      const round = g.items[position(g)]?.roundId;
+      view.ranking = ranking(g, known(g, position(g)));
+      view.previous = rankingBefore(g, position(g), (it) => it.roundId === round);
+    }
+    if (['answer', 'round'].includes(g.settings.average)) {
+      view.roundAverage = average(g, ofRound(g));
+      view.average = average(g, known(g, position(g)));
+    }
+  }
+  if (g.phase === 'final') {
+    view.ranking = ranking(g);
+    if (g.settings.average !== 'never') view.average = average(g, () => true);
+    view.maxPoints = maxPoints(g);
+  }
+  const tie = tieView(g, quiz);
+  if (tie) view.tie = { names: tie.names, done: tie.done, winner: tie.winner };
+  return view;
+}
+
+/** The question on stage and whether players are answering it right now. */
+export function onStage(g: Game): { q: Question; asking: boolean } | null {
+  const s = stage(g);
+  return s && { q: s.item.q, asking: g.phase === 'question' || (g.phase === 'tiebreak' && !s.shown) };
+}
+
+/** Everything one phone may know. The correct answer must never get here early. */
+export function phoneView(g: Game, playerId: string): PhoneView {
+  const s = stage(g);
+  const view: PhoneView = { phase: g.phase, name: nameOf(g, playerId), players: g.players.length };
+  if (g.phase === 'round' || g.phase === 'reviewIntro') view.place = placeNow(g, null);
+  if (g.phase === 'score') {
+    const at = position(g);
+    const mine = (counts: (it: Item, i: number) => boolean): number | undefined => ranking(g, counts).find((r) => r.id === playerId)?.points;
+    view.place = placeOf(g, at);
+    view.gained = mine(ofRound(g));
+    view.maxPoints = g.settings.scoring === 'correct' ? g.items.filter(ofRound(g)).length : undefined;
+    if (!isLast(g, at)) view.points = mine(known(g, at));
+    if (['answer', 'round'].includes(g.settings.average)) view.roundAverage = average(g, ofRound(g));
+  }
+  if (g.phase === 'tiebreak' && g.tie) {
+    view.tie = {
+      playing: g.tie.ids.includes(playerId), names: g.tie.ids.map((id) => nameOf(g, id)), done: g.tie.done,
+      winner: g.tie.winner ? nameOf(g, g.tie.winner) : undefined,
+    };
+  }
+  if (s) {
+    const { q } = s.item;
+    const isTie = g.phase === 'tiebreak';
+    view.key = q.id;
+    view.place = s.index >= 0 ? placeOf(g, s.index) : undefined;
+    view.question = {
+      text: q.text, options: q.options,
+      media: q.image && q.audio ? 'both' : q.image ? 'image' : q.audio ? 'audio' : undefined,
+    };
+    view.mine = s.given[playerId]?.i;
+    view.open = g.phase === 'question' || (isTie && !s.shown && !!view.tie?.playing);
+    view.canChange = !isTie && canChange(g);
+    view.speed = !isTie && g.settings.scoring === 'speed';
+    view.clock = clock(g);
+    if (s.shown) {
+      view.question.correct = q.correct;
+      view.question.explain = q.explain;
+      if (!isTie) {
+        view.gained = pointsFor(g, s.item, s.given[playerId]);
+        if (!isLast(g, s.index)) view.points = ranking(g, known(g, s.index)).find((r) => r.id === playerId)?.points;
+      }
+    }
+  }
+  if (g.phase === 'final') {
+    const row = ranking(g).find((r) => r.id === playerId);
+    view.points = row?.points;
+    view.rank = row?.rank;
+    view.maxPoints = maxPoints(g);
+  }
+  return view;
+}

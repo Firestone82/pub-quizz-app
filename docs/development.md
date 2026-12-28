@@ -1,0 +1,45 @@
+# Development
+
+```
+npm install
+npm test              # builds the pages, then runs the tests
+npm run typecheck
+npm run build         # writes dist/quiz.cjs
+```
+
+`dist/quiz.cjs` contains the server, the pages and the fonts. It is in git so that the game starts without `npm install`. Rebuild it after every change in `src/`.
+
+To try a change without touching your data or a running game, use a copy of `data` and another port. In PowerShell:
+
+```powershell
+$env:QUIZ_DATA = 'C:\temp\quiz-data'; $env:NO_OPEN = '1'; node dist/quiz.cjs 3700
+```
+
+`QUIZ_DATA` is the data folder and `NO_OPEN` keeps the browser closed.
+
+## Structure
+
+| Path | Content |
+| --- | --- |
+| `src/server/game.ts` | Rules of the game as plain functions without I/O |
+| `src/server/index.ts` | WebSockets, commands from the game page, timers |
+| `src/server/http.ts` | Pages, media, the API of the editor |
+| `src/server/store.ts` | Quizzes, settings and the saved game on disk |
+| `src/web/` | Pages in plain TypeScript: `admin`, `editor`, `tv`, `phone` |
+| `src/shared/` | Types, checks and texts used by both sides |
+| `scripts/build.mjs` | Puts each page into one HTML file and all of it into `dist/quiz.cjs` |
+| `scripts/check-quiz.mjs` | Checks quiz files |
+| `test/` | Tests of the game, the storage and the languages |
+
+The server holds the whole state. After every change it sends each screen its complete view, and the page redraws what differs. `adminView`, `tvView` and `phoneView` in `game.ts` decide what each screen may know. The correct answer must not leave them for a phone or the presentation before it is revealed.
+
+The game page and the editor answer only on `localhost`. Phones and the presentation are open to the network.
+
+## Adding a language
+
+1. Copy `src/shared/i18n/en.ts` to `<code>.ts` and translate it. Type it as `Messages` like `cs.ts`, so a missing text fails the typecheck. Functions take care of plurals and word order.
+2. Set `locale` to the language code and `name` to the name of the language in that language.
+3. Add it to `LANGUAGES` in `src/shared/i18n/index.ts`. The settings offer it by themselves.
+4. Run `npm run typecheck`, `npm test` and `npm run build`.
+
+The bundled fonts cover Latin scripts. For others add a subset in `scripts/build.mjs`.

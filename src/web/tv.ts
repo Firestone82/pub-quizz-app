@@ -1,0 +1,345 @@
+import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
+import { LETTERS } from '../shared/quiz';
+import { lang, t } from '../shared/i18n';
+import { $, averageText, Countdown, calm, glide, h, useLang } from './dom';
+
+let ws: WebSocket;
+let view: TvView | null = null;
+let sound: Sound = { playing: false, start: 0, seq: 0, volume: 100 };
+let stageKey = '';
+const send = (m: FromTv): void => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+
+let url = '';
+const showUrl = (): void => { $('url').textContent = url || t.tv.offline; };
+
+// ---------- connection ----------
+function connect(): void {
+  ws = new WebSocket(`ws://${location.host}/ws-tv`);
+  ws.onopen = () => { $('lost').hidden = true; blocked = null; checkSound(); };
+  ws.onmessage = (e: MessageEvent<string>) => {
+    const m = JSON.parse(e.data) as ToTv;
+    if (m.t === 'view') {
+      view = m.view;
+      if (view.lang !== lang) { useLang(view.lang); stageKey = rankKey = ''; showUrl(); }
+      draw(view);
+      clock.set(view.clock, m.now);
+    }
+    if (m.t === 'sound') follow(m.sound);
+    if (m.t === 'qr') {
+      // The markup comes from our own server, which draws it from the laptop's address.
+      $('qr').innerHTML = m.svg;
+      url = m.url.replace(/^http:\/\/|\/$/g, '');
+      showUrl();
+    }
+  };
+  ws.onclose = () => { $('lost').hidden = false; setTimeout(connect, 1200); };
+}
+
+const clock = new Countdown((left, share, paused) => {
+  const stopped = left === null && view?.phase === 'locked';
+  const low = left !== null && left <= 5 && !paused;
+  $('timer').hidden = left === null && !stopped;
+  $('timer').textContent = stopped ? t.tv.locked : String(left ?? '');
+  $('timer').classList.toggle('low', low);
+  $('timer').classList.toggle('held', paused);
+  $('clock').classList.toggle('held', paused);
+  $('timer').classList.toggle('stop', stopped);
+  $('clock').hidden = left === null;
+  $('clock').classList.toggle('low', low);
+  ($('clock').firstElementChild as HTMLElement).style.transform = `scaleX(${share})`;
+});
+
+// ---------- sound ----------
+const audio = $<HTMLAudioElement>('audio');
+const context = new AudioContext();
+let blocked: boolean | null = null;
+let loaded = '';
+
+/** Browsers stay silent until somebody clicks into the page, so the panel has to know. */
+function checkSound(): void {
+  const now = context.state !== 'running';
+  if (now !== blocked) { blocked = now; send({ t: 'sound', blocked }); }
+  showWake();
+}
+context.onstatechange = checkSound;
+
+function follow(next: Sound): void {
+  const restart = next.seq !== sound.seq;
+  sound = next;
+  audio.volume = sound.volume / 100;
+  const key = view?.question?.audio ? view.question.key : '';
+  if (!key) { audio.pause(); loaded = ''; return; }
+  if (key !== loaded) {
+    loaded = key;
+    audio.src = `/now/audio?${encodeURIComponent(key)}`;
+  }
+  if (restart) audio.currentTime = sound.start;
+  if (sound.playing) audio.play().catch(() => { /* the wake button asks for the click */ });
+  else audio.pause();
+}
+audio.onended = () => send({ t: 'sound', ended: true });
+
+function showWake(): void {
+  const quiet = blocked && (view?.phase === 'lobby' || !!view?.question?.audio);
+  $('wake').hidden = !quiet && !(view?.phase === 'lobby' && !document.fullscreenElement);
+  $('wake').textContent = blocked ? t.tv.wake : t.tv.fullscreen;
+}
+async function wake(): Promise<void> {
+  await context.resume().catch(() => {});
+  if (sound.playing) audio.play().catch(() => {});
+  checkSound();
+}
+$('wake').onclick = () => {
+  void wake();
+  if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {});
+};
+document.addEventListener('pointerdown', () => void wake());
+document.addEventListener('fullscreenchange', showWake);
+document.addEventListener('dblclick', () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
+
+// ---------- stages ----------
+/** With `before`, players who have moved are marked with the number of places. */
+const rankList = (rows: RankRow[], limit: number, before?: RankRow[]): HTMLElement => h('ol', {}, rows.slice(0, limit).map((r) => {
+  const up = (before?.find((b) => b.id === r.id)?.rank ?? r.rank) - r.rank;
+  return h('li', { class: `${r.rank === 1 && r.points ? 'top' : ''}${up > 0 ? ' up' : ''}`, 'data-name': r.name, style: `--i:${Math.min(rows.length, limit) - rows.indexOf(r) - 1}` }, h('span', {}, `${r.rank}.`), h('span', {}, r.name), 
+    h('span', {}, up !== 0 && h('em', { class: up > 0 ? 'rose' : 'fell' }, `${up > 0 ? '▲' : '▼'} ${Math.abs(up)}`), r.points.toLocaleString(t.locale)));
+}));
+
+let replaying = 0;
+/** Shows the ranking as it was, and after a while lets the players move to their new places. */
+function replay(host: HTMLElement, rows: RankRow[], before: RankRow[], limit: number, delay: number): void {
+  host.querySelector('ol')?.replaceWith(rankList(before, limit));
+  replaying = window.setTimeout(() => {
+    host.classList.remove('fresh');
+    const old = new Set(before.slice(0, limit).map((r) => r.name));
+    glide(() => [...host.querySelectorAll<HTMLElement>('li')], () => host.querySelector('ol')?.replaceWith(rankList(rows, limit, before)), (el) => el.dataset.name, 1100);
+    host.querySelectorAll<HTMLElement>('li').forEach((el) => el.classList.toggle('in', !old.has(el.dataset.name ?? '')));
+  }, delay);
+}
+
+function summary(v: TvView): string {
+  if (!v.counts.questions) return '';
+  return [
+    t.tv.summary(v.counts.rounds, v.counts.questions),
+    t.tv.scoring[v.settings.scoring],
+    t.tv.reveal[v.settings.reveal],
+  ].join(' ');
+}
+
+/** Kept between redraws, so the picture does not blink when the answer is revealed. */
+let shownPicture: HTMLImageElement | null = null;
+function picture(key: string): HTMLImageElement {
+  const src = `/now/image?${encodeURIComponent(key)}`;
+  if (shownPicture?.getAttribute('src') !== src) shownPicture = h('img', { src, alt: t.tv.picture, onload: fit });
+  return shownPicture as HTMLImageElement;
+}
+
+function questionStage(v: TvView): Node {
+  const q = v.question;
+  if (!q) return h('div');
+  const shown = q.correct !== undefined;
+  const winner = v.phase === 'tiebreak' && v.tie?.done ? (v.tie.winner ? t.tieWinner(v.tie.winner) : t.nobodyRight) : '';
+  return h('div', { class: `play${q.image ? ' pic' : ''}${shown ? ' shown' : ''}${v.phase === 'locked' ? ' shut' : ''}` },
+    h('h1', { class: `q${q.text.length > 110 ? ' long' : ''}` }, q.text),
+    q.image && picture(q.key),
+    h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
+      h('b', {}, LETTERS[i]), h('span', {}, o), shown && h('small', {}, q.votes?.[i]?.join(', ') || t.tv.nobody)))),
+    shown && (q.explain || q.missing?.length || winner) && h('div', { class: 'foot' },
+      winner && h('p', {}, winner), q.explain && h('p', {}, q.explain),
+      q.missing?.length ? h('small', {}, t.tv.unanswered(q.missing.join(', '))) : null));
+}
+
+/** The whole ranking. More players than fit comfortably under each other go into two columns. */
+function board(kind: string, sub: string, title: string, rows: RankRow[], before?: RankRow[]): HTMLElement {
+  const columns = rows.length > 8 ? 2 : 1;
+  return h('div', { class: `board ${kind}`, style: `--columns:${columns};--rows:${Math.max(1, Math.ceil(rows.length / columns))}` },
+    sub && h('p', {}, sub), h('h1', {}, title), rankList(rows, 200, before));
+}
+
+/** After a round: its average in the middle, or beside the standings when they are shown too. */
+function scoreStage(v: TvView): Node {
+  const { round = '', roundNo = 1, roundOf = 1 } = v.place ?? {};
+  const sub = roundOf > 1 ? t.tv.roundEndOf(roundNo, roundOf) : t.tv.roundEnd;
+  return v.ranking ? board('score', sub, round, v.ranking, v.previous) : h('div', { class: 'title score' }, h('p', {}, sub), h('h1', {}, round), ...roundFacts(v));
+}
+const roundFacts = (v: TvView): (Node | undefined | false)[] => [
+  v.roundAverage && h('p', { class: 'avg' }, t.tv.roundAverage, h('b', { class: 'huge' }, averageText(v.roundAverage))),
+  v.average && (v.place?.roundNo ?? 1) > 1 && h('p', { class: 'avg' }, `${t.tv.gameAverage} `, h('b', {}, averageText(v.average))),
+];
+
+/** What belongs beside the table, above the QR code: the winner, or the average of the round. */
+function verdict(v: TvView): (Node | string | undefined | false)[] {
+  const rows = v.ranking ?? [];
+  if (v.phase === 'score') return rows.length ? roundFacts(v) : [];
+  if (v.phase !== 'final') return [];
+  const best = rows.filter((r) => r.rank === 1 && r.points > 0);
+  const who = !best.length ? t.tv.noPoints : best.length > 4 ? t.players(best.length) : t.list(best.map((r) => r.name));
+  // A long word gets smaller letters instead of being broken in the middle.
+  const longest = Math.max(...who.split(' ').map((s) => s.length));
+  return [
+    h('p', {}, best.length > 1 ? t.tv.sharedWin : t.tv.winner),
+    h('h2', { style: `--size:${Math.min(4.6, 38 / longest).toFixed(2)}` }, who),
+    best[0] && h('p', {}, v.maxPoints ? t.pointsOf(best[0].points, v.maxPoints) : t.points(best[0].points)),
+    v.average && h('p', { class: 'avg' }, `${t.tv.average} `, h('b', {}, averageText(v.average))),
+  ];
+}
+
+function stage(v: TvView): Node {
+  switch (v.phase) {
+    case 'lobby': return h('div', { class: 'crowd' }, h('h1', {}, v.title),
+      h('div', { class: 'chips' }, v.players.map((p) => h('span', { class: p.online ? '' : 'away' }, p.name))),
+      h('p', {}, v.players.length ? t.tv.inGame(v.players.length) : t.tv.waiting),
+      h('p', {}, summary(v)));
+    case 'round': {
+      const { round = '', of = 0, roundNo = 1, roundOf = 1 } = v.place ?? {};
+      return h('div', { class: 'title' }, h('p', {}, roundOf > 1 ? t.tv.roundOf(roundNo, roundOf) : t.tv.starting),
+        h('div', { class: 'badge', 'aria-hidden': 'true' }, roundNo),
+        h('h1', {}, round), h('p', {}, t.questions(of)),
+        roundOf > 1 && h('div', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: roundOf }, (_, i) => h('i', { class: i + 1 < roundNo ? 'done' : i + 1 === roundNo ? 'now' : '' }))));
+    }
+    case 'reviewIntro': return v.place ? h('div', { class: 'title' }, h('p', {}, v.place.roundOf > 1 ? t.tv.roundEndOf(v.place.roundNo, v.place.roundOf) : t.tv.roundEnd), h('h1', {}, v.place.round), h('p', {}, t.tv.review)) : h('div', { class: 'title' }, h('h1', {}, t.tv.allDone), h('p', {}, t.tv.review));
+    case 'score': return scoreStage(v);
+    case 'final': return board('final', '', t.tv.results, v.ranking ?? []);
+    default: return questionStage(v);
+  }
+}
+
+/** Many players or a long question must not push anything off the screen. */
+function fit(): void {
+  const el = $('stage');
+  for (let scale = 1; scale >= 0.5; scale -= 0.05) {
+    el.style.setProperty('--fit', scale.toFixed(2));
+    if (el.scrollHeight <= el.clientHeight) return;
+  }
+}
+addEventListener('resize', fit);
+void document.fonts.ready.then(fit);
+
+let lastShown = false;
+let rankKey = '';
+let rankStep = '';
+let known = new Set<string>();
+
+/** Only the names that have just arrived pop up in the lobby. */
+function greet(v: TvView): void {
+  if (v.phase !== 'lobby') return;
+  document.querySelectorAll('.chips span').forEach((el) => el.classList.toggle('in', !known.has(el.textContent ?? '')));
+  known = new Set(v.players.map((p) => p.name));
+}
+
+/** Confetti for the winner. */
+function party(delay: number): void {
+  if (calm()) return;
+  const canvas = $<HTMLCanvasElement>('party');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  setTimeout(() => {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    canvas.hidden = false;
+    const colors = ['#ffc83d', '#ffffff', '#e23b50', '#3f8be0', '#5fcf95'];
+    const size = Math.max(7, innerWidth / 130);
+    const bits = Array.from({ length: 170 }, (_, i) => ({
+      x: Math.random() * innerWidth, y: -Math.random() * innerHeight * 0.9 - 20, vx: (Math.random() - 0.5) * 60, vy: innerHeight * (0.22 + Math.random() * 0.2),
+      turn: Math.random() * 6, spin: (Math.random() - 0.5) * 9, color: colors[i % colors.length] ?? '#fff',
+    }));
+    let last = performance.now();
+    const end = last + 9000;
+    const frame = (now: number): void => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const b of bits) {
+        b.x += (b.vx + Math.sin(now / 500 + b.turn) * 30) * dt;
+        b.y += b.vy * dt;
+        b.turn += b.spin * dt;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.turn);
+        ctx.scale(1, Math.cos(b.turn * 2));
+        ctx.fillStyle = b.color;
+        ctx.fillRect(-size / 2, -size / 4, size, size / 2);
+        ctx.restore();
+      }
+      if (now < end && view?.phase === 'final') requestAnimationFrame(frame);
+      else canvas.hidden = true;
+    };
+    requestAnimationFrame(frame);
+  }, delay);
+}
+
+function draw(v: TvView): void {
+  const { answered, answering, clock: _clock, ranking, previous, average, qr: _qr, motion: _motion, ...rest } = v;
+  const key = JSON.stringify([rest, ['final', 'score'].includes(v.phase) ? [ranking, previous, average] : 0]);
+  document.body.classList.toggle('lobby', v.phase === 'lobby');
+  document.body.classList.toggle('still', !v.motion);
+  $('join').hidden = !v.qr && v.phase !== 'lobby';
+  $('joinTitle').textContent = v.phase === 'lobby' ? t.tv.scan : t.tv.join;
+  let mood = '';
+  if (key !== stageKey) {
+    const shown = v.question?.correct !== undefined;
+    const step = `${v.phase === 'review' ? 'review' : v.question ? 'ask' : v.phase}|${v.place?.roundNo}|${v.question?.key}`;
+    const node = stage(v) as HTMLElement;
+    if (v.phase === 'score' || v.phase === 'final') clearTimeout(replaying);
+    if (v.phase === 'score' && ranking && previous && !calm() && step !== $('stage').dataset.step) replay(node, ranking, previous, 200, ranking.length * 160 + 900);
+    if (step !== $('stage').dataset.step) mood = 'fresh';
+    else if (shown && !lastShown) mood = 'revealed';
+    if (v.phase === 'final' && step !== $('stage').dataset.step && v.ranking?.some((r) => r.points > 0)) party(v.ranking.length * 160 + 300);
+    lastShown = shown;
+    $('stage').dataset.step = step;
+    $('stage').replaceChildren(node);
+    const beside = verdict(v).filter((n): n is Node | string => !!n);
+    $('verdict').hidden = !beside.length;
+    $('verdict').className = v.phase;
+    $('verdict').style.setProperty('--end', `${(Math.min(v.ranking?.length ?? 0, 200) * 0.16 + 0.2).toFixed(2)}s`);
+    $('verdict').replaceChildren(...beside);
+    greet(v);
+    stageKey = key;
+  }
+  $('place').replaceChildren(...(v.phase === 'tiebreak' ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
+    : v.place && !['round', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
+
+  const asking = v.question?.correct === undefined && ['question', 'locked', 'tiebreak'].includes(v.phase);
+  $('count').hidden = !asking || !answering;
+  $('countText').textContent = answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
+  $('beer').style.transform = `translateY(${106 * (1 - (answering ? answered / answering : 0))}px)`;
+
+  const aside = !['final', 'score'].includes(v.phase);
+  $('average').hidden = !average || !aside;
+  $('average').replaceChildren(...(average ? [t.tv.average, h('b', {}, averageText(average))] : []));
+  $('rank').hidden = !ranking || !aside;
+  if (ranking && aside) {
+    const limit = (v.qr ? 7 : 15) - (average ? 2 : 0);
+    const now = JSON.stringify([ranking, previous, limit]);
+    const at = `${v.phase}|${v.question?.key}`;
+    // Views come all the time, so the table is touched only when it changes and the animation can finish.
+    if (now !== rankKey || at !== rankStep) {
+      clearTimeout(replaying);
+      const fresh = at !== rankStep;
+      $('rank').replaceChildren(h('h2', {}, t.tv.standings), rankList(ranking, limit, previous));
+      // Overtaking is worth seeing: rows slide to their new places.
+      if (fresh && previous && !calm()) replay($('rank'), ranking, previous, limit, 1200);
+      rankKey = now;
+      rankStep = at;
+    }
+  } else if (rankStep) {
+    if (aside) clearTimeout(replaying);
+    rankKey = rankStep = '';
+  }
+  // Animations start only after measuring, because moved elements would count as an overflow.
+  fit();
+  if (mood) $('stage').firstElementChild?.classList.add(mood);
+  showWake();
+}
+
+// A slide clicker talks to the window in front, which is often this one.
+document.addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'f') { $('wake').click(); return; }
+  const dir = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 'next' : ['ArrowLeft', 'PageUp'].includes(e.key) ? 'back' : null;
+  if (!dir) return;
+  e.preventDefault();
+  send({ t: dir });
+});
+
+connect();

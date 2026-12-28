@@ -1,0 +1,233 @@
+{
+  "title": "Test aplikace",
+  "rev": 2,
+  "defaults": {
+    "reveal": "end",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 20,
+    "change": true,
+    "shuffle": false,
+    "standings": "answer",
+    "average": "never"
+  },
+  "rounds": [
+    {
+      "id": "test-r1",
+      "title": "Počet možností",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "test-q01",
+          "text": "Je sníh bílý?",
+          "options": [
+            "Ano",
+            "Ne"
+          ],
+          "correct": 0,
+          "note": "Dvě možnosti. Pořadí se nemíchá, i když je míchání zapnuté.",
+          "keepOrder": true
+        },
+        {
+          "id": "test-q02",
+          "text": "Kolik je 2 + 3?",
+          "options": [
+            "4",
+            "5",
+            "6"
+          ],
+          "correct": 1,
+          "explain": "Pět. Zajímavost se ukáže až s odpovědí."
+        },
+        {
+          "id": "test-q03",
+          "text": "Které zvíře štěká?",
+          "options": [
+            "Kočka",
+            "Pes",
+            "Kráva",
+            "Kůň"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "test-q04",
+          "text": "Který den je hned po pondělí?",
+          "options": [
+            "Neděle",
+            "Středa",
+            "Úterý",
+            "Pátek",
+            "Sobota"
+          ],
+          "correct": 2
+        },
+        {
+          "id": "test-q05",
+          "text": "Kterou barvu má zralý banán?",
+          "options": [
+            "Modrou",
+            "Fialovou",
+            "Černou",
+            "Žlutou",
+            "Růžovou",
+            "Šedou"
+          ],
+          "correct": 3
+        }
+      ]
+    },
+    {
+      "id": "test-r2",
+      "title": "Obrázek, zvuk a dlouhý text",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "test-q06",
+          "text": "Co je na obrázku?",
+          "options": [
+            "Hvězda",
+            "Srdce",
+            "Měsíc",
+            "Strom"
+          ],
+          "correct": 0,
+          "image": "test-hvezda.png"
+        },
+        {
+          "id": "test-q07",
+          "text": "Kolik koleček je na obrázku?",
+          "options": [
+            "Dvě",
+            "Tři",
+            "Čtyři",
+            "Pět",
+            "Šest",
+            "Sedm"
+          ],
+          "correct": 3,
+          "image": "test-kolecka.png",
+          "note": "Obrázek a šest možností najednou.",
+          "keepOrder": true
+        },
+        {
+          "id": "test-q08",
+          "text": "Která písnička hraje?",
+          "options": [
+            "Rolničky",
+            "Skákal pes",
+            "Hodně štěstí",
+            "Kočka leze dírou"
+          ],
+          "correct": 0,
+          "audio": "test-rolnicky.mp3",
+          "note": "Zvuk hraje z prezentace. Zkus zastavit a pustit od začátku."
+        },
+        {
+          "id": "test-q09",
+          "text": "Tohle je schválně dlouhá otázka, na které je vidět, jak si prezentace a telefon poradí s textem přes několik řádků. Kolik nohou má obyčejná židle, na které teď nejspíš sedíš?",
+          "options": [
+            "Jednu, a proto se na ní musí pořád balancovat",
+            "Čtyři, jak je u obyčejných židlí zvykem",
+            "Sedm, aby se nekývala ani na křivé podlaze",
+            "Žádnou, drží na dobrém slovu hospodského"
+          ],
+          "correct": 1
+        }
+      ]
+    },
+    {
+      "id": "test-r3",
+      "title": "Kolo na přeskočení",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "test-q10",
+          "text": "Kolik kol má jízdní kolo?",
+          "options": [
+            "Jedno",
+            "Dvě",
+            "Tři",
+            "Čtyři"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "test-q11",
+          "text": "Co se pije z půllitru?",
+          "options": [
+            "Pivo",
+            "Polévka",
+            "Písek"
+          ],
+          "correct": 0
+        },
+        {
+          "id": "test-q12",
+          "text": "Je led studený?",
+          "options": [
+            "Ano",
+            "Ne"
+          ],
+          "correct": 0
+        }
+      ]
+    },
+    {
+      "id": "test-r4",
+      "title": "Kolo navíc",
+      "kind": "extra",
+      "questions": [
+        {
+          "id": "test-q13",
+          "text": "Kolik prstů je na jedné ruce?",
+          "options": [
+            "Tři",
+            "Čtyři",
+            "Pět",
+            "Šest"
+          ],
+          "correct": 2
+        },
+        {
+          "id": "test-q14",
+          "text": "Co svítí ve dne na obloze?",
+          "options": [
+            "Slunce",
+            "Lampa",
+            "Ponorka"
+          ],
+          "correct": 0
+        }
+      ]
+    },
+    {
+      "id": "test-r5",
+      "title": "Rozstřel",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "test-q15",
+          "text": "Kolik je 10 − 3?",
+          "options": [
+            "Šest",
+            "Sedm",
+            "Osm",
+            "Devět"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "test-q16",
+          "text": "Které písmeno je v abecedě první?",
+          "options": [
+            "A",
+            "B",
+            "C"
+          ],
+          "correct": 0
+        }
+      ]
+    }
+  ]
+}

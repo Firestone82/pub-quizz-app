@@ -1,0 +1,11 @@
+node_modules/
+build/
+data/config.json
+data/game.json
+data/backup/
+data/deleted/
+data/quiz.backup.json
+*.tmp
+# Kept on this computer only, the repository is public.
+data/quizzes/vanoce-a-pivo.json
+data/media/portret.jpg

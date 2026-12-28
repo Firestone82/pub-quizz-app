@@ -1,0 +1,73 @@
+# Using QuizApp
+
+| Joining | Question |
+| --- | --- |
+| ![Presentation with the QR code](images/lobby.jpg) | ![Question on the presentation](images/question.jpg) |
+| **Answer** | **Results** |
+| ![Correct answer and standings](images/answer.jpg) | ![Final ranking](images/results.jpg) |
+
+## Pages
+
+| Address | Purpose |
+| --- | --- |
+| `http://localhost:3000/admin` | Runs the game, has the settings. Only on the laptop |
+| `http://localhost:3000/editor` | Edits quizzes. Only on the laptop |
+| `http://localhost:3000/tv` | Presentation for the audience |
+| `http://<laptop address>:3000/` | Game on a phone, the QR code leads here |
+
+The presentation also opens on another device, for example in the browser of a smart TV at `http://<laptop address>:3000/tv`.
+
+Another port: `npm start -- 8080`. When a port is taken, the game tries the next one.
+
+## Running a game
+
+![Game page](images/control.jpg)
+
+- **Keyboard:** `→`, `Space` or `Page Down` goes on, `←` or `Page Up` goes back. Slide clickers work too, also with the presentation in front.
+- **Time:** the countdown can be paused or extended by 10 seconds.
+- **QR code:** hidden during the game. **Show QR code** brings it up for a while so that latecomers can join.
+- **Playing quizmaster:** tick **Hide solutions and points here**.
+- **Skipping:** a round can be skipped and the game ended early. Unasked questions do not count.
+- **Tie at first place:** a tiebreak question decides, the fastest correct answer wins.
+- **Sound:** plays from the presentation. The browser allows it after one click into that window.
+- **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
+- **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
+
+## Settings
+
+Every quiz has its own defaults, edited in the editor. Changes made in **Settings** apply to the game and leave the quiz alone until you click **Save to quiz**.
+
+| Setting | Options |
+| --- | --- |
+| Points | One per correct answer, or 500 to 1000 by speed |
+| Time per question | No limit, or answers lock after a set time |
+| Answers | Allow changing the answer, shuffle options |
+| Correct answers | At the end, after every round, or right after every question |
+| Show the answer | When you click, or automatically after 2 to 30 seconds |
+| Score | Standings and average score after answers or rounds, or never |
+
+The **App** section has the language, how long the QR code is shown, animations and volume. **Network** chooses the address in the QR code.
+
+## Editor
+
+![Quiz editor](images/editor.jpg)
+
+Changes save themselves. Drag rounds and questions to reorder them. The menu next to the quiz name copies, exports, imports and deletes. An export is one file including pictures and sounds, and an import never overwrites anything.
+
+## Phones cannot connect
+
+- The laptop and the phones have to be on the same Wi-Fi. Guest networks often keep devices apart.
+- When Windows asks about the firewall, allow Node.js to use the network.
+- If the laptop has more networks, pick the right address in the settings.
+- Run the game directly in Windows, not in WSL.
+- `node scripts/wifi-test.cjs` tests the connection before the event.
+- If nothing helps, use your own router or a hotspot.
+
+## Data
+
+| Path | Content |
+| --- | --- |
+| `data/quizzes/` | Quizzes, one JSON file each |
+| `data/media/` | Pictures and sounds |
+| `data/config.json`, `data/game.json` | Settings and the game in progress, not in git |
+| `data/backup/`, `data/deleted/` | Backups made at start and deleted quizzes, not in git |

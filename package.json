@@ -1,0 +1,27 @@
+{
+  "name": "quiz-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pub quiz that runs on one laptop and is played from phones over local Wi-Fi",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node dist/quiz.cjs",
+    "build": "node scripts/build.mjs",
+    "check-quiz": "node scripts/check-quiz.mjs",
+    "typecheck": "tsc -p src/server && tsc -p src/web",
+    "test": "node scripts/build.mjs --test && node --test build/test/game.test.cjs build/test/store.test.cjs build/test/i18n.test.cjs"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "qrcode": "^1.5.4",
+    "typescript": "^5.9.3",
+    "ws": "^8.23.4"
+  }
+}

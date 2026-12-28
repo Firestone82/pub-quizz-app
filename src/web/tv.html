@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-t="tv.title">Quiz presentation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>/*css*/</style>
+</head>
+<body>
+<div id="lost" data-t="tv.lost" hidden></div>
+<div id="cols">
+  <main id="main"><div id="clock" hidden><i></i></div><p id="place"></p><div id="stage"></div></main>
+  <aside id="side">
+    <div id="timer" data-t-data-text="tv.paused" role="timer" hidden></div>
+    <div id="count" hidden>
+      <svg viewBox="0 0 128 140" aria-hidden="true"><defs><clipPath id="glass"><path d="M18 26h74l-5 106H23z"/></clipPath></defs>
+        <path d="M90 48h16a12 12 0 0 1 12 12v30a14 14 0 0 1-14 14H88" fill="none" stroke="#dff0e7" stroke-width="10"/>
+        <path d="M18 26h74l-5 106H23z" fill="#17644a"/>
+        <g clip-path="url(#glass)"><g id="beer"><rect x="10" y="26" width="90" height="120" fill="#ffc83d"/><rect x="10" y="26" width="24" height="120" fill="#ffdc7d"/><path d="M8 28q8-12 18-5 9-10 19-2 10-9 20 0 10-8 18 2 8-4 12 6v12H8z" fill="#fff"/></g></g>
+        <path d="M18 26h74l-5 106H23z" fill="none" stroke="#dff0e7" stroke-width="6" stroke-linejoin="round"/></svg>
+      <span id="countText"></span>
+    </div>
+    <div id="rank" hidden></div>
+    <div id="average" hidden></div>
+    <div id="verdict" hidden></div>
+    <div id="join"><div id="qr"></div><strong id="joinTitle"></strong><span id="url"></span></div>
+  </aside>
+</div>
+<canvas id="party" hidden></canvas>
+<audio id="audio" preload="auto"></audio>
+<button type="button" id="wake" hidden></button>
+<script>/*js*/</script>
+</body>
+</html>

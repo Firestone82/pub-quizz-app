@@ -1,0 +1,73 @@
+# QuizApp
+
+A pub quiz that runs on one laptop. Players join from their phones over local Wi-Fi by scanning a QR code. Nothing to install on the phones, no internet needed.
+
+![A game from joining to the results](docs/images/demo.gif)
+
+## Run
+
+You need [Node.js](https://nodejs.org/) 18 or newer.
+
+```
+git clone https://github.com/Firestone82/quizz-app.git
+cd quizz-app
+npm start
+```
+
+There is nothing to install or build first. On Windows you can also double-click `start.cmd`.
+
+## Play
+
+1. The game page opens by itself. Pick a quiz and its rounds.
+2. Click **Open presentation** and move that window to the TV or projector.
+3. Players scan the QR code and enter a name.
+4. Click **Start game**, then go on with the big button, `→` or a slide clicker.
+
+The app is in English. Switch it to Czech under **Settings → App → Language**.
+
+Scoring, time limits, when answers are shown and what to do when phones cannot connect: [docs/usage.md](docs/usage.md).
+
+## Create a quiz
+
+Use the built-in editor, or let an AI agent write the file. [AGENTS.md](AGENTS.md) leads it to the [quiz guide](docs/creating-quizzes.md), so a request like this is enough:
+
+> Create a quiz about space with 3 rounds of 5 questions and a tiebreak. Verify every answer and add its source.
+
+A quiz is one JSON file in `data/quizzes/`. The game picks it up without a restart.
+
+```json
+{
+  "title": "Space quiz",
+  "rev": 0,
+  "rounds": [
+    {
+      "id": "planets",
+      "title": "Planets",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "planets-1",
+          "text": "Which planet is the largest in the Solar System?",
+          "options": ["Saturn", "Neptune", "Earth", "Jupiter"],
+          "correct": 3,
+          "explain": "It has more than twice the mass of all the other planets combined.",
+          "sources": [{ "label": "Wikipedia: Jupiter", "url": "https://en.wikipedia.org/wiki/Jupiter" }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`npm run check-quiz -- data/quizzes/space-quiz.json` finds mistakes in it. A complete example is [demo-quiz.json](data/quizzes/demo-quiz.json).
+
+## Develop
+
+```
+npm install
+npm test
+npm run typecheck
+npm run build
+```
+
+The code is TypeScript in `src/`. `npm start` runs the built `dist/quiz.cjs`, so build after every change. Architecture and adding a language: [docs/development.md](docs/development.md).

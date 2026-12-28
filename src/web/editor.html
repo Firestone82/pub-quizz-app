@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-t="editor.title">Quiz editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>/*css*/</style>
+</head>
+<body>
+<header>
+  <div id="tabs" role="navigation" data-t-aria-label="ui.parts"></div>
+  <span id="saved" role="status"></span>
+  <button type="button" id="undo" data-t="editor.undo" data-t-title="editor.undoKey" disabled></button>
+  <button type="button" id="redo" data-t="editor.redo" data-t-title="editor.redoKey" disabled></button>
+</header>
+<div id="alert" role="alert" hidden></div>
+<div id="cols">
+  <nav data-t-aria-label="editor.tree">
+    <div class="top">
+      <label class="label" for="file" data-t="quiz"></label>
+      <div class="file">
+        <select id="file"></select>
+        <button type="button" id="more" class="btn" data-t-aria-label="editor.more" data-t-title="editor.more" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg>
+        </button>
+        <div id="menu" role="menu" aria-labelledby="more" hidden>
+          <button type="button" role="menuitem" id="new" data-t="newQuiz"></button>
+          <button type="button" role="menuitem" id="copy" data-t="editor.copyQuiz"></button>
+          <button type="button" role="menuitem" id="import" data-t="editor.importQuiz"></button>
+          <button type="button" role="menuitem" id="export" data-t="editor.exportQuiz"></button>
+          <button type="button" role="menuitem" id="remove" class="danger" data-t="editor.deleteQuiz"></button>
+        </div>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button type="button" id="quizRules" data-t="editor.defaults"></button>
+      <label class="label" for="title" data-t="editor.quizTitle"></label>
+      <input id="title" maxlength="120">
+      <h2 class="divider" data-t="editor.questions"></h2>
+      <input id="search" type="search" data-t-placeholder="editor.search" data-t-aria-label="editor.search">
+    </div>
+    <div id="tree"></div>
+    <button type="button" id="addRound" class="btn" data-t="editor.addRound"></button>
+  </nav>
+  <main id="form"></main>
+  <aside id="preview" data-t-aria-label="editor.preview"></aside>
+</div>
+<script>/*js*/</script>
+</body>
+</html>
