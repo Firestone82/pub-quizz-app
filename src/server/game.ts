@@ -124,7 +124,8 @@ const canChange = (g: Game): boolean => g.settings.change;
 /** While the countdown is paused, time stands still for the answers too. */
 const time = (g: Game, now: number): number => g.pausedAt ?? now;
 const endOf = (g: Game): number | undefined => {
-  const seconds = g.phase === 'question' ? limitOf(g.settings) : g.phase === 'ready' ? g.settings.ready : 0;
+  const seconds = g.phase === 'question' ? limitOf(g.settings) : g.phase === 'ready' ? g.settings.ready
+    : g.phase === 'preview' ? Math.max(0, g.settings.lead) : 0;
   return seconds ? g.openedAt + (seconds + g.extra) * 1000 : undefined;
 };
 const clock = (g: Game): Clock | undefined => {
@@ -184,8 +185,17 @@ function prepare(g: Game, now: number): void {
   g.pausedAt = null;
 }
 
-/** Opens what the countdown was for: the tiebreak, or the current question. */
+/** Shows the question, without its options when they are to come later. */
 function launch(g: Game, now: number): void {
+  if (!g.settings.lead) return openUp(g, now);
+  g.phase = 'preview';
+  g.openedAt = now;
+  g.extra = 0;
+  g.pausedAt = null;
+}
+
+/** Lets the players answer: the tiebreak, or the current question. */
+function openUp(g: Game, now: number): void {
   if (!g.tie) return open(g, now);
   g.phase = 'tiebreak';
   g.openedAt = now;
@@ -204,7 +214,7 @@ function open(g: Game, now: number): void {
 /** Rules it is too late to change, because everything they decide about has already happened. */
 export function frozen(g: Game): (keyof Rules)[] {
   if (g.phase === 'lobby') return [];
-  const ahead = (asking(g) || !!g.review.roundId) && (['round', 'ready'].includes(g.phase) || g.index + 1 < g.items.length);
+  const ahead = (asking(g) || !!g.review.roundId) && (['round', 'ready', 'preview'].includes(g.phase) || g.index + 1 < g.items.length);
   const answering = ahead || g.phase === 'question';
   return [
     ...(answering ? [] : ['timed', 'limit', 'change'] as const),
@@ -212,7 +222,7 @@ export function frozen(g: Game): (keyof Rules)[] {
     ...(answering || g.phase === 'locked' ? [] : ['reveal'] as const),
     ...(g.tie || g.phase === 'final' ? ['auto', 'standings'] as const : []),
     // A tiebreak may still follow.
-    ...(g.phase === 'final' && !tieIds(g).length ? ['ready'] as const : []),
+    ...(g.phase === 'final' && !tieIds(g).length ? ['ready', 'lead'] as const : []),
   ];
 }
 
@@ -228,8 +238,10 @@ export function setRules(g: Game, rules: Rules, now: number, random: Random = Ma
     g.extra = limit ? Math.ceil((time(g, now) - g.openedAt) / 1000) : 0;
     if (!limit && g.pausedAt !== null) { g.openedAt += now - g.pausedAt; g.pausedAt = null; }
   }
-  const from = ['round', 'ready'].includes(g.phase) ? g.index : g.index + 1;
+  const from = ['round', 'ready', 'preview'].includes(g.phase) ? g.index : g.index + 1;
   if (g.phase === 'ready' && !g.settings.ready) launch(g, now);
+  // The wait for the options starts over.
+  else if (g.phase === 'preview' && g.settings.lead !== before.lead) launch(g, now);
   if (g.settings.shuffle === before.shuffle || !(asking(g) || g.review.roundId)) return;
   for (const it of g.items.slice(from)) {
     // Answers are kept by position, so a question somebody has answered stays as it is.
@@ -291,7 +303,7 @@ function dropUnasked(g: Game, unwanted: (it: Item) => boolean): number {
   return from;
 }
 
-export const canSkip = (g: Game): boolean => !g.tie && ['round', 'ready', 'question', 'locked', 'reveal'].includes(g.phase);
+export const canSkip = (g: Game): boolean => !g.tie && ['round', 'ready', 'preview', 'question', 'locked', 'reveal'].includes(g.phase);
 const asking = (g: Game): boolean => canSkip(g) || g.summary === 'ask';
 const reviewing = (g: Game): boolean => g.phase === 'review' || g.summary === 'review';
 /** Index of the question the game is at. */
@@ -363,6 +375,7 @@ export function next(g: Game, quiz: Quiz, now: number): void {
   switch (g.phase) {
     case 'round': return prepare(g, now);
     case 'ready': return launch(g, now);
+    case 'preview': return openUp(g, now);
     case 'question':
       // With a time limit the answers are locked first, by the clock or by the quizmaster.
       if (limitOf(g.settings)) { g.phase = 'locked'; return; }
@@ -407,7 +420,7 @@ export function canBack(g: Game): boolean {
   if (g.settings.reveal === 'now') return false;
   // A question whose answer everybody has seen must not be opened again.
   if (g.phase === 'reviewIntro') return !current(g)?.seen;
-  return ['round', 'ready', 'question'].includes(g.phase) && g.index > g.review.from && !g.items[g.index - 1]?.seen;
+  return ['round', 'ready', 'preview', 'question'].includes(g.phase) && g.index > g.review.from && !g.items[g.index - 1]?.seen;
 }
 
 /** Undo for an accidental click. Going back reopens the previous question with its answers kept. */
@@ -435,6 +448,7 @@ export function tick(g: Game, online: (id: string) => boolean, now: number): boo
   if (autoTick(g, now)) return true;
   const end = deadline(g);
   if (g.phase === 'ready' && end && now >= end) { launch(g, now); return true; }
+  if (g.phase === 'preview' && end && now >= end) { openUp(g, now); return true; }
   if (g.phase !== 'question') return false;
   const given = g.answers[current(g)?.q.id ?? ''] ?? {};
   const waiting = g.players.filter((p) => online(p.id) && !given[p.id]);
@@ -605,9 +619,9 @@ const placeOf = (g: Game, index: number): Place | undefined => {
 
 /** The question on stage now, whichever phase it is, and whether its answer may be seen. */
 function stage(g: Game): { item: Item; shown: boolean; given: Record<string, Answer>; index: number } | null {
-  if (g.phase === 'tiebreak' && g.tie) return { item: g.tie.item, shown: g.tie.done, given: g.tie.answers, index: -1 };
+  if (['preview', 'tiebreak'].includes(g.phase) && g.tie) return { item: g.tie.item, shown: g.tie.done, given: g.tie.answers, index: -1 };
   const inReview = g.phase === 'review';
-  if (!inReview && !['question', 'locked', 'reveal'].includes(g.phase)) return null;
+  if (!inReview && !['preview', 'question', 'locked', 'reveal'].includes(g.phase)) return null;
   const index = inReview ? g.review.index : g.index;
   const item = g.items[index];
   return item ? { item, shown: inReview ? g.review.shown : g.phase === 'reveal', given: g.answers[item.q.id] ?? {}, index } : null;
@@ -706,7 +720,8 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
   };
   if (s) {
     const { q } = s.item;
-    view.question = { key: q.id, text: q.text, options: q.options, image: !!q.image, audio: !!q.audio };
+    const early = g.phase === 'preview';
+    view.question = { key: q.id, text: q.text, options: early ? [] : q.options, waiting: early ? q.options.length : undefined, image: !!q.image, audio: !!q.audio };
     if (s.shown) {
       view.question.correct = q.correct;
       view.question.explain = q.explain;
@@ -734,10 +749,10 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
   return view;
 }
 
-/** The question on stage and whether players are answering it right now. */
+/** The question on stage and whether it is being asked right now, even before its options are shown. */
 export function onStage(g: Game): { q: Question; asking: boolean } | null {
   const s = stage(g);
-  return s && { q: s.item.q, asking: g.phase === 'question' || (g.phase === 'tiebreak' && !s.shown) };
+  return s && { q: s.item.q, asking: ['preview', 'question'].includes(g.phase) || (g.phase === 'tiebreak' && !s.shown) };
 }
 
 /** Everything one phone may know. The correct answer must never get here early. */
@@ -757,15 +772,15 @@ export function phoneView(g: Game, playerId: string): PhoneView {
   }
   if (s) {
     const { q } = s.item;
-    const isTie = g.phase === 'tiebreak';
+    const isTie = !!g.tie;
     view.key = q.id;
     view.place = s.index >= 0 ? placeOf(g, s.index) : undefined;
     view.question = {
-      text: q.text, options: q.options,
+      text: q.text, options: g.phase === 'preview' ? [] : q.options,
       media: q.image && q.audio ? 'both' : q.image ? 'image' : q.audio ? 'audio' : undefined,
     };
     view.mine = s.given[playerId]?.i;
-    view.open = g.phase === 'question' || (isTie && !s.shown && !!view.tie?.playing);
+    view.open = g.phase === 'question' || (g.phase === 'tiebreak' && !s.shown && !!view.tie?.playing);
     view.canChange = !isTie && canChange(g);
     view.speed = !isTie && g.settings.scoring === 'speed';
     view.clock = clock(g);

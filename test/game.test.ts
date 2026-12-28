@@ -14,7 +14,7 @@ const quiz: Quiz = {
     { id: 'rx', title: 'Extra', kind: 'extra', questions: [q('x1', 1)] },
   ],
 };
-const settings: Settings = { reveal: 'end', auto: 0, ready: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
+const settings: Settings = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
 const look = { qr: true, motion: true, lang: 'en' };
 const all = (): boolean => true;
 const none = (): boolean => false;
@@ -461,7 +461,7 @@ test('rules that cannot matter any more are reported as frozen', () => {
   assert.equal(game.phase, 'reviewIntro');
   assert.equal(list(), 'timed,limit,change,shuffle,reveal');
   finish(game);
-  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings,ready');
+  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings,ready,lead');
   assert.deepEqual(g.frozen(g.newGame()), []);
 });
 
@@ -704,4 +704,67 @@ test('a tiebreak has the countdown too and the speed counts from its end', () =>
   other.phase = 'ready';
   g.finish(other, 'answers');
   assert.deepEqual([other.phase, other.tie, other.items.length], ['final', null, 3]);
+});
+
+/** What the phones and the presentation get. */
+const sent = (game: g.Game): string => JSON.stringify([g.phoneView(game, 'Ann'), g.tvView(game, quiz, settings, all, look)]);
+
+test('the question may come first and the options after a while', () => {
+  const game = begin({ ready: 5, lead: 5, timed: true, limit: 10, scoring: 'speed' });
+  step(game, 1, 1000);
+  assert.equal(game.phase, 'ready');
+  assert.ok(g.tick(game, all, 6000));
+  assert.equal(game.phase, 'preview');
+  assert.ok(sent(game).includes('Q q1') && !/"options":\["/.test(sent(game)), 'the text without the options');
+  assert.equal(g.phoneView(game, 'Ann').open, false);
+  assert.equal(g.tvView(game, quiz, settings, all, look).question?.waiting, 4);
+  assert.deepEqual([g.onStage(game)?.q.id, g.onStage(game)?.asking], ['q1', true], 'the clip and the picture are on');
+  assert.equal(g.answer(game, 'Ann', 'q1', 0, 7000), false);
+  assert.equal(g.tick(game, all, 10_999), false);
+  assert.ok(g.tick(game, all, 11_000));
+  assert.equal(game.phase, 'question');
+  assert.ok(/"options":\["/.test(sent(game)));
+  assert.ok(g.answer(game, 'Ann', 'q1', 0, 11_000));
+  assert.equal(g.ranking(game)[0]?.points, 1000, 'speed counts from the options');
+});
+
+test('the options may wait for a click', () => {
+  const game = begin({ lead: -1 });
+  step(game, 1, 1000);
+  assert.equal(game.phase, 'preview');
+  assert.equal(view(game).clock, undefined);
+  assert.equal(g.tick(game, all, 900_000), false);
+  assert.equal(g.pause(game, 900_000), false);
+  step(game, 1, 900_000);
+  assert.deepEqual([game.phase, game.openedAt], ['question', 900_000]);
+  step(game, 1, 901_000);
+  assert.deepEqual([game.phase, g.current(game)?.q.id, g.canBack(game)], ['preview', 'q2', true]);
+  g.setRules(game, { ...game.settings, lead: 5 }, 950_000);
+  assert.equal(game.phase, 'preview', 'the new wait starts over');
+  assert.equal(view(game).clock?.end, 955_000);
+  g.setRules(game, { ...game.settings, lead: 0 }, 951_000);
+  assert.equal(game.phase, 'question');
+  const skip = begin({ lead: -1 });
+  step(skip);
+  assert.ok(g.skipRound(skip));
+  assert.deepEqual([skip.phase, g.current(skip)?.q.id], ['round', 'q3']);
+});
+
+test('a tiebreak shows its question first too', () => {
+  const game = begin({ lead: -1 });
+  while (game.phase !== 'final') {
+    const item = g.current(game);
+    if (game.phase === 'question' && item) for (const n of ['Ann', 'Bob']) g.answer(game, n, item.q.id, item.q.correct, 5);
+    step(game);
+  }
+  assert.ok(g.startTie(game, quiz, 1000));
+  assert.equal(game.phase, 'preview');
+  assert.ok(sent(game).includes('Q t1') && !/"options":\["/.test(sent(game)));
+  assert.equal(g.phoneView(game, 'Ann').open, false);
+  assert.equal(g.answer(game, 'Ann', 't1', 3, 1500), false);
+  step(game, 1, 2000);
+  assert.equal(game.phase, 'tiebreak');
+  assert.equal(g.phoneView(game, 'Ann').open, true);
+  assert.ok(g.answer(game, 'Ann', 't1', 3, 2300));
+  assert.equal(game.tie?.answers.Ann?.ms, 300);
 });

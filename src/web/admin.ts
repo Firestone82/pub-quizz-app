@@ -56,10 +56,10 @@ function connect(): void {
 }
 
 const clock = new Countdown((left, share, paused) => {
-  const ready = view?.phase === 'ready';
+  const ready = view?.phase === 'ready' || view?.phase === 'preview';
   const low = left !== null && left <= 5 && !paused && !view?.auto && !ready;
   $('clock').hidden = left === null;
-  $('timer').textContent = t.admin.secondsLeft(left ?? 0, paused, ready ? 'question' : view?.auto ? 'answer' : '');
+  $('timer').textContent = t.admin.secondsLeft(left ?? 0, paused, view?.phase === 'preview' ? 'options' : ready ? 'question' : view?.auto ? 'answer' : '');
   $('timer').classList.toggle('words', ready || !!view?.auto);
   $('timer').classList.toggle('low', low);
   $('clock').classList.toggle('low', low);
@@ -191,7 +191,7 @@ function question(v: AdminView): Node[] {
   const counts = q.options.map((_, i) => v.players.filter((p) => p.answer === i).length);
   const all = Math.max(1, v.players.length);
   return [
-    h('p', { class: 'muted' }, v.phase === 'tiebreak' ? t.admin.tieFor(t.list(v.tie?.names ?? []))
+    h('p', { class: 'muted' }, v.tie ? t.admin.tieFor(t.list(v.tie?.names ?? []))
       : v.place ? t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf) : ''),
     h('h2', {}, q.text),
     h('div', { class: 'opts' }, q.options.map((o, i) => h('div', { class: `opt c${i}${!quiet && q.correct === i ? ' right' : ''}` },
@@ -242,6 +242,7 @@ function nextLabel(v: AdminView): string {
     case 'lobby': return text.start;
     case 'round': return text.first;
     case 'ready': return text.now;
+    case 'preview': return text.options;
     case 'question': return limitOf(v.settings) ? text.lock : v.settings.reveal === 'now' ? text.reveal : onward;
     case 'locked': return v.settings.reveal === 'now' ? text.reveal : onward;
     case 'reveal': return onward;
@@ -387,7 +388,7 @@ function draw(v: AdminView): void {
 
   drawPlayers(v);
   drawToggles(v);
-  const asked = v.phase === 'tiebreak' ? v.tie?.names.length ?? 0 : players.length;
+  const asked = v.question && v.tie ? v.tie.names.length : players.length;
   const done = players.filter((p) => p.answer !== undefined).length;
   $('answered').textContent = v.question ? t.admin.answered(done, asked) : players.length ? t.players(players.length) : '';
 
@@ -398,7 +399,7 @@ function draw(v: AdminView): void {
   $('back').hidden = $('finish').hidden = idle;
   $('skip').hidden = !v.canSkip;
   $<HTMLButtonElement>('back').disabled = !v.canBack;
-  $('hint').textContent = v.phase === 'locked' ? t.admin.locked
+  $('hint').textContent = v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
     : v.phase !== 'lobby' ? '' : !players.length ? t.admin.needPlayers : !canStart ? t.admin.needRound : '';
 }
 

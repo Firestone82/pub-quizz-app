@@ -29,6 +29,8 @@ export const en = {
     sameOptions: 'Two options are the same.',
   },
 
+  optionsIn: (n: number | null, paused: boolean): string => (n === null ? 'The options come in a moment.' : `Options in ${Math.max(1, n)} s${paused ? ', paused' : ''}`),
+
   tv: {
     title: 'Quiz presentation',
     lost: 'Lost connection to the game, reconnecting…',
@@ -148,6 +150,7 @@ export const en = {
     timed: 'Time limit', timedHelp: 'Answers lock when time runs out.',
     lockAfter: 'Lock after',
     ready: 'Countdown before the question', readyHelp: 'The presentation and the phones count down first, the question stays hidden until then.', readyFor: 'Length of the countdown',
+    lead: 'Show the question first', leadHelp: 'The options appear later and the time for answering starts with them.', leadWhen: 'Show the options', leadClick: 'on click',
     answers: 'Answers',
     change: 'Allow changing the answer', changeHelp: 'While the question is open.', changeSpeedHelp: 'While the question is open. Points go by the last change.',
     shuffle: 'Shuffle options', shuffleHelp: 'Single questions can opt out in the editor.',
@@ -188,7 +191,7 @@ export const en = {
     notNow: 'This cannot be done now.',
     settingsSaved: 'Settings saved',
     changeApplied: 'The change is in effect',
-    secondsLeft: (n: number, paused: boolean, to: '' | 'answer' | 'question'): string => `${{ '': '', answer: 'Answer in ', question: 'Question in ' }[to]}${n} s${paused ? ', paused' : ''}`,
+    secondsLeft: (n: number, paused: boolean, to: '' | 'answer' | 'question' | 'options'): string => `${{ '': '', answer: 'Answer in ', question: 'Question in ', options: 'Options in ' }[to]}${n} s${paused ? ', paused' : ''}`,
     kinds: { main: '', tiebreak: 'questions for a tiebreak', extra: 'extra' },
     noQuiz: 'There is no quiz yet. ',
     createOne: 'Create one in the editor',
@@ -244,7 +247,7 @@ export const en = {
     review: 'Now you go through the correct answers together.',
     next: {
       score: 'Score after the round', roundAnswers: 'Go through the answers', endQuestions: 'End questions', results: 'Show results', round: 'Next round',
-      question: 'Next question', start: 'Start game', first: 'First question', now: 'Open now', lock: 'Lock answers', reveal: 'Show answer', rest: 'Go through the rest',
+      question: 'Next question', start: 'Start game', first: 'First question', now: 'Open now', options: 'Show options', lock: 'Lock answers', reveal: 'Show answer', rest: 'Go through the rest',
       walk: 'Go through the answers', closeTie: 'Close the tiebreak', tie: 'Next tiebreak question', newGame: 'New game',
     },
     noneYet: 'nothing yet',
@@ -276,6 +279,7 @@ export const en = {
     showQr: 'Show QR code', hideQr: 'Hide QR code',
     answered: (n: number, of: number): string => `${n} of ${of} answered`,
     locked: 'Answers are locked.',
+    onlyQuestion: 'Players see only the question so far.',
     needPlayers: 'You can start once somebody joins.',
     needRound: 'Select at least one round.',
     resume: 'Resume', pause: 'Pause',

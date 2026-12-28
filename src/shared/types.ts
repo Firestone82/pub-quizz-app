@@ -32,6 +32,8 @@ export interface Rules {
   auto: number;
   /** Seconds counted down before every question opens, 0 = it opens at once. */
   ready: number;
+  /** The question is shown before its options: seconds until they follow, -1 = when the quizmaster goes on, 0 = both at once. */
+  lead: number;
   /** `correct`: one point per correct answer. `speed`: faster answers score more. */
   scoring: 'correct' | 'speed';
   /** Whether answers lock after `limit` seconds. Points for speed always need it. */
@@ -80,7 +82,7 @@ export interface Config {
 export interface QuizFile { file: string; title: string; questions: number }
 
 export type Phase =
-  | 'lobby' | 'round' | 'ready' | 'question' | 'locked' | 'reveal'
+  | 'lobby' | 'round' | 'ready' | 'preview' | 'question' | 'locked' | 'reveal'
   | 'score' | 'reviewIntro' | 'review' | 'final' | 'tiebreak';
 
 export interface RankRow { id: string; name: string; points: number; rank: number }
@@ -166,7 +168,9 @@ export interface TvView {
     /** Changes with every question, so the page knows when to load new media. */
     key: string;
     text: string;
+    /** Empty until they are to be seen; `waiting` says how many are coming. */
     options: string[];
+    waiting?: number;
     image: boolean;
     audio: boolean;
     correct?: number;

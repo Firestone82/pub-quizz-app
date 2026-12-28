@@ -38,6 +38,12 @@ const clock = new Countdown((left, share, paused) => {
   const box = $('clock');
   const ready = view?.phase === 'ready' ? document.getElementById('ready') : null;
   box.hidden = left === null || joining || !!ready;
+  if (view?.phase === 'preview' && !joining) {
+    box.hidden = true;
+    const soon = document.getElementById('soon');
+    if (soon) soon.textContent = t.optionsIn(left, paused);
+    return;
+  }
   if (ready) {
     const text = String(Math.max(1, left ?? 1));
     if (ready.textContent !== text) { ready.textContent = text; if (text !== readyShown) pop(ready); }
@@ -179,11 +185,13 @@ function questionScreen(v: PhoneView): Node[] {
         : !v.open ? t.phone.closed
           : mine === undefined ? [v.speed ? t.phone.pickFast : t.phone.pick, v.tie || v.canChange ? '' : t.phone.final].join(' ').trim()
             : v.canChange ? t.phone.canChange(!!v.clock, !!v.speed) : t.phone.saved;
+  const early = v.phase === 'preview';
   const fixed = !v.open || (mine !== undefined && !v.canChange);
   return [
     v.tie ? h('p', { class: 'place' }, h('span', {}, t.phone.tiebreak), h('span', {}, t.phone.tieRule)) : placeLine(v) || h('span'),
     h('h2', { class: 'q' }, q.text),
     ...(q.media && !shown ? [h('p', { class: 'media' }, t.phone.media[q.media])] : []),
+    ...(early ? [h('p', { id: 'soon' })] : []),
     h('div', { class: `opts${fixed ? ' closed' : ''}${shown ? ' shown' : ''}` }, q.options.map((o, i) => h('button', {
       type: 'button', disabled: fixed, class: `c${i}${mine === i ? ' mine' : ''}${wrong(q, i, mine) ? ' wrong' : ''}${q.correct === i ? ' right' : ''}`, 'aria-pressed': String(mine === i),
       onclick: () => {
@@ -193,7 +201,7 @@ function questionScreen(v: PhoneView): Node[] {
         draw();
       },
     }, h('b', {}, LETTERS[i]), h('span', {}, o), h('small', {}, shown && q.correct === i ? t.phone.markRight : wrong(q, i, mine) ? t.phone.markWrong : mine === i ? t.phone.markMine : '')))),
-    h('p', { class: shown ? `verdict ${right ? 'good' : mine === undefined ? '' : 'poor'}` : '', role: 'status' }, text),
+    h('p', { class: shown ? `verdict ${right ? 'good' : mine === undefined ? '' : 'poor'}` : '', role: 'status' }, early && !watching ? '' : text),
     ...(shown && v.gained !== undefined ? [tally(v)] : []),
     ...(shown && q.explain ? [h('p', {}, q.explain)] : []),
     ...(v.tie?.done ? [h('p', {}, v.tie.winner ? t.tieWinner(v.tie.winner) : t.phone.tieAgain)] : []),
@@ -241,17 +249,19 @@ function screen(v: PhoneView): Node[] {
 
 let drawnKey = '';
 let drawnShown = false;
+let drawnEarly = false;
 function draw(): void {
   $('who').textContent = joining ? t.quiz : name;
   if (joining) { $('state').textContent = ''; document.body.classList.remove('off'); }
   const place = view?.phase === 'review' ? 'review' : view?.key ? 'question' : view?.phase;
   const key = joining ? 'join' : `${place}|${view?.key}`;
   const shown = view?.question?.correct !== undefined;
-  const mood = key !== drawnKey ? ' fresh' : shown && !drawnShown ? ' revealed' : '';
+  const mood = key !== drawnKey ? ' fresh' : shown && !drawnShown ? ' revealed' : drawnEarly && view?.phase !== 'preview' ? ' opened' : '';
   $('main').replaceChildren(h('div', { class: `screen${mood}` }, joining ? joinForm() : view ? screen(view) : mid(h('h1', {}, t.phone.connecting))));
   if (key !== drawnKey) scrollTo(0, 0);
   drawnKey = key;
   drawnShown = shown;
+  drawnEarly = view?.phase === 'preview';
 }
 
 draw();

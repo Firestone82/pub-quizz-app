@@ -64,9 +64,9 @@ test('rules belong to the quiz and the settings of older versions are taken over
   const dir = temp();
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ file: 'a.json', reveal: 'now', scoring: 'correct', limit: 0, shuffle: true, url: 'x', rounds: {} }));
   const store = new Store(dir);
-  assert.deepEqual(store.config.rules, { 'a.json': { auto: 0, ready: 0, reveal: 'now', scoring: 'correct', timed: false, limit: 20, change: true, shuffle: true, standings: 'answer', lang: '' } });
+  assert.deepEqual(store.config.rules, { 'a.json': { auto: 0, ready: 0, lead: 0, reveal: 'now', scoring: 'correct', timed: false, limit: 20, change: true, shuffle: true, standings: 'answer', lang: '' } });
   assert.equal(store.config.url, 'x');
-  const defaults = { auto: 7, ready: 5, reveal: 'now', scoring: 'speed', timed: true, limit: 45, change: false, shuffle: false, standings: 'round', lang: 'cs' };
+  const defaults = { auto: 7, ready: 5, lead: -1, reveal: 'now', scoring: 'speed', timed: true, limit: 45, change: false, shuffle: false, standings: 'round', lang: 'cs' };
   const file = store.importQuiz({ ...sample, defaults });
   assert.deepEqual(file && store.get(file)?.defaults, defaults);
   const odd = store.importQuiz({ ...sample, defaults: { ...defaults, lang: 'xx', average: 'round' } });

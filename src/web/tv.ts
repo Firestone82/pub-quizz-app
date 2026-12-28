@@ -41,6 +41,12 @@ const clock = new Countdown((left, share, paused) => {
     drawReady(left, paused);
     return;
   }
+  if (view?.phase === 'preview') {
+    $('timer').hidden = $('clock').hidden = true;
+    const soon = document.getElementById('soon');
+    if (soon) soon.textContent = t.optionsIn(left, paused);
+    return;
+  }
   const stopped = left === null && view?.phase === 'locked';
   const low = left !== null && left <= 5 && !paused;
   $('timer').hidden = left === null && !stopped;
@@ -156,7 +162,9 @@ function questionStage(v: TvView): Node {
   return h('div', { class: `play${q.image ? ' pic' : ''}${shown ? ' shown' : ''}${v.phase === 'locked' ? ' shut' : ''}` },
     h('h1', { class: `q${q.text.length > 110 ? ' long' : ''}` }, q.text),
     q.image && picture(q.key),
-    h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
+    // The boxes are there already, only unseen, so the question does not jump when they fill in.
+    q.waiting ? h('div', { class: `opts wait n${q.waiting}` }, Array.from({ length: q.waiting }, () => h('div', { class: 'opt' })), h('p', { id: 'soon' }))
+    : h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
       h('b', {}, LETTERS[i]), h('span', {}, o), shown && h('small', {}, q.votes?.[i]?.join(', ') || t.tv.nobody)))),
     shown && (q.explain || q.missing?.length || winner) && h('div', { class: 'foot' },
       winner && h('p', {}, winner), q.explain && h('p', {}, q.explain),
@@ -227,6 +235,7 @@ addEventListener('resize', fit);
 void document.fonts.ready.then(fit);
 
 let lastShown = false;
+let lastWaiting = false;
 let rankKey = '';
 let rankStep = '';
 let known = new Set<string>();
@@ -314,6 +323,8 @@ function draw(v: TvView): void {
     if (v.phase === 'score' && ranking && previous && !calm() && step !== $('stage').dataset.step) replay(node, ranking, previous, 200, ranking.length * 160 + 900);
     if (step !== $('stage').dataset.step) mood = 'fresh';
     else if (shown && !lastShown) mood = 'revealed';
+    else if (lastWaiting && !v.question?.waiting) mood = 'opened';
+    lastWaiting = !!v.question?.waiting;
     if (v.phase === 'final' && step !== $('stage').dataset.step && v.ranking?.some((r) => r.points > 0)) party(v.ranking.length * 160 + 300);
     lastShown = shown;
     $('stage').dataset.step = step;
@@ -326,7 +337,7 @@ function draw(v: TvView): void {
     greet(v);
     stageKey = key;
   }
-  $('place').replaceChildren(...(v.phase === 'tiebreak' ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
+  $('place').replaceChildren(...(v.question && v.tie ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
     : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
 
   const asking = v.question?.correct === undefined && ['question', 'locked', 'tiebreak'].includes(v.phase);

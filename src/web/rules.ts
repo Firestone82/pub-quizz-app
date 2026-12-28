@@ -8,6 +8,8 @@ import { h } from './dom';
 let lastWait = 5;
 /** The same for the countdown before a question. */
 let lastReady = 5;
+/** And for the options that follow the question. */
+let lastLead = -1;
 const langName = (code: string): string => (code ? LANGUAGES[code]?.name ?? code : t.rules.sameLanguage(LANGUAGES[lang]?.name ?? ''));
 
 /** One line of the form, the rules it changes and their value in words. */
@@ -16,6 +18,7 @@ const LINES = {
   scoring: { keys: ['scoring'], say: (r) => (t.rules.say[r.scoring]) },
   time: { keys: ['timed', 'limit'], say: (r) => `${r.timed ? t.rules.say.timed : t.rules.say.untimed}, ${t.seconds(r.limit)}` },
   ready: { keys: ['ready'], say: (r) => (r.ready ? t.seconds(r.ready) : t.rules.say.off) },
+  lead: { keys: ['lead'], say: (r) => (!r.lead ? t.rules.say.off : r.lead < 0 ? t.rules.leadClick : t.rules.autoAfter(r.lead)) },
   change: { keys: ['change'], say: (r) => (r.change ? t.rules.say.allowed : t.rules.say.forbidden) },
   shuffle: { keys: ['shuffle'], say: (r) => (r.shuffle ? t.rules.say.on : t.rules.say.off) },
   reveal: { keys: ['reveal'], say: (r) => t.rules.say.reveal[r.reveal] },
@@ -52,6 +55,8 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
   if (r.auto || saved?.auto) lastWait = r.auto || saved?.auto || lastWait;
   const waits = [...new Set([2, 3, 5, 10, 15, 20, 30, lastWait])].sort((a, b) => a - b);
   if (r.ready || saved?.ready) lastReady = r.ready || saved?.ready || lastReady;
+  if (r.lead || saved?.lead) lastLead = r.lead || saved?.lead || lastLead;
+  const leads = [...new Set([-1, 3, 5, 10, 15, 20, 30, 60, lastLead])].sort((a, b) => a - b);
   const readies = [...new Set([3, 5, 10, 15, 20, 30, 60, lastReady])].sort((a, b) => a - b);
   return h('div', { class: 'rules' },
     h('fieldset', {}, h('legend', {}, t.rules.points), line('scoring',
@@ -67,7 +72,12 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
       h('label', { class: 'check' },
         h('input', { type: 'checkbox', id: 'set-readyOn', disabled: off('ready'), checked: !!r.ready, onchange: (e: Event) => set({ ready: (e.target as HTMLInputElement).checked ? lastReady : 0 }) }),
         h('span', {}, t.rules.ready, h('small', {}, t.rules.readyHelp))),
-      select('set-ready', t.rules.readyFor, !r.ready || off('ready'), readies.map((s) => [String(s), t.forSeconds(s)]), String(r.ready || lastReady), (v) => set({ ready: Number(v) }))))),
+      select('set-ready', t.rules.readyFor, !r.ready || off('ready'), readies.map((s) => [String(s), t.forSeconds(s)]), String(r.ready || lastReady), (v) => set({ ready: Number(v) })))),
+    line('lead', h('div', { class: 'with' },
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', id: 'set-leadOn', disabled: off('lead'), checked: !!r.lead, onchange: (e: Event) => set({ lead: (e.target as HTMLInputElement).checked ? lastLead : 0 }) }),
+        h('span', {}, t.rules.lead, h('small', {}, t.rules.leadHelp))),
+      select('set-lead', t.rules.leadWhen, !r.lead || off('lead'), leads.map((s) => [String(s), s < 0 ? t.rules.leadClick : t.rules.autoAfter(s)]), String(r.lead || lastLead), (v) => set({ lead: Number(v) }))))),
     h('fieldset', {}, h('legend', {}, t.rules.answers),
       line('change', check('change', t.rules.change, speed ? t.rules.changeSpeedHelp : t.rules.changeHelp)),
       line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp)),

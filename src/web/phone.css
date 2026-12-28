@@ -49,6 +49,8 @@ h1 { font-size: 32px; }
 .places .old b { font-size: min(64px, 15vw); color: #cfe6da; }
 .places i { font: 700 min(40px, 9vw)/min(110px, 26vw) "Barlow", sans-serif; color: #cfe6da; }
 .verdict.good { color: #8ff0bd; } .verdict.poor { color: #ffb3ba; }
+.opened .opts button { animation: rise .32s ease-out backwards; }
+#soon { color: #cfe6da; }
 .fresh > *, .fresh .opts button { animation: rise .32s ease-out backwards; }
 .fresh .opts button:nth-child(2) { animation-delay: .05s; } .fresh .opts button:nth-child(3) { animation-delay: .1s; } .fresh .opts button:nth-child(4) { animation-delay: .15s; } .fresh .opts button:nth-child(5) { animation-delay: .2s; } .fresh .opts button:nth-child(6) { animation-delay: .25s; }
 .fresh .badge, .fresh .places .new, .fresh .cheers { animation: land .5s cubic-bezier(.3, 1.6, .6, 1) backwards; }

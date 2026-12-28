@@ -28,6 +28,8 @@ export const cs: Messages = {
     sameOptions: 'Dvě možnosti jsou stejné.',
   },
 
+  optionsIn: (n, paused) => (n === null ? 'Možnosti se ukážou za chvilku.' : `Možnosti za ${Math.max(1, n)} s${paused ? ', pozastaveno' : ''}`),
+
   tv: {
     title: 'Prezentace kvízu',
     lost: 'Spojení s hrou vypadlo, připojuji znovu…',
@@ -147,6 +149,7 @@ export const cs: Messages = {
     timed: 'Odpovídat na čas', timedHelp: 'Po uplynutí času se odpovědi zamknou.',
     lockAfter: 'Zamknout za',
     ready: 'Odpočet před otázkou', readyHelp: 'Na prezentaci i telefonech nejdřív běží odpočet, otázka je do té doby skrytá.', readyFor: 'Délka odpočtu',
+    lead: 'Nejdřív ukázat jen otázku', leadHelp: 'Možnosti se objeví až potom a čas na odpověď začne běžet s nimi.', leadWhen: 'Ukázat možnosti', leadClick: 'kliknutím',
     answers: 'Odpovědi',
     change: 'Povolit změnu odpovědi', changeHelp: 'Dokud je otázka otevřená.', changeSpeedHelp: 'Dokud je otázka otevřená. Body se počítají podle poslední změny.',
     shuffle: 'Zamíchat možnosti', shuffleHelp: 'U jednotlivých otázek se to dá vypnout v editoru.',
@@ -187,7 +190,7 @@ export const cs: Messages = {
     notNow: 'Tohle teď nejde provést.',
     settingsSaved: 'Nastavení uloženo',
     changeApplied: 'Změna už platí',
-    secondsLeft: (n, paused, to) => `${{ '': '', answer: 'Odpověď za ', question: 'Otázka za ' }[to]}${n} s${paused ? ', stojí' : ''}`,
+    secondsLeft: (n, paused, to) => `${{ '': '', answer: 'Odpověď za ', question: 'Otázka za ', options: 'Možnosti za ' }[to]}${n} s${paused ? ', stojí' : ''}`,
     kinds: { main: '', tiebreak: 'otázky pro rozstřel', extra: 'navíc' },
     noQuiz: 'Zatím tu není žádný kvíz. ',
     createOne: 'Vytvořit ho v editoru',
@@ -244,7 +247,7 @@ export const cs: Messages = {
     review: 'Teď si společně projdete správné odpovědi.',
     next: {
       score: 'Skóre po kole', roundAnswers: 'Projít odpovědi z kola', endQuestions: 'Ukončit otázky', results: 'Ukázat výsledky', round: 'Další kolo',
-      question: 'Další otázka', start: 'Začít hru', first: 'První otázka', now: 'Otevřít hned', lock: 'Zamknout odpovědi', reveal: 'Ukázat odpověď', rest: 'Projít zbylé odpovědi',
+      question: 'Další otázka', start: 'Začít hru', first: 'První otázka', now: 'Otevřít hned', options: 'Ukázat možnosti', lock: 'Zamknout odpovědi', reveal: 'Ukázat odpověď', rest: 'Projít zbylé odpovědi',
       walk: 'Projít odpovědi', closeTie: 'Uzavřít rozstřel', tie: 'Další otázka rozstřelu', newGame: 'Nová hra',
     },
     noneYet: 'zatím nic',
@@ -276,6 +279,7 @@ export const cs: Messages = {
     showQr: 'Ukázat QR kód', hideQr: 'Skrýt QR kód',
     answered: (n, of) => `Odpovědělo ${n} z ${of}`,
     locked: 'Odpovědi jsou zamčené.',
+    onlyQuestion: 'Hráči zatím vidí jen otázku.',
     needPlayers: 'Hra půjde spustit, až se někdo připojí.',
     needRound: 'Vyber aspoň jedno kolo.',
     resume: 'Pokračovat', pause: 'Pozastavit',

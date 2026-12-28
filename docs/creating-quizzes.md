@@ -98,6 +98,7 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | `scoring` | `correct` = one point, `speed` = 500 to 1000 points by speed |
 | `timed`, `limit` | Whether there is a time limit, and its seconds (3 to 600). `speed` always uses it |
 | `ready` | Seconds counted down before every question opens (up to 60), `0` = it opens at once |
+| `lead` | Shows the question before its options: seconds until they follow (up to 60), `-1` = on click, `0` = both at once |
 | `change` | Whether an answer can be changed while the question is open |
 | `shuffle` | Whether options are shuffled |
 | `standings` | Show the standings `never`, after every `answer` or every `round` |
