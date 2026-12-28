@@ -14,13 +14,18 @@ A pub quiz that runs on one laptop. Players join from their phones over local Wi
 
 You need [Node.js](https://nodejs.org/) 18 or newer.
 
+**To play**, download the zip from [Releases](https://github.com/Firestone82/quizz-app/releases), unzip it and double-click `start.cmd`, or run `node dist/quiz.cjs` in its folder. There is nothing to install.
+
+**From the source:**
+
 ```
 git clone https://github.com/Firestone82/quizz-app.git
 cd quizz-app
+npm install
 npm start
 ```
 
-There is nothing to install or build first. On Windows you can also double-click `start.cmd`.
+`npm start` builds the app and runs it. On Windows `start.cmd` does all of it, including the install.
 
 ## Play
 
@@ -71,10 +76,9 @@ A quiz is one JSON file in `data/quizzes/`. The game picks it up without a resta
 ## Develop
 
 ```
-npm install
 npm test
 npm run typecheck
-npm run build
+npm start
 ```
 
-The code is TypeScript in `src/`. `npm start` runs the built `dist/quiz.cjs`, so build after every change. Architecture and adding a language: [docs/development.md](docs/development.md).
+The code is TypeScript in `src/`. The build in `dist/` is not in git, pushing a tag such as `v1.0.0` publishes it as a release. Architecture, releases and adding a language: [docs/development.md](docs/development.md).

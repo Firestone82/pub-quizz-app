@@ -1,0 +1,36 @@
+# Pushing a tag such as v1.0.0 builds the app and publishes it as a release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Pack
+        run: |
+          mkdir QuizApp
+          git archive HEAD start.cmd data docs/usage.md docs/images | tar -x -C QuizApp
+          cp -r dist QuizApp/
+          zip -r "QuizApp-$TAG.zip" QuizApp
+      - name: Publish
+        run: |
+          gh release create "$TAG" "QuizApp-$TAG.zip" --title "QuizApp $TAG" --generate-notes \
+            --notes "Needs [Node.js](https://nodejs.org/) 18 or newer. Unzip and double-click \`start.cmd\`, or run \`node dist/quiz.cjs\` in the folder. Nothing to install."

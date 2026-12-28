@@ -7,7 +7,7 @@ npm run typecheck
 npm run build         # writes dist/quiz.cjs
 ```
 
-`dist/quiz.cjs` contains the server, the pages and the fonts. It is in git so that the game starts without `npm install`. Rebuild it after every change in `src/`.
+`dist/quiz.cjs` contains the server, the pages and the fonts. It is not in git: `npm start` builds it before running, and releases have it ready.
 
 To try a change without touching your data or a running game, use a copy of `data` and another port. In PowerShell:
 
@@ -16,6 +16,17 @@ $env:QUIZ_DATA = 'C:\temp\quiz-data'; $env:NO_OPEN = '1'; node dist/quiz.cjs 370
 ```
 
 `QUIZ_DATA` is the data folder and `NO_OPEN` keeps the browser closed.
+
+## Releasing
+
+Set the version in `package.json`, commit it, then tag it and push the tag:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions runs the checks and publishes a release with a zip that starts without `npm install`. See `.github/workflows/release.yml`.
 
 ## Structure
 
