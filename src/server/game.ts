@@ -1,3 +1,4 @@
+import type { Mode, Theme } from '../shared/look';
 import type {
   AdminView, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
 } from '../shared/types';
@@ -734,7 +735,7 @@ function tieView(g: Game, quiz: Quiz): AdminView['tie'] {
   return ids.length ? { names: ids.map((id) => nameOf(g, id)), done: false, left: tiePool(g, quiz).length } : undefined;
 }
 
-export interface Look { qr: boolean; motion: boolean; lang: string }
+export interface Look { qr: boolean; motion: boolean; lang: string; theme: Theme; mode: Mode }
 
 /** Everything the audience may see. Notes and file names, which could give the answer away, stay out. */
 export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: string) => boolean, look: Look): TvView {
@@ -749,7 +750,7 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
     answered: s ? voters.filter((p) => s.given[p.id]).length : 0,
     answering: voters.length,
     place: placeNow(g, s),
-    clock: clock(g), qr: look.qr, motion: look.motion, lang: look.lang,
+    clock: clock(g), ...look,
   };
   if (s) {
     const { q } = s.item;

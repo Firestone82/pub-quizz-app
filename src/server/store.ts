@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Config, Quiz, QuizFile, Rules } from '../shared/types';
 import { DEFAULT_LANG, isLang, setLang, t } from '../shared/i18n';
+import { isMode, isTheme } from '../shared/look';
 import { cleanQuiz, cleanRules } from '../shared/quiz';
 import { cleanSettings, newGame, type Game } from './game';
 
@@ -38,7 +39,7 @@ const readJson = (file: string): unknown =>
   (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : undefined);
 
 export const DEFAULT_CONFIG: Config = {
-  file: '', rules: {}, rounds: {}, qr: 'button', motion: true, lang: DEFAULT_LANG, volume: 100, url: '',
+  file: '', rules: {}, rounds: {}, qr: 'button', motion: true, theme: 'forest', show: 'dark', panel: 'light', lang: DEFAULT_LANG, volume: 100, url: '',
 };
 
 /** A quiz exported to one file together with its pictures and sounds. */
@@ -72,6 +73,9 @@ export class Store {
     } catch {
       console.warn(t.server.configUnreadable);
     }
+    if (!isTheme(this.config.theme)) this.config.theme = DEFAULT_CONFIG.theme;
+    if (!isMode(this.config.show)) this.config.show = DEFAULT_CONFIG.show;
+    if (!isMode(this.config.panel)) this.config.panel = DEFAULT_CONFIG.panel;
     if (!isLang(this.config.lang)) this.config.lang = DEFAULT_LANG;
     setLang(this.config.lang);
     this.adoptOldQuiz();

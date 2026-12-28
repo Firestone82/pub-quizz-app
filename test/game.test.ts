@@ -15,7 +15,7 @@ const quiz: Quiz = {
   ],
 };
 const settings: Settings = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
-const look = { qr: true, motion: true, lang: 'en' };
+const look = { qr: true, motion: true, lang: 'en', theme: 'forest', mode: 'dark' } as const;
 const all = (): boolean => true;
 const none = (): boolean => false;
 

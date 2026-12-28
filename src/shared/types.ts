@@ -1,3 +1,5 @@
+import type { Mode, Theme } from './look';
+
 export type RoundKind = 'main' | 'tiebreak' | 'extra';
 
 export interface Source { label: string; url: string }
@@ -77,6 +79,10 @@ export interface Config {
    */
   qr: 'always' | 'button' | 'toggle';
   motion: boolean;
+  theme: Theme;
+  /** Light or dark: `show` for the presentation and the phones, `panel` for the game page and the editor. */
+  show: Mode;
+  panel: Mode;
   /** Language of the game page and the editor, a key of LANGUAGES. Quizzes may have their own. */
   lang: string;
   /** Volume of the clips, 0 to 100. */
@@ -198,6 +204,8 @@ export interface TvView {
   qr: boolean;
   motion: boolean;
   lang: string;
+  theme: Theme;
+  mode: Mode;
 }
 
 /** The sound comes out of the presentation and is driven by the control panel. */
@@ -225,6 +233,8 @@ export interface PhoneView {
   clock?: Clock;
   motion?: boolean;
   lang?: string;
+  theme?: Theme;
+  mode?: Mode;
   points?: number;
   maxPoints?: number;
   rank?: number;

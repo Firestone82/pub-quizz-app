@@ -1,7 +1,8 @@
 import type { Question, Quiz, QuizFile, Round, RoundKind } from '../shared/types';
 import { cleanRules, LETTERS, MAX_OPTIONS, MAX_POINTS, MIN_OPTIONS, problems, sortRounds } from '../shared/quiz';
 import { t } from '../shared/i18n';
-import { $, glide, h } from './dom';
+import type { Mode, Theme } from '../shared/look';
+import { $, glide, h, paint } from './dom';
 import { icon, type IconName } from './icons';
 import { rulesForm } from './rules';
 import { block, blocked, busy, drawTabs, dropdown, reason, send, sure, toast, type Toast } from './ui';
@@ -593,8 +594,9 @@ async function settle(): Promise<void> {
 }
 
 async function open(wanted = ''): Promise<void> {
-  const data = await api<{ quizzes: QuizFile[]; active: string; motion: boolean }>('/api/quizzes');
+  const data = await api<{ quizzes: QuizFile[]; active: string; motion: boolean; theme: Theme; mode: Mode }>('/api/quizzes');
   document.body.classList.toggle('still', !data.motion);
+  paint(data.theme, data.mode);
   files = data.quizzes;
   active = data.active;
   // Coming back opens the last quiz, unless another one has been chosen for the game since.

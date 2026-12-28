@@ -1,0 +1,14 @@
+/* Colours of the two pages for the audience, the presentation and the phone. Dark unless the settings say light. */
+:root {
+  --text: #fff; --soft: hsl(var(--h) var(--sm) 86%); --glow: var(--gold); --fill: var(--gold); --edge: transparent;
+  --shut: hsl(var(--h) var(--s) 21%); --done: hsl(var(--h) var(--t) 65%); --glass: hsl(var(--h) var(--sm) 91%);
+  --good: #8ff0bd; --poor: #ffb3ba; --ring: transparent;
+}
+:root[data-mode=light] {
+  --fir: hsl(var(--h) var(--t) 97%); --fir2: hsl(var(--h) var(--t) 90%); --moss: hsl(var(--h) var(--t) 78%);
+  --text: var(--ink); --soft: hsl(var(--h) var(--t) 27%); --glow: hsl(var(--h) var(--s) 25%); --fill: hsl(var(--h) var(--s) 32%); --edge: hsl(var(--h) var(--t) 50%);
+  --shut: hsl(var(--h) var(--t) 83%); --done: hsl(var(--h) var(--t) 55%); --glass: hsl(var(--h) var(--s) 25%);
+  --good: #0f5c34; --poor: #a30f25; --ring: var(--ink);
+}
+.glass { stroke: var(--glass); }
+.empty-glass { fill: var(--moss); }

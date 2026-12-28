@@ -86,3 +86,10 @@ test('the QR code switch of older versions becomes the button', () => {
   assert.equal(config.qr, 'toggle');
   assert.ok(!('qrFor' in config), 'the time is no longer a setting');
 });
+
+test('colours unknown to the app fall back to the usual ones', () => {
+  const dir = temp();
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ theme: '"><script>', show: 'pink', panel: 'dark' }));
+  const { config } = new Store(dir);
+  assert.deepEqual([config.theme, config.show, config.panel], ['forest', 'dark', 'dark']);
+});

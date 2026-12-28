@@ -1,7 +1,8 @@
 import type { AdminCommand, AdminPlayer, AdminView, Config, Rules, ToAdmin } from '../shared/types';
 import { cleanName, LETTERS, limitOf, MAX_NAME } from '../shared/quiz';
 import { LANGUAGES, lang, t } from '../shared/i18n';
-import { $, Countdown, glide, h } from './dom';
+import { THEMES, type Mode } from '../shared/look';
+import { $, Countdown, glide, h, paint } from './dom';
 import { icon } from './icons';
 import { changedCount, rulesForm } from './rules';
 import { ask, block, blocked, busy, drawTabs, reason, send as upload, sure, toast } from './ui';
@@ -143,6 +144,9 @@ function settings(v: AdminView): Node {
   const qrMode = (value: Config['qr'], label: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'radio', id: `qr-${value}`, name: 'qr', checked: c.qr === value, onchange: () => config({ qr: value }) }),
     h('span', {}, label, h('small', {}, help)));
+  const mode = (key: 'show' | 'panel', label: string): Node => h('div', {}, h('label', { htmlFor: `set-${key}` }, label),
+    h('select', { id: `set-${key}`, onchange: (e: Event) => config({ [key]: (e.target as HTMLSelectElement).value as Mode }) },
+      (['light', 'dark'] as const).map((m) => h('option', { value: m, selected: m === c[key] }, t.admin.modes[m]))));
   const volume = h('output', {}, `${c.volume} %`);
   return h('form', { onsubmit: (e: Event) => e.preventDefault() },
     v.quizzes.length || v.phase !== 'lobby' ? h('section', { class: 'gameRules' }, h('h2', {}, t.admin.gameRules(v.title)),
@@ -158,6 +162,10 @@ function settings(v: AdminView): Node {
           v.addresses.length ? v.addresses.map((n) => h('option', { value: n.url, selected: n.url === v.url }, `${n.name}: ${n.url}`))
             : h('option', {}, t.admin.noNetwork)),
         h('p', { class: 'help' }, t.admin.addressHelp)),
+      h('fieldset', {}, h('legend', {}, t.admin.theme), h('div', { class: 'themes' }, THEMES.map((name) => h('label', {},
+        h('input', { type: 'radio', id: `theme-${name}`, name: 'theme', checked: c.theme === name, onchange: () => config({ theme: name }) }),
+        h('span', { class: 'swatch', 'data-theme': name, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), t.admin.themes[name])))),
+      h('fieldset', {}, h('legend', {}, t.admin.mode), h('div', { class: 'modes' }, mode('show', t.admin.modeShow), mode('panel', t.admin.modePanel))),
       h('fieldset', {}, h('legend', {}, t.admin.qrDuring),
         qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
         qrMode('toggle', t.admin.qrToggle, t.admin.qrToggleHelp),
@@ -394,6 +402,7 @@ function drawSettings(v: AdminView): void {
 
 function draw(v: AdminView): void {
   document.body.classList.toggle('still', !v.config.motion);
+  paint(v.config.theme, v.config.panel);
   if (inSettings()) drawSettings(v);
   const { players, tv, qrShown, ...rest } = v;
   const key = JSON.stringify(v.phase === 'lobby'

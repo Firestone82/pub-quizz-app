@@ -1,5 +1,13 @@
+/* A theme is a hue with the saturation of its strong colours (s), of light text on them (sm) and of greys (t). */
+:root, [data-theme=forest] { --h: 157; --s: 66%; --sm: 32%; --t: 21%; }
+[data-theme=night] { --h: 218; --s: 60%; --sm: 45%; --t: 26%; }
+[data-theme=wine] { --h: 338; --s: 55%; --sm: 35%; --t: 20%; }
+[data-theme=violet] { --h: 268; --s: 44%; --sm: 40%; --t: 22%; }
+[data-theme=amber] { --h: 26; --s: 56%; --sm: 45%; --t: 26%; }
+[data-theme=slate] { --h: 215; --s: 16%; --sm: 18%; --t: 10%; }
 :root {
-  --fir: #0b3a28; --fir2: #0f4a33; --moss: #17644a; --gold: #ffc83d; --ink: #10231b; --red: #b8132b;
+  --fir: hsl(var(--h) var(--s) 14%); --fir2: hsl(var(--h) var(--s) 17.5%); --moss: hsl(var(--h) var(--s) 24%);
+  --gold: #ffc83d; --ink: #10231b; --red: #b8132b;
   --a: #b8132b; --b: #1858a8; --c: #8a5a00; --d: #6b2d8a; --e: #0b7a75; --f: #4a5568; --ok: #1d8a52; --bad: #ff5c6c;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -10,20 +18,20 @@ h1, h2 { font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; border-radius: 10px; }
 button:disabled { cursor: default; opacity: .45; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; } }
 .c0 { --c1: var(--a); } .c1 { --c1: var(--b); } .c2 { --c1: var(--c); } .c3 { --c1: var(--d); } .c4 { --c1: var(--e); } .c5 { --c1: var(--f); }
 /* The clock before the options appear, see dial() in dom.ts. */
-.dial { display: grid; justify-items: center; gap: .15em; text-align: center; font-weight: 700; color: #cfe6da; }
+.dial { display: grid; justify-items: center; gap: .15em; text-align: center; font-weight: 700; color: var(--soft); }
 .dial svg { width: var(--dial); height: var(--dial); }
 .dial circle, .dial line { fill: none; stroke-linecap: round; }
 .dial .rim { fill: var(--fir); stroke: var(--moss); stroke-width: 8; }
-.dial .rest { stroke: var(--gold); stroke-width: 8; stroke-linecap: butt; }
-.dial .tick { stroke: #cfe6da; stroke-width: 1.6; }
-.dial .hand { stroke: #fff; stroke-width: 3.4; }
-.dial .hub { fill: #fff; }
-.dial b { font-family: "Barlow Condensed", sans-serif; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.dial .rest { stroke: var(--fill); stroke-width: 8; stroke-linecap: butt; }
+.dial .tick { stroke: var(--soft); stroke-width: 1.6; }
+.dial .hand { stroke: var(--text); stroke-width: 3.4; }
+.dial .hub { fill: var(--text); }
+.dial b { font-family: "Barlow Condensed", sans-serif; line-height: 1.1; color: var(--glow); font-variant-numeric: tabular-nums; }
 .dial .held { visibility: hidden; }
 .dial.stopped .held { visibility: visible; }
 .dial.stopped svg { opacity: .55; }

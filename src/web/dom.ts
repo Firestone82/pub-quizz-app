@@ -1,4 +1,5 @@
 import { setLang, t, textAt } from '../shared/i18n';
+import type { Mode, Theme } from '../shared/look';
 import type { Clock } from '../shared/types';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -87,6 +88,14 @@ export function showDial(left: number | null, share: number, paused: boolean): v
   el.querySelector('.hand')?.setAttribute('transform', `rotate(${360 * (1 - share)} 50 50)`);
   (el.querySelector('b') as HTMLElement).textContent = t.phone.secondsLeft(Math.max(1, left ?? 1));
   el.classList.toggle('stopped', paused);
+}
+
+/** Puts the colours chosen in the settings on the page. */
+export function paint(theme: Theme, mode: Mode): void {
+  const { dataset } = document.documentElement;
+  if (dataset.theme === theme && dataset.mode === mode) return;
+  dataset.theme = theme;
+  dataset.mode = mode;
 }
 
 export const calm = (): boolean => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;

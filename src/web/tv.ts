@@ -1,7 +1,7 @@
 import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, calm, dial, glide, h, pop, showDial, useLang } from './dom';
+import { $, Countdown, calm, dial, glide, h, paint, pop, showDial, useLang } from './dom';
 
 let ws: WebSocket;
 let view: TvView | null = null;
@@ -319,9 +319,10 @@ function slideJoin(on: boolean, inLobby: boolean): void {
 }
 
 function draw(v: TvView): void {
-  const { answered, answering, clock: _clock, ranking, previous, qr: _qr, motion: _motion, ...rest } = v;
+  const { answered, answering, clock: _clock, ranking, previous, qr: _qr, motion: _motion, theme, mode, ...rest } = v;
   const key = JSON.stringify([rest, !!v.clock, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
   document.body.classList.toggle('still', !v.motion);
+  paint(theme, mode);
   // Before the options there is nothing for the side panel, unless the QR code is to be seen.
   document.body.classList.toggle('wide', v.phase === 'preview' && !v.qr);
   slideJoin(v.qr || v.phase === 'lobby', v.phase === 'lobby');

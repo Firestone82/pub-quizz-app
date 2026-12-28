@@ -7,6 +7,7 @@ import type {
   AdminCommand, AdminView, Config, FromPhone, FromTv, Quiz, RoundInfo, Rules, Settings, Sound, ToAdmin, ToPhone, ToTv,
 } from '../shared/types';
 import { isLang, LANGUAGES, t } from '../shared/i18n';
+import { isMode, isTheme } from '../shared/look';
 import { cleanName, cleanRules, problems } from '../shared/quiz';
 import * as engine from './game';
 import { createHttp } from './http';
@@ -144,7 +145,7 @@ function broadcast(): void {
     }
   }
   if (tvs.size) {
-    const text = JSON.stringify(engine.tvView(game, quiz(), planned(), online, { qr: store.config.qr === 'always' || qrShown(), motion: store.config.motion, lang: quizLang() }));
+    const text = JSON.stringify(engine.tvView(game, quiz(), planned(), online, { qr: store.config.qr === 'always' || qrShown(), motion: store.config.motion, lang: quizLang(), theme: store.config.theme, mode: store.config.show }));
     for (const [sock, tv] of tvs) {
       if (tv.sent === text) continue;
       tv.sent = text;
@@ -153,7 +154,7 @@ function broadcast(): void {
   }
   const lang = quizLang();
   for (const [id, phone] of phones) {
-    const view = JSON.stringify({ ...engine.phoneView(game, id), motion: store.config.motion, lang });
+    const view = JSON.stringify({ ...engine.phoneView(game, id), motion: store.config.motion, lang, theme: store.config.theme, mode: store.config.show });
     if (phone.sent === view) continue;
     phone.sent = view;
     raw(phone.sock, `{"t":"view","now":${now},"view":${view}}`);
@@ -263,6 +264,9 @@ function configure(patch: Partial<Config>): void {
   if (typeof patch.volume === 'number') c.volume = Math.min(100, Math.max(0, Math.round(patch.volume) || 0));
   if (isLang(patch.lang)) c.lang = patch.lang;
   if (typeof patch.motion === 'boolean') c.motion = patch.motion;
+  if (isTheme(patch.theme)) c.theme = patch.theme;
+  if (isMode(patch.show)) c.show = patch.show;
+  if (isMode(patch.panel)) c.panel = patch.panel;
   if (patch.qr === 'always' || patch.qr === 'button' || patch.qr === 'toggle') { c.qr = patch.qr; qrUntil = 0; }
   if (typeof patch.url === 'string') c.url = patch.url.slice(0, 100);
   store.saveConfig(c);

@@ -1,7 +1,7 @@
 import type { FromPhone, PhoneView, ToPhone } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, dial, h, pop, showDial, useLang } from './dom';
+import { $, Countdown, dial, h, paint, pop, showDial, useLang } from './dom';
 
 const store = {
   get(key: string): string { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
@@ -74,6 +74,8 @@ function connect(): void {
       if (view.lang && view.lang !== lang) useLang(view.lang);
       status(true, t.phone.connected);
       document.body.classList.toggle('still', view.motion === false);
+      if (view.theme && view.mode) paint(view.theme, view.mode);
+      tint();
       if (view.name) { name = view.name; store.set('quiz-name', name); }
       if (pending && (pending.key !== view.key || view.mine === pending.i || !view.open)) pending = null;
       draw();
@@ -245,6 +247,12 @@ function screen(v: PhoneView): Node[] {
     default: return questionScreen(v);
   }
 }
+
+/** The bar of the browser takes the colour of the bar of the page. */
+function tint(): void {
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle($('bar')).backgroundColor);
+}
+tint();
 
 let drawnKey = '';
 let drawnShown = false;

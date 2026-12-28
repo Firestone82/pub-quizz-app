@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Question } from '../shared/types';
 import { lang, t } from '../shared/i18n';
+import type { Mode, Theme } from '../shared/look';
 import { isMediaName } from '../shared/quiz';
 import { isLocal, sameOrigin } from './net';
 import { mediaType, type Store } from './store';
@@ -29,7 +30,9 @@ function reply(res: ServerResponse, status: number, type: string, body: string):
   res.end(body);
 }
 /** Pages come out of the build in English and switch by the `lang` of the document. */
-const page = (res: ServerResponse, html: string, code = lang): void => reply(res, 200, 'text/html', html.replace('<html lang="en">', `<html lang="${code}">`));
+/** The colours are in the page from the start, so it does not flash in others before the first message. */
+const page = (res: ServerResponse, html: string, theme: Theme, mode: Mode, code = lang): void =>
+  reply(res, 200, 'text/html', html.replace('<html lang="en">', `<html lang="${code}" data-theme="${theme}" data-mode="${mode}">`));
 const json = (res: ServerResponse, data: unknown): void => reply(res, 200, 'application/json', JSON.stringify(data));
 
 async function readBody(req: IncomingMessage, max = MAX_JSON): Promise<unknown> {
@@ -104,8 +107,8 @@ export function createHttp(store: Store, hooks: Hooks): http.Server {
   /** Open to the whole network, so the presentation can also run in the browser of a TV. */
   async function publicRoute(at: string, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
-    if (at === '/') page(res, phonePage, hooks.lang());
-    else if (at === '/tv') page(res, tvPage, hooks.lang());
+    if (at === '/') page(res, phonePage, store.config.theme, store.config.show, hooks.lang());
+    else if (at === '/tv') page(res, tvPage, store.config.theme, store.config.show, hooks.lang());
     else if (at === '/favicon.ico') res.writeHead(204).end();
     else if (at === '/now/image' || at === '/now/audio') {
       // Addressed as "whatever is on now": a file name in the address could give the answer away.
@@ -126,10 +129,10 @@ export function createHttp(store: Store, hooks: Hooks): http.Server {
     if (!reading && !sameOrigin(req)) throw new HttpError(403, t.server.foreign);
 
     if (reading) {
-      if (at === '/admin') return page(res, adminPage);
-      if (at === '/editor') return page(res, editorPage);
+      if (at === '/admin') return page(res, adminPage, store.config.theme, store.config.panel);
+      if (at === '/editor') return page(res, editorPage, store.config.theme, store.config.panel);
       if (at === '/host') { res.writeHead(302, { location: '/admin' }).end(); return; }
-      if (at === '/api/quizzes') return json(res, { quizzes: store.list(), active: store.config.file, motion: store.config.motion });
+      if (at === '/api/quizzes') return json(res, { quizzes: store.list(), active: store.config.file, motion: store.config.motion, theme: store.config.theme, mode: store.config.panel });
       if (at.startsWith('/media/')) return sendMedia(store, decodeURIComponent(at.slice(7)), req, res);
     }
     if (at === '/api/quizzes' && req.method === 'POST') {
