@@ -47,6 +47,10 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 nav [aria-current=true]:not(.ghost, .gap) { background: var(--fir2); color: #fff; }
 nav [aria-current=true]:not(.ghost, .gap) :is(small, b, em) { color: #fff; }
 #form { overflow: auto; padding: 20px 26px 60px; display: grid; gap: 18px; align-content: start; }
+/* Without a question there is no phone to show. */
+@media (min-width: 761px) { #cols:has(#preview[hidden]) #form { grid-column: 2 / -1; } }
+/* The defaults of a quiz look like the settings of a game. */
+.quiz { width: 100%; max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
 #form h2 { font-size: 28px; }
 #form .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 #form .head h2 { flex: 1 1 100px; }

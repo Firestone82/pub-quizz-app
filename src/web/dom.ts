@@ -1,5 +1,5 @@
-import { setLang, t, textAt } from '../shared/i18n';
-import type { Average, Clock } from '../shared/types';
+import { setLang, textAt } from '../shared/i18n';
+import type { Clock } from '../shared/types';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -31,8 +31,6 @@ export function useLang(code: string): void {
 }
 // The server puts the chosen language into the page.
 useLang(document.documentElement.lang);
-
-export const averageText = (a: Average): string => t.average(a.points, a.max);
 
 /** Counts down to a server time, using the clock difference measured on the last message. */
 export class Countdown {

@@ -29,7 +29,7 @@ function reply(res: ServerResponse, status: number, type: string, body: string):
   res.end(body);
 }
 /** Pages come out of the build in English and switch by the `lang` of the document. */
-const page = (res: ServerResponse, html: string): void => reply(res, 200, 'text/html', html.replace('<html lang="en">', `<html lang="${lang}">`));
+const page = (res: ServerResponse, html: string, code = lang): void => reply(res, 200, 'text/html', html.replace('<html lang="en">', `<html lang="${code}">`));
 const json = (res: ServerResponse, data: unknown): void => reply(res, 200, 'application/json', JSON.stringify(data));
 
 async function readBody(req: IncomingMessage, max = MAX_JSON): Promise<unknown> {
@@ -96,14 +96,16 @@ export interface Hooks {
   quizChanged: () => void;
   /** The question on stage, whose media the presentation may load. */
   onStage: () => Question | undefined;
+  /** Language of the presentation and the phones. */
+  lang: () => string;
 }
 
 export function createHttp(store: Store, hooks: Hooks): http.Server {
   /** Open to the whole network, so the presentation can also run in the browser of a TV. */
   async function publicRoute(at: string, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
-    if (at === '/') page(res, phonePage);
-    else if (at === '/tv') page(res, tvPage);
+    if (at === '/') page(res, phonePage, hooks.lang());
+    else if (at === '/tv') page(res, tvPage, hooks.lang());
     else if (at === '/favicon.ico') res.writeHead(204).end();
     else if (at === '/now/image' || at === '/now/audio') {
       // Addressed as "whatever is on now": a file name in the address could give the answer away.

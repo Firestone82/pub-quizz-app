@@ -1,7 +1,7 @@
 import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, averageText, Countdown, calm, glide, h, useLang } from './dom';
+import { $, Countdown, calm, glide, h, useLang } from './dom';
 
 let ws: WebSocket;
 let view: TvView | null = null;
@@ -156,22 +156,17 @@ function board(kind: string, sub: string, title: string, rows: RankRow[], before
     sub && h('p', {}, sub), h('h1', {}, title), rankList(rows, 200, before));
 }
 
-/** After a round: its average in the middle, or beside the standings when they are shown too. */
+/** After a round: the standings, or only its name when they have just been switched off. */
 function scoreStage(v: TvView): Node {
   const { round = '', roundNo = 1, roundOf = 1 } = v.place ?? {};
   const sub = roundOf > 1 ? t.tv.roundEndOf(roundNo, roundOf) : t.tv.roundEnd;
-  return v.ranking ? board('score', sub, round, v.ranking, v.previous) : h('div', { class: 'title score' }, h('p', {}, sub), h('h1', {}, round), ...roundFacts(v));
+  return v.ranking ? board('score', sub, round, v.ranking, v.previous) : h('div', { class: 'title score' }, h('p', {}, sub), h('h1', {}, round));
 }
-const roundFacts = (v: TvView): (Node | undefined | false)[] => [
-  v.roundAverage && h('p', { class: 'avg' }, t.tv.roundAverage, h('b', { class: 'huge' }, averageText(v.roundAverage))),
-  v.average && (v.place?.roundNo ?? 1) > 1 && h('p', { class: 'avg' }, `${t.tv.gameAverage} `, h('b', {}, averageText(v.average))),
-];
 
-/** What belongs beside the table, above the QR code: the winner, or the average of the round. */
+/** The winner, beside the final table and above the QR code. */
 function verdict(v: TvView): (Node | string | undefined | false)[] {
-  const rows = v.ranking ?? [];
-  if (v.phase === 'score') return rows.length ? roundFacts(v) : [];
   if (v.phase !== 'final') return [];
+  const rows = v.ranking ?? [];
   const best = rows.filter((r) => r.rank === 1 && r.points > 0);
   const who = !best.length ? t.tv.noPoints : best.length > 4 ? t.players(best.length) : t.list(best.map((r) => r.name));
   // A long word gets smaller letters instead of being broken in the middle.
@@ -180,7 +175,6 @@ function verdict(v: TvView): (Node | string | undefined | false)[] {
     h('p', {}, best.length > 1 ? t.tv.sharedWin : t.tv.winner),
     h('h2', { style: `--size:${Math.min(4.6, 38 / longest).toFixed(2)}` }, who),
     best[0] && h('p', {}, v.maxPoints ? t.pointsOf(best[0].points, v.maxPoints) : t.points(best[0].points)),
-    v.average && h('p', { class: 'avg' }, `${t.tv.average} `, h('b', {}, averageText(v.average))),
   ];
 }
 
@@ -268,12 +262,31 @@ function party(delay: number): void {
   }, delay);
 }
 
+/** The QR code slides in from the right edge during the game, and out again. */
+let sliding: Animation | null = null;
+let joinOn: boolean | null = null;
+function slideJoin(on: boolean, inLobby: boolean): void {
+  const el = $('join');
+  const wasLobby = document.body.classList.contains('lobby');
+  if (on === joinOn && inLobby === wasLobby) return;
+  const jump = joinOn === null || inLobby || wasLobby || calm();
+  joinOn = on;
+  sliding?.cancel();
+  sliding = null;
+  el.hidden = !on && jump;
+  if (jump) return;
+  const away = { transform: 'translateX(130%)' };
+  const here = { transform: 'none' };
+  sliding = el.animate(on ? [away, here] : [here, away], { duration: 550, easing: on ? 'cubic-bezier(.2, .8, .3, 1)' : 'cubic-bezier(.6, 0, .8, .3)', fill: 'forwards' });
+  sliding.onfinish = () => { el.hidden = !joinOn; sliding?.cancel(); sliding = null; };
+}
+
 function draw(v: TvView): void {
-  const { answered, answering, clock: _clock, ranking, previous, average, qr: _qr, motion: _motion, ...rest } = v;
-  const key = JSON.stringify([rest, ['final', 'score'].includes(v.phase) ? [ranking, previous, average] : 0]);
-  document.body.classList.toggle('lobby', v.phase === 'lobby');
+  const { answered, answering, clock: _clock, ranking, previous, qr: _qr, motion: _motion, ...rest } = v;
+  const key = JSON.stringify([rest, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
   document.body.classList.toggle('still', !v.motion);
-  $('join').hidden = !v.qr && v.phase !== 'lobby';
+  slideJoin(v.qr || v.phase === 'lobby', v.phase === 'lobby');
+  document.body.classList.toggle('lobby', v.phase === 'lobby');
   $('joinTitle').textContent = v.phase === 'lobby' ? t.tv.scan : t.tv.join;
   let mood = '';
   if (key !== stageKey) {
@@ -305,11 +318,9 @@ function draw(v: TvView): void {
   $('beer').style.transform = `translateY(${106 * (1 - (answering ? answered / answering : 0))}px)`;
 
   const aside = !['final', 'score'].includes(v.phase);
-  $('average').hidden = !average || !aside;
-  $('average').replaceChildren(...(average ? [t.tv.average, h('b', {}, averageText(average))] : []));
   $('rank').hidden = !ranking || !aside;
   if (ranking && aside) {
-    const limit = (v.qr ? 7 : 15) - (average ? 2 : 0);
+    const limit = v.qr ? 7 : 15;
     const now = JSON.stringify([ranking, previous, limit]);
     const at = `${v.phase}|${v.question?.key}`;
     // Views come all the time, so the table is touched only when it changes and the animation can finish.

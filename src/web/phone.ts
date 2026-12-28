@@ -1,7 +1,7 @@
 import type { FromPhone, PhoneView, ToPhone } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, averageText, Countdown, h, useLang } from './dom';
+import { $, Countdown, h, useLang } from './dom';
 
 const store = {
   get(key: string): string { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
@@ -142,6 +142,18 @@ function placeLine(v: PhoneView): Node | false {
   return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of)));
 }
 
+/** A picture for a moment with nothing to read or to pick. */
+const cheers = (): Node => $<HTMLTemplateElement>('cheers').content.cloneNode(true);
+
+/** What has just been gained next to the total, which is left out when it would give the winner away. */
+function tally(v: PhoneView): Node {
+  const gained = v.gained ?? 0;
+  const cell = (kind: string, label: string, value: string, unit: string): Node => h('div', { class: kind }, h('span', {}, label), h('b', {}, value), h('small', {}, unit));
+  return h('div', { class: 'tally' },
+    cell(`gain${gained ? '' : ' none'}`, t.phone.thisQuestion, `+${gained.toLocaleString(t.locale)}`, t.phone.unit(gained)),
+    v.points !== undefined && cell('total', t.phone.total, v.points.toLocaleString(t.locale), t.phone.unit(v.points)));
+}
+
 function questionScreen(v: PhoneView): Node[] {
   const q = v.question;
   if (!q) return [];
@@ -150,7 +162,7 @@ function questionScreen(v: PhoneView): Node[] {
   const right = shown && mine === q.correct;
   const watching = v.tie && !v.tie.playing;
   const text = shown
-    ? (watching ? '' : mine === undefined ? t.phone.noAnswer : right ? (v.gained && v.gained > 1 ? t.phone.rightFor(v.gained) : t.phone.right) : t.phone.wrong)
+    ? (watching ? '' : mine === undefined ? t.phone.noAnswer : right ? t.phone.right : t.phone.wrong)
     : watching ? t.phone.tiePlayers(t.list(v.tie?.names ?? []))
       : v.phase === 'review' ? t.phone.answerSoon
         : v.phase === 'locked' ? (mine === undefined ? t.phone.lockedNone : t.phone.lockedMine)
@@ -172,8 +184,8 @@ function questionScreen(v: PhoneView): Node[] {
       },
     }, h('b', {}, LETTERS[i]), h('span', {}, o), h('small', {}, shown && q.correct === i ? t.phone.markRight : wrong(q, i, mine) ? t.phone.markWrong : mine === i ? t.phone.markMine : '')))),
     h('p', { class: shown ? `verdict ${right ? 'good' : mine === undefined ? '' : 'poor'}` : '', role: 'status' }, text),
+    ...(shown && v.gained !== undefined ? [tally(v)] : []),
     ...(shown && q.explain ? [h('p', {}, q.explain)] : []),
-    ...(shown && v.points !== undefined ? [h('p', {}, t.phone.soFar(v.points))] : []),
     ...(v.tie?.done ? [h('p', {}, v.tie.winner ? t.tieWinner(v.tie.winner) : t.phone.tieAgain)] : []),
   ];
 }
@@ -196,10 +208,8 @@ function screen(v: PhoneView): Node[] {
     case 'score': return [h('div', { class: 'mid center' },
       h('p', {}, t.phone.roundEnd),
       h('h1', {}, v.place?.round ?? ''),
-      h('p', { class: 'sum' }, v.maxPoints ? t.pointsOf(v.gained ?? 0, v.maxPoints) : t.points(v.gained ?? 0)),
-      v.roundAverage && h('p', {}, t.phone.roundAverage(averageText(v.roundAverage))),
-      v.points !== undefined && h('p', {}, t.phone.total(v.points)))];
-    case 'reviewIntro': return v.place ? mid(h('p', {}, t.phone.roundEnd), h('h1', {}, v.place.round), h('p', {}, t.phone.roundReview)) : mid(h('h1', {}, t.phone.done), h('p', {}, t.phone.review));
+      cheers())];
+    case 'reviewIntro': return v.place ? [h('div', { class: 'mid center' }, h('p', {}, t.phone.roundEnd), h('h1', {}, v.place.round), cheers(), h('p', {}, t.phone.roundReview))] : mid(h('h1', {}, t.phone.done), h('p', {}, t.phone.review));
     case 'final': return mid(
       h('p', {}, t.phone.yourPlace),
       h('p', { class: 'big' }, v.rank ? t.phone.place(v.rank) : ''),

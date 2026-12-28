@@ -1,10 +1,15 @@
 import type {
-  AdminView, Average, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
+  AdminView, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
 } from '../shared/types';
-import { t } from '../shared/i18n';
+import { t, type Messages } from '../shared/i18n';
 import { BASE_RULES, cleanRules, limitOf, problems } from '../shared/quiz';
 
-export interface Player { id: string; name: string }
+export interface Player {
+  id: string;
+  name: string;
+  /** Name the phone still has, when it was renamed while away. */
+  was?: string;
+}
 export interface Answer { i: number; ms: number }
 
 /** One question in the running game. It is a copy, so edits made meanwhile cannot break the game. */
@@ -329,7 +334,7 @@ function scoreNext(g: Game): boolean {
   const at = position(g);
   const following = g.items[reviewing(g) ? unseen(g, at + 1) : at + 1];
   if (following && following.roundId === g.items[at]?.roundId) return false;
-  return settings.average === 'round' || (settings.standings === 'round' && !isLast(g, at));
+  return settings.standings === 'round' && !isLast(g, at);
 }
 
 export function next(g: Game, quiz: Quiz, now: number): void {
@@ -460,15 +465,6 @@ export function ranking(g: Game, counts: (it: Item, i: number) => boolean = () =
   return rows;
 }
 
-function average(g: Game, counts: (it: Item, i: number) => boolean): Average | undefined {
-  const count = g.items.filter(counts).length;
-  if (!count || !g.players.length) return undefined;
-  const points = ranking(g, counts).reduce((s, r) => s + r.points, 0) / g.players.length;
-  return { points, max: g.settings.scoring === 'correct' ? count : undefined };
-}
-/** Lets through the questions of the current round whose answers are known. */
-const ofRound = (g: Game) => (it: Item, i: number): boolean => it.roundId === g.items[position(g)]?.roundId && known(g, position(g))(it, i);
-
 /** The ranking without the points `added` last; none when they are the first ones anybody sees. */
 function rankingBefore(g: Game, index: number, added: (it: Item, i: number) => boolean): RankRow[] | undefined {
   const counts = (it: Item, i: number): boolean => known(g, index)(it, i) && !added(it, i);
@@ -506,31 +502,37 @@ function finishTie(g: Game): void {
   g.champion = tie.winner;
 }
 
+const same = (a: string, b: string): boolean => a.localeCompare(b, t.locale, { sensitivity: 'accent' }) === 0;
+
 /**
  * Adds a player, or gives a returning one the old seat. Names are unique, so the name alone
  * is enough to come back from another phone. While the seat is in use, that phone has to
  * confirm it with `takeOver`; otherwise two people of the same name would push each other out.
+ * `says` has the refusals in the language of the phones.
  */
 export function join(
-  g: Game, id: string, name: string, online: (id: string) => boolean, takeOver = false,
+  g: Game, id: string, name: string, online: (id: string) => boolean, takeOver = false, says: Messages['server'] = t.server,
 ): { player: Player; replaced?: string } | { error: string; taken?: boolean } {
-  const same = (a: string, b: string): boolean => a.localeCompare(b, t.locale, { sensitivity: 'accent' }) === 0;
   const mine = g.players.find((p) => p.id === id);
+  // The phone was away when the quizmaster renamed it and still knows the old name.
+  const was = mine?.was;
+  delete mine?.was;
+  if (mine && was === name) return { player: mine };
   const holder = g.players.find((p) => p.id !== id && same(p.name, name));
   if (holder && !mine) {
-    if (online(holder.id) && !takeOver) return { error: t.server.nameTaken(holder.name), taken: true };
+    if (online(holder.id) && !takeOver) return { error: says.nameTaken(holder.name), taken: true };
     const replaced = holder.id;
     rename(g, replaced, id);
     return { player: holder, replaced };
   }
   if (mine) {
     if (g.phase === 'lobby') {
-      if (holder) return { error: t.server.nameUsed };
+      if (holder) return { error: says.nameUsed };
       mine.name = name;
     }
     return { player: mine };
   }
-  if (g.players.length >= 200) return { error: t.server.full };
+  if (g.players.length >= 200) return { error: says.full };
   const player = { id, name };
   g.players.push(player);
   return { player };
@@ -547,6 +549,15 @@ function rename(g: Game, from: string, to: string): void {
     if (g.tie.winner === from) g.tie.winner = to;
   }
   if (g.champion === from) g.champion = to;
+}
+
+/** Gives a player another name, unless somebody else has it. */
+export function renamePlayer(g: Game, id: string, name: string, online: (id: string) => boolean): boolean {
+  const player = g.players.find((p) => p.id === id);
+  if (!player || !name || g.players.some((p) => p !== player && same(p.name, name))) return false;
+  if (!online(id)) player.was ??= player.name;
+  player.name = name;
+  return true;
 }
 
 export function removePlayer(g: Game, id: string): void {
@@ -601,7 +612,7 @@ const placeNow = (g: Game, s: { index: number } | null): Place | undefined =>
 const maxPoints = (g: Game): number | undefined => (g.settings.scoring === 'correct' ? g.items.length : undefined);
 
 type FromGame = Pick<AdminView,
-  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'roundAverage' | 'tie'>;
+  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'tie'>;
 
 /** The quizmaster sees everything, including the correct answer and what players have just picked. */
 export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, ping: (id: string) => number | null): FromGame {
@@ -635,7 +646,6 @@ export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, 
     after: afterStep(g),
     scoreNext: scoreNext(g),
     frozen: frozen(g),
-    roundAverage: g.phase === 'score' ? average(g, ofRound(g)) : undefined,
     tie: tieView(g, quiz),
   };
 }
@@ -680,7 +690,6 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
         view.ranking = ranking(g, known(g, s.index));
         view.previous = rankingBefore(g, s.index, (_, i) => i === s.index);
       }
-      if (g.settings.average === 'answer' && s.index >= 0) view.average = average(g, known(g, s.index));
     }
   }
   if (g.phase === 'score') {
@@ -689,14 +698,9 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
       view.ranking = ranking(g, known(g, position(g)));
       view.previous = rankingBefore(g, position(g), (it) => it.roundId === round);
     }
-    if (['answer', 'round'].includes(g.settings.average)) {
-      view.roundAverage = average(g, ofRound(g));
-      view.average = average(g, known(g, position(g)));
-    }
   }
   if (g.phase === 'final') {
     view.ranking = ranking(g);
-    if (g.settings.average !== 'never') view.average = average(g, () => true);
     view.maxPoints = maxPoints(g);
   }
   const tie = tieView(g, quiz);
@@ -716,13 +720,7 @@ export function phoneView(g: Game, playerId: string): PhoneView {
   const view: PhoneView = { phase: g.phase, name: nameOf(g, playerId), players: g.players.length };
   if (g.phase === 'round' || g.phase === 'reviewIntro') view.place = placeNow(g, null);
   if (g.phase === 'score') {
-    const at = position(g);
-    const mine = (counts: (it: Item, i: number) => boolean): number | undefined => ranking(g, counts).find((r) => r.id === playerId)?.points;
-    view.place = placeOf(g, at);
-    view.gained = mine(ofRound(g));
-    view.maxPoints = g.settings.scoring === 'correct' ? g.items.filter(ofRound(g)).length : undefined;
-    if (!isLast(g, at)) view.points = mine(known(g, at));
-    if (['answer', 'round'].includes(g.settings.average)) view.roundAverage = average(g, ofRound(g));
+    view.place = placeOf(g, position(g));
   }
   if (g.phase === 'tiebreak' && g.tie) {
     view.tie = {

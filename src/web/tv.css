@@ -12,9 +12,8 @@ body { background: var(--fir); color: #fff; overflow: hidden; font-size: max(16p
 #stage { --u: calc(max(6.5px, min(1vw, 1.75vh)) * var(--fit, 1)); overflow: hidden; display: flex; padding-block: calc(var(--u) * 1); }
 #stage > * { flex: 1; margin: auto 0; }
 
-#side { background: var(--fir2); display: flex; flex-direction: column; gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 2.2) calc(var(--u) * 2.2) calc(var(--u) * 1.8); min-height: 0; }
+#side { background: var(--fir2); display: flex; flex-direction: column; gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 2.2) calc(var(--u) * 2.2) calc(var(--u) * 1.8); min-height: 0; overflow: hidden; }
 #join { margin-top: auto; display: grid; justify-items: center; text-align: center; gap: calc(var(--u) * .3); }
-body:not(.lobby, .still) #join:not([hidden]) { animation: rise .35s ease-out; }
 #qr { width: calc(var(--u) * 17); }
 #qr svg { width: 100%; display: block; border-radius: 12px; }
 #join strong { font-size: calc(var(--u) * 1.9); }
@@ -33,8 +32,6 @@ body:not(.lobby, .still) #join:not([hidden]) { animation: rise .35s ease-out; }
 #count { display: flex; align-items: center; gap: calc(var(--u) * 1); font-weight: 700; font-size: calc(var(--u) * 1.85); line-height: 1.2; }
 #beer { transition: transform .5s cubic-bezier(.3, 1.4, .6, 1); }
 #count svg { width: calc(var(--u) * 7); flex: none; }
-#average { font-size: calc(var(--u) * 1.85); }
-#average b { display: block; font: 700 calc(var(--u) * 3.6)/1.1 "Barlow Condensed", sans-serif; color: var(--gold); }
 #rank { min-height: 0; overflow: hidden; }
 #rank h2 { font-size: calc(var(--u) * 2.4); margin-bottom: .3em; }
 ol { list-style: none; margin: 0; padding: 0; }
@@ -94,9 +91,6 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 #verdict.final:not([hidden]) { margin-top: 0; }
 #verdict.final:not([hidden]) + #join { margin-top: auto; }
 #verdict h2 { color: var(--gold); font-size: calc(var(--u) * var(--size, 4.6)); overflow-wrap: anywhere; text-wrap: balance; }
-#verdict .huge { font-size: calc(var(--u) * 5); }
-.avg { color: #cfe6da; } .avg b { color: #fff; white-space: nowrap; }
-.avg .huge { display: block; font: 700 calc(var(--u) * 9)/1.05 "Barlow Condensed", sans-serif; color: var(--gold); }
 .score.title h1 { font-size: calc(var(--u) * 6.5); }
 .board li.top { font-weight: 700; color: var(--gold); }
 .fresh .q, .fresh .foot, .fresh.crowd > *, .fresh.title > * { animation: rise .45s ease-out backwards; }
@@ -120,7 +114,8 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 @keyframes dim { from { background: var(--c1); color: #fff; } }
 @keyframes beat { 50% { transform: scale(1.07); } }
 #party { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-#wake { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 2; min-height: 54px; padding: 0 26px; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 19px; }
+/* In the corner of the main part, clear of the QR code. */
+#wake { position: absolute; right: 24px; bottom: 24px; z-index: 2; min-height: 54px; padding: 0 26px; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 19px; }
 @media (max-width: 760px) {
   body { overflow: auto; }
   #cols, .lobby #cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; }

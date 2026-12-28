@@ -29,6 +29,7 @@ The running game lists a new file by itself, no restart or build is needed.
 {
   "title": "Space quiz",
   "rev": 0,
+  "defaults": { "lang": "en" },
   "rounds": [
     {
       "id": "planets",
@@ -55,7 +56,7 @@ The running game lists a new file by itself, no restart or build is needed.
 | --- | --- |
 | `title` | Name of the quiz, up to 120 characters |
 | `rev` | Version, `0` in a new quiz. Raise it by one whenever you edit the file, so an open editor does not overwrite your change |
-| `defaults` | Optional settings the quiz starts with, see below |
+| `defaults` | Settings the quiz starts with, see below |
 | `rounds` | List of rounds in the order they are played |
 
 ### Round
@@ -88,7 +89,7 @@ Pictures: JPG, PNG, GIF, WebP or AVIF. Audio: MP3, M4A, AAC, OGG, Opus, WAV or F
 
 ### Defaults
 
-Leave `defaults` out unless the user asks for particular settings. When you use it, give all the fields:
+Set `lang` to the language of the questions, so that the presentation matches them. Give the other fields only when the user asks for particular settings; those left out get the usual values:
 
 | Field | Values |
 | --- | --- |
@@ -99,4 +100,4 @@ Leave `defaults` out unless the user asks for particular settings. When you use 
 | `change` | Whether an answer can be changed while the question is open |
 | `shuffle` | Whether options are shuffled |
 | `standings` | Show the standings `never`, after every `answer` or every `round` |
-| `average` | Show the average score `never`, after every `answer`, every `round`, or after the `game` |
+| `lang` | Language of the presentation and the phones: `en`, `cs`, or empty for the language of the app |

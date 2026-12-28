@@ -41,18 +41,22 @@
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { text-align: start; font-size: 14px; color: #3f5449; padding: 4px 10px 4px 0; }
 td { padding: 6px 10px 6px 0; border-top: 1px solid #cfdcd5; height: 50px; }
-td:nth-child(1) { width: 2.2em; font-weight: 700; }
-td:nth-child(2) { font-weight: 700; overflow-wrap: anywhere; }
+td:nth-child(1) { width: 30px; }
+#people input[type=checkbox] { vertical-align: middle; }
+td:nth-child(2) { width: 2.2em; font-weight: 700; }
+td:nth-child(4) { white-space: nowrap; }
+td:nth-child(3) { font-weight: 700; overflow-wrap: anywhere; }
 .num { text-align: end; }
 td.num { font-weight: 700; }
 td.ping { font-weight: 500; white-space: nowrap; }
 td.slow { color: #8a5a00; font-weight: 700; }
 td.off { color: var(--red); font-weight: 700; }
-tr.away td:nth-child(2) { opacity: .6; }
+tr.away td:nth-child(3) { opacity: .6; }
 .pick { width: 36px; min-height: 34px; display: inline-grid; vertical-align: middle; margin-inline-end: 6px; }
 .ok { color: #146c3f; font-weight: 700; } .no { color: var(--red); font-weight: 700; }
-td .btn { min-height: 34px; padding: 0 10px; font-size: 14px; }
-td:last-child { text-align: end; padding-inline-end: 0; }
+td .btn { min-height: 34px; padding: 0 8px; font-size: 14px; }
+.head .btn { min-height: 34px; padding: 0 10px; font-size: 14px; }
+td:last-child { white-space: nowrap; text-align: end; padding-inline-end: 0; }
 
 #stage.fresh > * { animation: settle .25s ease-out backwards; }
 #stage.fresh > :nth-child(2) { animation-delay: .04s; } #stage.fresh > :nth-child(n + 3) { animation-delay: .08s; }

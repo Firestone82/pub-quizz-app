@@ -1,9 +1,12 @@
 // The form with the rules of a game: in the settings for one game, in the editor for the defaults of a quiz.
 import type { Rules } from '../shared/types';
-import { t } from '../shared/i18n';
+import { LANGUAGES, lang, t } from '../shared/i18n';
 import { limitOf } from '../shared/quiz';
 import { h } from './dom';
 
+/** The wait offered next to the switched-off automatic answer: the last one used. */
+let lastWait = 5;
+const langName = (code: string): string => (code ? LANGUAGES[code]?.name ?? code : t.rules.sameLanguage(LANGUAGES[lang]?.name ?? ''));
 
 /** One line of the form, the rules it changes and their value in words. */
 interface Line { keys: (keyof Rules)[]; say: (r: Rules) => string }
@@ -15,7 +18,7 @@ const LINES = {
   reveal: { keys: ['reveal'], say: (r) => t.rules.say.reveal[r.reveal] },
   auto: { keys: ['auto'], say: (r) => t.rules.say.auto(r.auto) },
   standings: { keys: ['standings'], say: (r) => t.rules.standings[r.standings].toLocaleLowerCase(t.locale) },
-  average: { keys: ['average'], say: (r) => t.rules.average[r.average].toLocaleLowerCase(t.locale) },
+  lang: { keys: ['lang'], say: (r) => langName(r.lang) },
 } satisfies Record<string, Line>;
 
 const differs = (line: Line, a: Rules, b: Rules): boolean => line.keys.some((k) => a[k] !== b[k]);
@@ -35,39 +38,42 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
   const radio = <K extends 'reveal' | 'scoring'>(key: K, value: Rules[K], text: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'radio', id: `${key}-${value}`, name: key, disabled: off(key), checked: r[key] === value, onchange: () => set({ [key]: value }) }),
     h('span', {}, text, h('small', {}, help)));
-  const check = (key: 'timed' | 'change' | 'shuffle', text: string, help: string): Node => h('label', { class: 'check' },
+  const check = (key: 'change' | 'shuffle', text: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'checkbox', id: `set-${key}`, disabled: off(key), checked: r[key], onchange: (e: Event) => set({ [key]: (e.target as HTMLInputElement).checked }) }),
     h('span', {}, text, h('small', {}, help)));
-  const pick = <K extends 'standings' | 'average'>(key: K, text: string, options: Record<string, string>): Node => h('div', { class: 'pick-one' },
-    h('label', { htmlFor: `set-${key}` }, text),
-    h('select', { id: `set-${key}`, disabled: off(key), onchange: (e: Event) => set({ [key]: (e.target as HTMLSelectElement).value }) },
-      Object.entries(options).map(([value, name]) => h('option', { value, selected: r[key] === value }, name))));
+  const select = (id: string, label: string, disabled: boolean, values: [string, string][], now: string, use: (value: string) => void): Node =>
+    h('select', { id, 'aria-label': label, disabled, onchange: (e: Event) => use((e.target as HTMLSelectElement).value) },
+      values.map(([value, name]) => h('option', { value, selected: value === now }, name)));
   const speed = r.scoring === 'speed';
   const limits = [...new Set([10, 15, 20, 30, 45, 60, 90, 120, r.limit])].sort((a, b) => a - b);
-  const waits = [...new Set([0, 2, 3, 5, 10, 15, 20, 30, r.auto])].sort((a, b) => a - b);
+  if (r.auto || saved?.auto) lastWait = r.auto || saved?.auto || lastWait;
+  const waits = [...new Set([2, 3, 5, 10, 15, 20, 30, lastWait])].sort((a, b) => a - b);
   return h('div', { class: 'rules' },
     h('fieldset', {}, h('legend', {}, t.rules.points), line('scoring',
       radio('scoring', 'correct', t.rules.correct, t.rules.correctHelp),
       radio('scoring', 'speed', t.rules.speed, t.rules.speedHelp))),
     h('fieldset', {}, h('legend', {}, t.rules.time), line('time',
-      speed ? h('p', {}, t.rules.speedNeedsTime)
-        : check('timed', t.rules.timed, t.rules.timedHelp),
-      (speed || r.timed) && h('div', { class: 'inline' }, h('label', { htmlFor: 'limit' }, t.rules.lockAfter),
-        h('select', { id: 'limit', disabled: off('limit'), onchange: (e: Event) => set({ limit: Number((e.target as HTMLSelectElement).value) }) },
-          limits.map((s) => h('option', { value: String(s), selected: r.limit === s }, t.forSeconds(s))))))),
+      h('div', { class: 'with' },
+        h('label', { class: 'check' },
+          h('input', { type: 'checkbox', id: 'set-timed', disabled: speed || off('timed'), checked: speed || r.timed, onchange: (e: Event) => set({ timed: (e.target as HTMLInputElement).checked }) }),
+          h('span', {}, t.rules.timed, h('small', {}, speed ? t.rules.speedNeedsTime : t.rules.timedHelp))),
+        select('limit', t.rules.lockAfter, !limitOf(r) || off('limit'), limits.map((s) => [String(s), t.forSeconds(s)]), String(r.limit), (v) => set({ limit: Number(v) }))))),
     h('fieldset', {}, h('legend', {}, t.rules.answers),
       line('change', check('change', t.rules.change, speed ? t.rules.changeSpeedHelp : t.rules.changeHelp)),
-      line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp))),
+      line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp)),
+      line('auto', h('div', { class: 'with' },
+        h('label', { class: 'check' },
+          h('input', { type: 'checkbox', id: 'set-autoOn', disabled: off('auto'), checked: !!r.auto, onchange: (e: Event) => set({ auto: (e.target as HTMLInputElement).checked ? lastWait : 0 }) }),
+          h('span', {}, t.rules.auto, h('small', {}, r.reveal !== 'now' ? t.rules.autoReview : limitOf(r) ? t.rules.autoLocked : t.rules.autoUntimed))),
+        select('set-auto', t.rules.autoWait, !r.auto || off('auto'), waits.map((s) => [String(s), t.rules.autoAfter(s)]), String(r.auto || lastWait), (v) => set({ auto: Number(v) }))))),
     h('fieldset', {}, h('legend', {}, t.rules.reveal), line('reveal',
       radio('reveal', 'end', t.rules.end, t.rules.endHelp),
       radio('reveal', 'round', t.rules.round, t.rules.roundHelp),
-      radio('reveal', 'now', t.rules.now, t.rules.nowHelp)),
-      line('auto', h('div', { class: 'pick-one' }, h('label', { htmlFor: 'set-auto' }, t.rules.auto),
-        h('select', { id: 'set-auto', disabled: off('auto'), onchange: (e: Event) => set({ auto: Number((e.target as HTMLSelectElement).value) }) },
-          waits.map((s) => h('option', { value: String(s), selected: r.auto === s }, s ? t.rules.autoAfter(s) : t.rules.onClick)))),
-      !!r.auto && h('p', { class: 'why' }, r.reveal !== 'now' ? t.rules.autoReview
-        : limitOf(r) ? t.rules.autoLocked : t.rules.autoUntimed))),
-    h('fieldset', { class: 'wide' }, h('legend', {}, t.rules.score),
-      h('p', { class: 'muted' }, t.rules.scoreHelp),
-      h('div', { class: 'two-lines' }, line('standings', pick('standings', t.rules.ranking, t.rules.standings)), line('average', pick('average', t.rules.averageScore, t.rules.average)))));
+      radio('reveal', 'now', t.rules.now, t.rules.nowHelp))),
+    h('fieldset', {}, h('legend', {}, t.rules.score), line('standings',
+      select('set-standings', t.rules.score, off('standings'), Object.entries(t.rules.standings), r.standings, (v) => set({ standings: v as Rules['standings'] })),
+      h('p', { class: 'why' }, t.rules.scoreHelp))),
+    h('fieldset', {}, h('legend', {}, t.rules.language), line('lang',
+      select('set-lang', t.rules.language, off('lang'), ['', ...Object.keys(LANGUAGES)].map((code) => [code, langName(code)]), r.lang, (v) => set({ lang: v })),
+      h('p', { class: 'why' }, t.rules.languageHelp))));
 }

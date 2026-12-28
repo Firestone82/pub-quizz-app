@@ -30,6 +30,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Skipping:** a round can be skipped and the game ended early. Unasked questions do not count.
 - **Tie at first place:** a tiebreak question decides, the fastest correct answer wins.
 - **Sound:** plays from the presentation. The browser allows it after one click into that window.
+- **Players:** the pencil renames a player and the bin removes one. Tick more of them to use **Remove selected**, or click **Remove all**.
 - **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
 - **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
 
@@ -41,12 +42,12 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | --- | --- |
 | Points | One per correct answer, or 500 to 1000 by speed |
 | Time per question | No limit, or answers lock after a set time |
-| Answers | Allow changing the answer, shuffle options |
+| Answers | Allow changing the answer, shuffle options, show answers automatically after 2 to 30 seconds |
 | Correct answers | At the end, after every round, or right after every question |
-| Show the answer | When you click, or automatically after 2 to 30 seconds |
-| Score | Standings and average score after answers or rounds, or never |
+| Standings on the presentation | After every answer, after every round, or never |
+| Language of the quiz | Language of the presentation and the phones |
 
-The **App** section has the language, how long the QR code is shown, animations and volume. **Network** chooses the address in the QR code.
+The **App** section has the language of the game page and the editor, how long the QR code is shown, animations and volume. **Network** chooses the address in the QR code.
 
 ## Editor
 

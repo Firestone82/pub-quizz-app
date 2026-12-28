@@ -1,11 +1,11 @@
-import { t } from './i18n';
+import { isLang, t } from './i18n';
 import type { Question, Quiz, Round, RoundKind, Rules, Source } from './types';
 
 export const LETTERS = 'ABCDEF';
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
 
-export const BASE_RULES: Rules = { reveal: 'end', auto: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', average: 'never' };
+export const BASE_RULES: Rules = { reveal: 'end', auto: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '' };
 
 /** Rounds are kept, listed and played in this order; within one kind the author decides. */
 const KINDS: RoundKind[] = ['main', 'extra', 'tiebreak'];
@@ -27,9 +27,13 @@ export function cleanRules(raw: Partial<Rules> | undefined): Rules {
     shuffle: raw?.shuffle === true,
     // It used to be a plain switch.
     standings: (raw?.standings as unknown) === false ? 'never' : oneOf(raw?.standings, ['never', 'answer', 'round'], 'answer'),
-    average: oneOf(raw?.average, ['never', 'answer', 'round', 'game'], 'never'),
+    lang: isLang(raw?.lang) ? raw.lang : '',
   };
 }
+
+export const MAX_NAME = 24;
+/** Name of a player as it is kept. */
+export const cleanName = (raw: unknown): string => (typeof raw === 'string' ? raw : '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
 
 /** Seconds a question stays open, 0 = until the quizmaster goes on. */
 export const limitOf = (r: Rules): number => (r.timed || r.scoring === 'speed' ? r.limit : 0);

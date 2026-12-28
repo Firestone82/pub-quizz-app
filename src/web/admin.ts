@@ -1,10 +1,10 @@
 import type { AdminCommand, AdminPlayer, AdminView, Config, Rules, ToAdmin } from '../shared/types';
-import { LETTERS, limitOf } from '../shared/quiz';
+import { cleanName, LETTERS, limitOf, MAX_NAME } from '../shared/quiz';
 import { LANGUAGES, lang, t } from '../shared/i18n';
-import { $, averageText, Countdown, glide, h } from './dom';
+import { $, Countdown, glide, h } from './dom';
 import { icon } from './icons';
 import { changedCount, rulesForm } from './rules';
-import { ask, busy, drawTabs, sure, toast } from './ui';
+import { ask, askText, busy, drawTabs, sure, toast } from './ui';
 
 let ws: WebSocket;
 let view: AdminView | null = null;
@@ -125,12 +125,10 @@ function settings(v: AdminView): Node {
           Object.entries(LANGUAGES).map(([code, l]) => h('option', { value: code, selected: code === c.lang }, l.name))),
         h('p', { class: 'muted' }, t.admin.languageHelp)),
       h('fieldset', { class: 'loose' }, h('legend', {}, t.admin.qrDuring),
-        qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
-        c.qr === 'button' && h('div', { class: 'inline' }, h('label', { htmlFor: 'qrFor' }, t.admin.qrFor),
-          h('select', { id: 'qrFor', onchange: (e: Event) => config({ qrFor: Number((e.target as HTMLSelectElement).value) }) },
+        h('div', { class: 'with' }, qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
+          h('select', { id: 'qrFor', 'aria-label': t.admin.qrFor, disabled: c.qr !== 'button', onchange: (e: Event) => config({ qrFor: Number((e.target as HTMLSelectElement).value) }) },
             [...new Set([5, 10, 15, 20, 30, 60, c.qrFor])].sort((a, b) => a - b).map((s) => h('option', { value: String(s), selected: c.qrFor === s }, t.forSeconds(s))))),
-        qrMode('always', t.admin.qrAlways, t.admin.qrAlwaysHelp),
-        h('p', { class: 'muted' }, t.admin.qrLobby)),
+        qrMode('always', t.admin.qrAlways, t.admin.qrAlwaysHelp)),
       h('div', { class: 'pair' }, h('fieldset', { class: 'loose' }, h('legend', {}, t.admin.look),
         check('motion', t.admin.motion, t.admin.motionHelp)),
       h('div', { class: 'loose' }, h('label', { class: 'label', htmlFor: 'volume' }, t.admin.volume),
@@ -141,9 +139,9 @@ function settings(v: AdminView): Node {
         }), volume)))),
     h('section', {}, h('h2', {}, t.admin.network),
       h('div', {}, h('label', { class: 'label', htmlFor: 'net' }, t.admin.address),
-        v.addresses.length ? h('select', { id: 'net', onchange: (e: Event) => config({ url: (e.target as HTMLSelectElement).value }) },
-          v.addresses.map((n) => h('option', { value: n.url, selected: n.url === v.url }, `${n.name}: ${n.url}`)))
-          : h('p', { class: 'warn' }, t.admin.noNetwork))));
+        h('select', { id: 'net', disabled: !v.addresses.length, onchange: (e: Event) => config({ url: (e.target as HTMLSelectElement).value }) },
+          v.addresses.length ? v.addresses.map((n) => h('option', { value: n.url, selected: n.url === v.url }, `${n.name}: ${n.url}`))
+            : h('option', {}, t.admin.noNetwork)))));
 }
 
 function showPart(): void {
@@ -163,27 +161,18 @@ function soundBar(v: AdminView): Node {
 }
 
 /**
- * The same rules as in the settings, at hand above the players. Switched on, they go by the quiz.
+ * The same rule as in the settings, at hand above the players. Switched on, it goes by the quiz.
  * No toast here: the box itself shows the change, and the toast would cover it.
  */
 function drawToggles(v: AdminView): void {
-  const late = v.phase === 'lobby' || v.phase === 'final' || v.phase === 'tiebreak';
   $<HTMLInputElement>('standings').checked = v.rules.standings !== 'never';
-  $<HTMLInputElement>('averages').checked = v.rules.average !== 'never';
-  ($('standings').parentElement as HTMLElement).hidden = late;
-  ($('averages').parentElement as HTMLElement).hidden = v.phase === 'lobby';
+  $<HTMLInputElement>('standings').disabled = v.frozen.includes('standings');
 }
 $('standings').onchange = () => {
   const on = $<HTMLInputElement>('standings').checked;
   $('standings').blur();
   const usual = view?.defaults.standings ?? 'never';
   setRules({ standings: !on ? 'never' : usual === 'never' ? 'answer' : usual }, '');
-};
-$('averages').onchange = () => {
-  const on = $<HTMLInputElement>('averages').checked;
-  $('averages').blur();
-  const usual = view?.defaults.average ?? 'never';
-  setRules({ average: !on ? 'never' : usual === 'never' ? 'answer' : usual }, '');
 };
 
 /** The picture is kept between redraws, otherwise it would blink with every answer. */
@@ -232,8 +221,7 @@ function stage(v: AdminView): Node[] {
     case 'lobby': return [lobby(v)];
     case 'round': return [h('p', { class: 'muted' }, t.admin.titleOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)),
       h('h2', {}, v.place?.round ?? ''), h('p', {}, t.questions(v.place?.of ?? 0))];
-    case 'score': return [h('p', { class: 'muted' }, t.admin.scoreOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)), h('h2', {}, v.place?.round ?? ''),
-      ...(v.roundAverage ? [h('p', {}, t.admin.roundAverage(averageText(v.roundAverage)))] : [])];
+    case 'score': return [h('p', { class: 'muted' }, t.admin.scoreOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)), h('h2', {}, v.place?.round ?? '')];
     case 'reviewIntro': return v.place ? [h('p', { class: 'muted' }, t.admin.roundEnd(v.place.roundNo, v.place.roundOf)), h('h2', {}, v.place.round), h('p', {}, t.admin.roundReview)] : [h('h2', {}, t.admin.allDone), h('p', {}, t.admin.review)];
     case 'final': return final(v);
     default: return question(v);
@@ -262,18 +250,19 @@ function nextLabel(v: AdminView): string {
 }
 
 // ---------- players ----------
-interface Row { tr: HTMLTableRowElement; cells: HTMLTableCellElement[]; shown: string }
+interface Row { tr: HTMLTableRowElement; cells: HTMLTableCellElement[]; box: HTMLInputElement; buttons: HTMLButtonElement[]; shown: string }
 const rows = new Map<string, Row>();
 
 /** Rows are updated in place, so a click on a button never lands on a row that was just redrawn. */
 function drawPlayers(v: AdminView): void {
   const quiet = hidden && v.phase !== 'final';
   const list = quiet ? [...v.players].sort((a, b) => a.name.localeCompare(b.name, t.locale)) : v.players;
-  for (const [id, row] of rows) if (!list.some((p) => p.id === id)) { row.tr.remove(); rows.delete(id); }
+  for (const [id, row] of rows) if (!list.some((p) => p.id === id)) { row.tr.remove(); rows.delete(id); picked.delete(id); }
   const known = list.filter((p) => rows.has(p.id)).map((p) => rows.get(p.id)?.tr);
   const moved = [...$('rows').children].some((tr, i) => tr !== known[i]);
   if (moved) glide(() => [...$('rows').children] as HTMLElement[], () => fillRows(list, v, quiet), undefined, 350);
   else fillRows(list, v, quiet);
+  drawPicked();
   $('nobody').hidden = list.length > 0;
   $('addr').textContent = v.url.replace(/^http:\/\/|\/$/g, '') || t.admin.noAddress;
 }
@@ -282,9 +271,12 @@ function fillRows(list: AdminPlayer[], v: AdminView, quiet: boolean): void {
   list.forEach((p, at) => {
     let row = rows.get(p.id);
     if (!row) {
+      const box = h('input', { type: 'checkbox', onchange: () => { if (box.checked) picked.add(p.id); else picked.delete(p.id); drawPicked(); } });
       const cells = [1, 2, 3, 4, 5].map(() => h('td'));
-      const remove = h('button', { type: 'button', class: 'btn', onclick: () => void removePlayer(p.id) }, t.admin.remove);
-      row = { tr: h('tr', {}, cells, h('td', {}, remove)), cells, shown: '' };
+      const act = (what: 'rename' | 'remove', image: 'pencil' | 'trash', run: () => void): HTMLButtonElement =>
+        h('button', { type: 'button', class: 'btn', title: t.admin[what], onclick: run }, icon(image));
+      const buttons = [act('rename', 'pencil', () => void renamePlayer(p.id)), act('remove', 'trash', () => void removePlayers([p.id]))];
+      row = { tr: h('tr', {}, h('td', {}, box), cells, h('td', {}, buttons[0], ' ', buttons[1])), cells, box, buttons, shown: '' };
       rows.set(p.id, row);
     }
     const body = $('rows');
@@ -294,12 +286,15 @@ function fillRows(list: AdminPlayer[], v: AdminView, quiet: boolean): void {
   });
 }
 
-function fillRow({ tr, cells }: Row, p: AdminPlayer, v: AdminView, quiet: boolean): void {
+function fillRow({ tr, cells, box, buttons }: Row, p: AdminPlayer, v: AdminView, quiet: boolean): void {
   const [rank, name, answer, score, ping] = cells as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement];
   const right = p.answer === v.question?.correct;
   tr.className = p.online ? '' : 'away';
   rank.textContent = quiet || v.phase === 'lobby' ? '' : `${p.rank}.`;
   name.textContent = p.name;
+  box.setAttribute('aria-label', t.admin.pick(p.name));
+  buttons[0]?.setAttribute('aria-label', t.admin.renameTitle(p.name));
+  buttons[1]?.setAttribute('aria-label', t.admin.removeTitle(p.name));
   answer.replaceChildren(...(p.answer === undefined ? [v.question ? h('span', { class: 'muted' }, t.admin.noneYet) : '']
     : [h('span', { class: `pick c${p.answer}` }, LETTERS[p.answer]), secret(v) ? '' : h('span', { class: right ? 'ok' : 'no' }, right ? t.admin.right : t.admin.wrong)]));
   score.className = 'num';
@@ -308,11 +303,43 @@ function fillRow({ tr, cells }: Row, p: AdminPlayer, v: AdminView, quiet: boolea
   ping.textContent = !p.online ? t.admin.offline : p.ping === null ? t.admin.measuring : `${p.ping} ms`;
 }
 
-async function removePlayer(id: string): Promise<void> {
+/** Players ticked in the table, by id. */
+const picked = new Set<string>();
+function drawPicked(): void {
+  const all = view?.players.length ?? 0;
+  const box = $<HTMLInputElement>('pickAll');
+  box.disabled = $<HTMLButtonElement>('removeAll').disabled = !all;
+  box.checked = !!all && picked.size === all;
+  box.indeterminate = picked.size > 0 && picked.size < all;
+  $<HTMLButtonElement>('removePicked').disabled = !picked.size;
+  $('removePicked').textContent = t.admin.removePicked(picked.size);
+}
+$('pickAll').onchange = () => {
+  const on = $<HTMLInputElement>('pickAll').checked;
+  picked.clear();
+  for (const [id, row] of rows) { row.box.checked = on; if (on) picked.add(id); }
+  drawPicked();
+};
+$('removePicked').onclick = () => void removePlayers([...picked]);
+$('removeAll').onclick = () => void removePlayers((view?.players ?? []).map((p) => p.id));
+
+async function removePlayers(ids: string[]): Promise<void> {
+  const names = (view?.players ?? []).filter((p) => ids.includes(p.id)).map((p) => p.name);
+  const [one] = names;
+  if (one === undefined) return;
+  const many = names.length > 1;
+  if (!await sure(many ? t.admin.removeManyTitle(names.length) : t.admin.removeTitle(one), many ? `${t.list(names)}. ${t.admin.removeManyText}` : t.admin.removeText, t.admin.remove)) return;
+  await send({ t: 'remove', ids }, null, many ? t.admin.removedMany(names.length) : t.admin.removed(one));
+}
+
+async function renamePlayer(id: string): Promise<void> {
   const p = view?.players.find((x) => x.id === id);
-  if (p && await sure(t.admin.removeTitle(p.name), t.admin.removeText, t.admin.remove)) {
-    await send({ t: 'remove', id }, rows.get(id)?.tr.querySelector('button'), t.admin.removed(p.name));
-  }
+  if (!p) return;
+  const taken = (name: string): boolean => !!view?.players.some((x) => x.id !== id && x.name.localeCompare(name, t.locale, { sensitivity: 'accent' }) === 0);
+  const text = await askText(t.admin.renameTitle(p.name), t.admin.newName, p.name, MAX_NAME, t.admin.rename,
+    (v) => (!cleanName(v) ? t.admin.nameEmpty : taken(cleanName(v)) ? t.admin.nameTaken : ''));
+  const name = cleanName(text);
+  if (name && name !== p.name) await send({ t: 'rename', id, name }, null, t.admin.renamed(name));
 }
 
 // ---------- drawing ----------
@@ -347,7 +374,8 @@ function draw(v: AdminView): void {
   // The settings name the quiz right above its rules.
   $('title').hidden = inSettings();
   drawPause((v.clock ?? v.auto)?.left !== undefined);
-  $('showQr').hidden = v.phase === 'lobby' || v.config.qr !== 'button';
+  // The code is there all the time anyway.
+  $<HTMLButtonElement>('showQr').disabled = v.phase === 'lobby' || v.config.qr !== 'button';
   $('showQr').textContent = qrShown ? t.admin.hideQr : t.admin.showQr;
   $('tvState').textContent = !v.tv.count ? t.admin.tvClosed : v.tv.blocked ? t.admin.tvMuted : t.admin.tvOn;
   $('tvState').className = v.tv.count && !v.tv.blocked ? '' : 'alarm';

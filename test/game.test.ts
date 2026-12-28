@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Question, Quiz, Settings } from '../src/shared/types';
 import { cleanQuiz } from '../src/shared/quiz';
+import { LANGUAGES } from '../src/shared/i18n';
 import * as g from '../src/server/game';
 
 const q = (id: string, correct = 0): Question => ({ id, text: `Q ${id}`, options: ['a', 'b', 'c', 'd'], correct });
@@ -13,7 +14,7 @@ const quiz: Quiz = {
     { id: 'rx', title: 'Extra', kind: 'extra', questions: [q('x1', 1)] },
   ],
 };
-const settings: Settings = { reveal: 'end', auto: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', average: 'never', roundIds: ['r1', 'r2'] };
+const settings: Settings = { reveal: 'end', auto: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
 const look = { qr: true, motion: true, lang: 'en' };
 const all = (): boolean => true;
 const none = (): boolean => false;
@@ -242,6 +243,8 @@ test('seats: names are unique and a lost phone gets its seat back by name', () =
   step(game);
   g.answer(game, 'Ann', 'q1', 0, 1);
   const refused = g.join(game, 'new', 'ann', all);
+  const inCzech = g.join(game, 'new', 'ann', all, false, LANGUAGES.cs?.server);
+  assert.ok('error' in inCzech && 'error' in refused && inCzech.error !== refused.error, 'phones are refused in the language of the quiz');
   assert.ok('error' in refused && refused.taken);
   assert.ok('player' in g.join(game, 'new', 'ann', none));
   assert.equal(game.players.length, 2);
@@ -406,20 +409,19 @@ test('a paused countdown stands still, for the answers too', () => {
 
 test('the score of a round is shown after its last answer', () => {
   for (const reveal of ['now', 'end'] as const) {
-    const game = begin({ reveal, average: 'round', standings: 'round' });
+    const game = begin({ reveal, standings: 'round' });
     const tv = (): ReturnType<typeof g.tvView> => g.tvView(game, quiz, settings, all, look);
     const scores: string[] = [];
     for (let i = 0; i < 99 && game.phase !== 'final'; i++) {
       const item = game.phase === 'question' ? g.current(game) : undefined;
       if (item) g.answer(game, 'Ann', item.q.id, item.q.correct, 0);
-      if (game.phase === 'reveal' || game.phase === 'review') { assert.equal(tv().ranking, undefined); assert.equal(tv().average, undefined); }
+      if (game.phase === 'reveal' || game.phase === 'review') { assert.equal(tv().ranking, undefined); }
       if ((game.phase as string) === 'score') {
         const v = tv();
         scores.push(v.place?.round ?? '');
-        const count = game.items.filter((it) => it.roundId === (scores.length === 1 ? 'r1' : 'r2')).length;
-        assert.deepEqual(v.roundAverage, { points: count / 2, max: count });
-        assert.equal(!!v.ranking, scores.length === 1, 'the last round does not give the winner away');
-        assert.equal(g.phoneView(game, 'Ann').gained, count);
+        assert.ok(v.ranking);
+        const phone = g.phoneView(game, 'Ann');
+        assert.deepEqual([phone.place?.round, phone.gained, phone.points], [v.place?.round, undefined, undefined], 'phones show no points between rounds');
         // Back returns to the answer and forward to the score again.
         g.back(game, 0);
         assert.ok(['reveal', 'review'].includes(game.phase));
@@ -428,15 +430,14 @@ test('the score of a round is shown after its last answer', () => {
       }
       step(game);
     }
-    assert.equal(scores.length, 2, reveal);
-    assert.deepEqual(tv().average, { points: game.items.length / 2, max: game.items.length });
+    assert.equal(scores.length, 1, `${reveal}: the last round goes straight to the results`);
   }
-  const quietly = begin({ reveal: 'now', average: 'game', standings: 'answer' });
+  const quietly = begin({ reveal: 'now', standings: 'answer' });
   while (quietly.phase !== 'final') { assert.notEqual(quietly.phase, 'score'); step(quietly); }
 });
 
 test('the game can be ended from the score of a round', () => {
-  const game = begin({ reveal: 'now', average: 'round' });
+  const game = begin({ reveal: 'now', standings: 'round' });
   while (game.phase !== 'score') step(game);
   const played = g.adminView(game, quiz, all, () => 1).place?.of;
   assert.ok(g.finish(game, 'results'));
@@ -597,4 +598,16 @@ test('answers in the walkthrough show by themselves too, unless it is off', () =
   g.tick(game, all, 12_000);
   g.tick(game, all, 99_000);
   assert.ok(!game.review.shown);
+});
+
+test('the quizmaster can rename a player, even one whose phone is away', () => {
+  const game = g.newGame();
+  for (const n of ['Ann', 'Bob']) g.join(game, n, n, none);
+  assert.equal(g.renamePlayer(game, 'Ann', 'bob', all), false, 'names stay unique');
+  assert.equal(g.renamePlayer(game, 'Ann', '', all), false);
+  assert.ok(g.renamePlayer(game, 'Ann', 'Anna', none));
+  g.join(game, 'Ann', 'Ann', none);
+  assert.equal(game.players[0]?.name, 'Anna', 'the phone comes back with the old name');
+  g.join(game, 'Ann', 'Ann', none);
+  assert.equal(game.players[0]?.name, 'Ann', 'later the player may change it back');
 });

@@ -32,15 +32,16 @@
     </div>
   </main>
   <section id="people" aria-labelledby="ph">
-    <div class="head"><h2 id="ph" data-t="admin.players"></h2><span id="answered"></span></div>
+    <div class="head"><h2 id="ph" data-t="admin.players"></h2><span id="answered"></span>
+      <button type="button" id="removePicked" class="btn"></button>
+      <button type="button" id="removeAll" class="btn" data-t="admin.removeAll"></button></div>
     <div class="toggles">
       <label class="check"><input type="checkbox" id="standings"> <span data-t="admin.showStandings"></span></label>
-      <label class="check"><input type="checkbox" id="averages"> <span data-t="admin.showAverage"></span></label>
       <label class="check"><input type="checkbox" id="hide"> <span data-t="admin.hide"></span></label>
-      <button type="button" id="showQr" class="btn" hidden></button>
+      <button type="button" id="showQr" class="btn"></button>
     </div>
     <div class="scroll"><table>
-      <thead><tr><th></th><th data-t="admin.player"></th><th data-t="admin.answer"></th><th class="num" data-t="admin.points"></th><th class="num" data-t="admin.ping"></th><th><span class="sr" data-t="admin.remove"></span></th></tr></thead>
+      <thead><tr><th><input type="checkbox" id="pickAll" data-t-aria-label="admin.pickAll" data-t-title="admin.pickAll"></th><th></th><th data-t="admin.player"></th><th data-t="admin.answer"></th><th class="num" data-t="admin.points"></th><th class="num" data-t="admin.ping"></th><th><span class="sr" data-t="admin.actions"></span></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <p id="nobody"><span data-t="admin.nobody"></span> <b id="addr"></b>.</p>

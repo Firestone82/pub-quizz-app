@@ -6,8 +6,8 @@ import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import type {
   AdminCommand, AdminView, Config, FromPhone, FromTv, Quiz, RoundInfo, Rules, Settings, Sound, ToAdmin, ToPhone, ToTv,
 } from '../shared/types';
-import { isLang, t } from '../shared/i18n';
-import { cleanRules, problems } from '../shared/quiz';
+import { isLang, LANGUAGES, t } from '../shared/i18n';
+import { cleanName, cleanRules, problems } from '../shared/quiz';
 import * as engine from './game';
 import { createHttp } from './http';
 import { addresses, isLocal, sameOrigin } from './net';
@@ -76,6 +76,9 @@ const currentRules = (): Rules => {
 };
 const planned = (): Settings => ({ ...currentRules(), roundIds: roundInfos().filter((r) => r.chosen).map((r) => r.id) });
 
+/** The audience gets the language of the quiz, the quizmaster that of the app. */
+const quizLang = (): string => currentRules().lang || store.config.lang;
+
 /** Remembers the rules for this quiz as differences from its defaults, and hands them to a running game. */
 function setRules(wanted: Rules): void {
   const now = currentRules();
@@ -140,15 +143,16 @@ function broadcast(): void {
     }
   }
   if (tvs.size) {
-    const text = JSON.stringify(engine.tvView(game, quiz(), planned(), online, { qr: store.config.qr === 'always' || qrShown(), motion: store.config.motion, lang: store.config.lang }));
+    const text = JSON.stringify(engine.tvView(game, quiz(), planned(), online, { qr: store.config.qr === 'always' || qrShown(), motion: store.config.motion, lang: quizLang() }));
     for (const [sock, tv] of tvs) {
       if (tv.sent === text) continue;
       tv.sent = text;
       raw(sock, `{"t":"view","now":${now},"view":${text}}`);
     }
   }
+  const lang = quizLang();
   for (const [id, phone] of phones) {
-    const view = JSON.stringify({ ...engine.phoneView(game, id), motion: store.config.motion, lang: store.config.lang });
+    const view = JSON.stringify({ ...engine.phoneView(game, id), motion: store.config.motion, lang });
     if (phone.sent === view) continue;
     phone.sent = view;
     raw(phone.sock, `{"t":"view","now":${now},"view":${view}}`);
@@ -186,9 +190,9 @@ function onPhone(sock: WebSocket): void {
     if (!m) return;
     if (m.t === 'hello') {
       const wanted = String(m.id ?? '').slice(0, 40);
-      const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
+      const name = cleanName(m.name);
       if (!wanted || !name || id) return;
-      const result = engine.join(game, wanted, name, online, m.takeOver === true);
+      const result = engine.join(game, wanted, name, online, m.takeOver === true, LANGUAGES[quizLang()]?.server);
       if ('error' in result) return toPhone(sock, { t: 'refused', reason: result.error, taken: result.taken });
       id = wanted;
       for (const seat of [id, result.replaced ?? id]) {
@@ -313,13 +317,16 @@ function obey(m: AdminCommand): boolean {
       case 'tiebreak': return engine.startTie(game, quiz(), now);
       case 'addRound': return engine.addRound(game, quiz(), String(m.id));
       case 'newGame': qrUntil = 0; game = engine.newGame(game.players, game.settings); return true;
+      case 'rename': return engine.renamePlayer(game, String(m.id), cleanName(m.name), online);
       case 'remove': {
-        if (!game.players.some((p) => p.id === m.id)) return false;
-        const phone = phones.get(m.id);
-        engine.removePlayer(game, m.id);
-        phones.delete(m.id);
-        if (phone) { toPhone(phone.sock, { t: 'removed' }); phone.sock.close(4001, 'removed'); }
-        return true;
+        const ids = game.players.map((p) => p.id).filter((id) => Array.isArray(m.ids) && m.ids.includes(id));
+        for (const id of ids) {
+          const phone = phones.get(id);
+          engine.removePlayer(game, id);
+          phones.delete(id);
+          if (phone) { toPhone(phone.sock, { t: 'removed' }); phone.sock.close(4001, 'removed'); }
+        }
+        return ids.length > 0;
       }
       default: return false;
     }
@@ -342,7 +349,7 @@ function onAdmin(sock: WebSocket): void {
 }
 
 // ---------- server ----------
-const server = createHttp(store, { quizChanged: broadcast, onStage: () => engine.onStage(game)?.q });
+const server = createHttp(store, { quizChanged: broadcast, onStage: () => engine.onStage(game)?.q, lang: quizLang });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
 server.on('upgrade', (req, socket, head) => {
   const at = (req.url ?? '').split('?')[0];

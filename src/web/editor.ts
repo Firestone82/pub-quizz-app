@@ -439,7 +439,7 @@ function questionForm(q: Question, r: Round): Node[] {
     field('inRound', t.editor.round, h('select', { id: 'inRound', onchange: (e: Event) => { const to = findRound((e.target as HTMLSelectElement).value); if (to) moveQuestion(q.id, to); } },
       quiz.rounds.map((x) => h('option', { value: x.id, selected: x === r }, x.title || t.untitledRound)))),
     field('text', t.editor.question, area('text', q.text, 600, 2, (v) => { q.text = v; })),
-    h('div', { class: 'f' }, h('span', { class: 'label' }, t.editor.options(MIN_OPTIONS, MAX_OPTIONS)), q.options.map((_, i) => optionRow(q, i)),
+    h('div', { class: 'f' }, h('span', { class: 'label' }, t.editor.options), q.options.map((_, i) => optionRow(q, i)),
       h('div', { class: 'row' },
         q.options.length < MAX_OPTIONS && button(t.editor.addOption, () => {
           change(() => q.options.push(''));
@@ -483,7 +483,7 @@ function roundForm(r: Round): Node[] {
 }
 
 function quizForm(): Node[] {
-  return [
+  return [h('div', { class: 'quiz' },
     h('div', { class: 'head' }, h('h2', {}, t.editor.defaults)),
     h('p', {}, t.editor.defaultsHelp),
     rulesForm(cleanRules(quiz.defaults), (patch) => {
@@ -493,7 +493,7 @@ function quizForm(): Node[] {
       if (focus) $(focus)?.focus();
     }),
     h('p', { class: 'muted' }, t.editor.roundsHelp),
-  ];
+  )];
 }
 
 function drawForm(): void {

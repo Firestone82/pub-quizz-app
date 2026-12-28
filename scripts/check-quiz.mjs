@@ -1,6 +1,6 @@
 // Checks quiz files before they are played: npm run check-quiz -- data/quizzes/my-quiz.json
 // The app itself quietly repairs or skips what is wrong, so this is the place to find out.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const MEDIA = { image: /\.(jpe?g|png|gif|webp|avif)$/i, audio: /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i };
@@ -10,7 +10,8 @@ const KEYS = {
   question: ['id', 'text', 'options', 'correct', 'image', 'audio', 'audioStart', 'explain', 'note', 'keepOrder', 'sources'],
 };
 const RULES = {
-  reveal: ['end', 'round', 'now'], scoring: ['correct', 'speed'], standings: ['never', 'answer', 'round'], average: ['never', 'answer', 'round', 'game'],
+  reveal: ['end', 'round', 'now'], scoring: ['correct', 'speed'], standings: ['never', 'answer', 'round'],
+  lang: ['', ...readdirSync(new URL('../src/shared/i18n/', import.meta.url)).map((f) => f.replace(/\.ts$/, '')).filter((f) => f !== 'index')],
   timed: 'boolean', change: 'boolean', shuffle: 'boolean', limit: [3, 600], auto: [0, 120],
 };
 const isText = (v, max) => typeof v === 'string' && v.trim() !== '' && v.length <= max;
@@ -31,12 +32,12 @@ function check(file) {
   known('quiz', quiz, KEYS.quiz);
   if (!isText(quiz.title, 120)) errors.push('quiz: "title" is missing or longer than 120 characters');
   if (!Number.isInteger(quiz.rev) || quiz.rev < 0) errors.push('quiz: "rev" has to be a whole number, 0 in a new quiz');
-  known('defaults', quiz.defaults ?? {}, Object.keys(RULES));
+  known('defaults', quiz.defaults ?? {}, [...Object.keys(RULES), 'average']); // The average score was removed, older files may still have it.
   for (const [key, value] of Object.entries(quiz.defaults ?? {})) {
     const rule = RULES[key];
     const fine = !rule || (rule === 'boolean' ? typeof value === 'boolean'
       : typeof rule[0] === 'number' ? Number.isInteger(value) && value >= rule[0] && value <= rule[1] : rule.includes(value));
-    if (!fine) errors.push(`defaults: "${key}" has to be ${rule === 'boolean' ? 'true or false' : rule.join(typeof rule[0] === 'number' ? ' to ' : ', ')}`);
+    if (!fine) errors.push(`defaults: "${key}" has to be ${rule === 'boolean' ? 'true or false' : rule.filter((v) => v !== '').join(typeof rule[0] === 'number' ? ' to ' : ', ')}`);
   }
   const media = path.join(path.dirname(file), '..', 'media');
   let count = 0;

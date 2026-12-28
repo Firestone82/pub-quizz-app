@@ -41,8 +41,8 @@ export interface Rules {
   shuffle: boolean;
   /** When the presentation shows the running standings: next to every revealed answer, or after a round. */
   standings: 'never' | 'answer' | 'round';
-  /** When it shows the average score. A choice includes the later ones: after a round means also after the game. */
-  average: 'never' | 'answer' | 'round' | 'game';
+  /** Language of the presentation and the phones, a key of LANGUAGES. Empty = the one of the app. */
+  lang: string;
 }
 
 export interface Quiz {
@@ -67,7 +67,7 @@ export interface Config {
   /** How long it stays after the click, in seconds. */
   qrFor: number;
   motion: boolean;
-  /** Language of the whole app, a key of LANGUAGES. */
+  /** Language of the game page and the editor, a key of LANGUAGES. Quizzes may have their own. */
   lang: string;
   /** Volume of the clips, 0 to 100. */
   volume: number;
@@ -90,9 +90,6 @@ export interface Place { round: string; no: number; of: number; total: number; t
 
 /** Countdown of the current question: when it closes (server time) and how long it runs in total. */
 export interface Clock { end: number; span: number; /** Milliseconds left while the countdown is paused. */ left?: number }
-
-/** Points per player, and the most one could have when every question is worth one point. */
-export interface Average { points: number; max?: number }
 
 export interface AdminPlayer {
   id: string;
@@ -144,7 +141,6 @@ export interface AdminView {
   after?: 'answers' | 'round' | 'rest';
   /** The next step shows the score of the round. */
   scoreNext: boolean;
-  roundAverage?: Average;
   /** Some closed question has not had its answer shown yet. */
   unseen: boolean;
   tie?: { names: string[]; done: boolean; winner?: string; left: number };
@@ -181,9 +177,6 @@ export interface TvView {
   ranking?: RankRow[];
   /** The ranking before the last shown answer or round, so the change can be animated. */
   previous?: RankRow[];
-  /** Average over everything the audience knows so far, and over the round that has just ended. */
-  average?: Average;
-  roundAverage?: Average;
   maxPoints?: number;
   tie?: { names: string[]; done: boolean; winner?: string };
   qr: boolean;
@@ -213,7 +206,6 @@ export interface PhoneView {
   canChange?: boolean;
   /** Faster answers score more. */
   speed?: boolean;
-  roundAverage?: Average;
   clock?: Clock;
   motion?: boolean;
   lang?: string;
@@ -267,7 +259,8 @@ export type AdminCommand =
   | { t: 'qr'; on: boolean }
   | { t: 'addRound'; id: string }
   | { t: 'newGame' }
-  | { t: 'remove'; id: string }
+  | { t: 'remove'; ids: string[] }
+  | { t: 'rename'; id: string; name: string }
   | { t: 'sound'; do: 'play' | 'pause' | 'restart' };
 
 export type ToAdmin =

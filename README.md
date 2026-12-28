@@ -29,7 +29,7 @@ There is nothing to install or build first. On Windows you can also double-click
 3. Players scan the QR code and enter a name.
 4. Click **Start game**, then go on with the big button, `→` or a slide clicker.
 
-The app is in English. Switch it to Czech under **Settings → App → Language**.
+The app is in English and Czech. **Settings** has one language for the app and one for the quiz, which the presentation and the phones use.
 
 Scoring, time limits, when answers are shown and what to do when phones cannot connect: [docs/usage.md](docs/usage.md).
 
@@ -45,6 +45,7 @@ A quiz is one JSON file in `data/quizzes/`. The game picks it up without a resta
 {
   "title": "Space quiz",
   "rev": 0,
+  "defaults": { "lang": "en" },
   "rounds": [
     {
       "id": "planets",

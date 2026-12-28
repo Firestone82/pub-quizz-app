@@ -8,7 +8,7 @@ export type { Messages };
 export const LANGUAGES: Record<string, Messages> = { en, cs };
 export const DEFAULT_LANG = 'en';
 
-/** Texts in the current language. Read them when drawing, not when a module loads. */
+/** Texts in the language of the app, or on the presentation and the phones in that of the quiz. Read them when drawing, not when a module loads. */
 export let t: Messages = en;
 export let lang = DEFAULT_LANG;
 
