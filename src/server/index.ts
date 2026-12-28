@@ -12,6 +12,7 @@ import { cleanName, cleanRules, problems } from '../shared/quiz';
 import * as engine from './game';
 import { createHttp } from './http';
 import { addresses, isLocal, sameOrigin } from './net';
+import { resultsCsv, separatorFor } from './results';
 import { Store } from './store';
 
 const PING_MS = 2000;
@@ -363,7 +364,8 @@ function onAdmin(sock: WebSocket): void {
 }
 
 // ---------- server ----------
-const server = createHttp(store, { quizChanged: broadcast, onStage: () => engine.onStage(game)?.q, lang: quizLang });
+const server = createHttp(store, { quizChanged: broadcast, onStage: () => engine.onStage(game)?.q, lang: quizLang,
+  results: (languages) => (game.phase === 'final' ? { title: quiz().title, csv: resultsCsv(game, quiz().title, separatorFor(languages)) } : null) });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
 server.on('upgrade', (req, socket, head) => {
   const at = (req.url ?? '').split('?')[0];

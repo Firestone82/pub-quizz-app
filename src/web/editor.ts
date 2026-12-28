@@ -296,20 +296,24 @@ function draggable(handle: HTMLElement, id: string, row = handle): void {
   });
 }
 
+/** Questions are numbered through the whole quiz, so no two share a number. */
+const numbers = (): Map<string, number> => new Map(sortRounds(quiz.rounds).flatMap((r) => r.questions).map((q, i) => [q.id, i + 1]));
+
 function drawTree(): void {
   if (drag) return;
   const find = $<HTMLInputElement>('search').value.trim().toLocaleLowerCase(t.locale);
   const hit = (q: Question): boolean => !find || [q.text, ...q.options].some((s) => s.toLocaleLowerCase(t.locale).includes(find));
   $('quizRules').setAttribute('aria-current', String(selected === QUIZ));
+  const no = numbers();
   const drawRound = (r: Round): Node => {
     const head = h('button', { type: 'button', class: 'head-row', title: r.title, 'aria-current': String(selected === r.id), onclick: () => select(r.id) },
       h('span', { class: 'grip', 'aria-hidden': 'true' }), h('span', { class: 't' }, r.title || t.untitledRound), h('small', {}, r.questions.length));
-    const box = h('div', { class: 'round', 'data-id': r.id }, head, r.questions.map((q, i) => {
+    const box = h('div', { class: 'round', 'data-id': r.id }, head, r.questions.map((q) => {
       if (!hit(q)) return null;
       const bad = problems(q);
       const marks = [q.image && t.editor.markImage, q.audio && t.editor.markAudio].filter(Boolean).join(', ');
       const row = h('button', { type: 'button', class: 'item', title: q.text, 'data-id': q.id, 'aria-current': String(selected === q.id), onclick: () => select(q.id) },
-        h('span', { class: 'grip', 'aria-hidden': 'true' }), h('b', {}, i + 1), h('span', { class: 't' }, q.text || t.editor.newQuestion),
+        h('span', { class: 'grip', 'aria-hidden': 'true' }), h('b', {}, no.get(q.id)), h('span', { class: 't' }, q.text || t.editor.newQuestion),
         marks && h('em', {}, marks), bad.length > 0 && h('em', { class: 'bad' }, t.editor.unfinished));
       if (!find) draggable(row, q.id);
       return row;
@@ -424,7 +428,7 @@ function questionForm(q: Question, r: Round): Node[] {
     if (s) s[key] = v;
   };
   return [
-    h('div', { class: 'head' }, h('h2', {}, t.editor.questionNo(at + 1)),
+    h('div', { class: 'head' }, h('h2', {}, t.editor.questionNo(numbers().get(q.id) ?? at + 1)),
       button(t.editor.up, () => shift(r.questions, q, -1), '', 'up'), button(t.editor.down, () => shift(r.questions, q, 1), '', 'down'),
       button(t.editor.copy, () => {
         const copy = { ...structuredClone(q), id: newId() };
@@ -663,6 +667,42 @@ document.addEventListener('paste', (e) => {
 });
 // A file dropped beside the frame would otherwise replace the whole page.
 for (const ev of ['dragover', 'drop'] as const) document.addEventListener(ev, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+
+// ---------- width of the list ----------
+{
+  const bar = $('split');
+  const nav = document.querySelector('nav') as HTMLElement;
+  const KEY = 'quiz-list-width';
+  const set = (width: number | null, keep = true): void => {
+    if (width === null) $('cols').style.removeProperty('--list');
+    else $('cols').style.setProperty('--list', `${Math.round(width)}px`);
+    // The style limits the width, so what is kept is what is seen.
+    const seen = Math.round(nav.getBoundingClientRect().width);
+    bar.setAttribute('aria-valuenow', String(seen));
+    bar.setAttribute('aria-valuemax', String(Math.round(innerWidth * 0.6)));
+    if (!keep) return;
+    try { if (width === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(seen)); } catch { /* storage is off */ }
+  };
+  let kept: number | null = null;
+  try { kept = Number(localStorage.getItem(KEY)) || null; } catch { /* storage is off */ }
+  set(kept, false);
+  bar.onpointerdown = (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    bar.focus();
+    bar.setPointerCapture(e.pointerId);
+    const off = e.clientX - nav.getBoundingClientRect().right;
+    let moved = false;
+    bar.onpointermove = (m) => { if (moved || Math.abs(m.clientX - e.clientX) > 2) { moved = true; set(m.clientX - off - nav.getBoundingClientRect().left, false); } };
+    bar.onlostpointercapture = () => { bar.onpointermove = null; if (moved) set(nav.getBoundingClientRect().width); };
+  };
+  bar.ondblclick = () => set(null);
+  bar.onkeydown = (e) => {
+    const by = { ArrowLeft: -20, ArrowRight: 20 }[e.key];
+    if (by) { e.preventDefault(); set(nav.getBoundingClientRect().width + by); }
+    if (e.key === 'Home') { e.preventDefault(); set(null); }
+  };
+}
 
 drawTabs('editor', () => guarded(t.editor.saveChangesFailed, settle));
 void guarded(t.editor.loadFailed, () => open(new URLSearchParams(location.search).get('file') ?? ''));

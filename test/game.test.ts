@@ -4,6 +4,7 @@ import type { Question, Quiz, Settings } from '../src/shared/types';
 import { cleanQuiz } from '../src/shared/quiz';
 import { LANGUAGES } from '../src/shared/i18n';
 import * as g from '../src/server/game';
+import { resultsCsv, separatorFor } from '../src/server/results';
 
 const q = (id: string, correct = 0): Question => ({ id, text: `Q ${id}`, options: ['a', 'b', 'c', 'd'], correct });
 const quiz: Quiz = {
@@ -853,4 +854,22 @@ test('the results on a phone show who is just ahead and just behind', () => {
   assert.equal(near('Cid'), '2 Bob 2, 3 Cid 1 me, 4 Dan 0');
   assert.equal(near('Dan'), '3 Cid 1, 4 Dan 0 me');
   assert.ok(g.phoneView(game, 'Bob').near?.every((r) => !('id' in r)), 'an id would let one play for another');
+});
+
+test('the results are exported as a table with what everybody answered', () => {
+  const game = begin({}, ['Ann', '=1+1', 'Eve; "E"']);
+  step(game);
+  g.answer(game, 'Ann', 'q1', 0, 1);
+  g.answer(game, '=1+1', 'q1', 1, 1);
+  finish(game);
+  assert.deepEqual(resultsCsv(game, 'T', ';').split('\r\n'), [
+    'T',
+    'Place;Player;Points;Correct;1. Q q1;2. Q q2;3. Q q3',
+    '1;Ann;1;1;✓ a;;',
+    "2;'=1+1;0;0;✗ b;;",
+    '2;"Eve; ""E""";0;0;;;',
+    ';Correct answer;;;a;b;c',
+    '',
+  ]);
+  assert.deepEqual([separatorFor('cs-CZ,cs;q=0.9'), separatorFor('en-US,en;q=0.9'), separatorFor(), separatorFor('*')], [';', ',', ',', ',']);
 });

@@ -32,6 +32,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Tie at first place:** a tiebreak question decides, the fastest correct answer wins.
 - **Sound:** plays from the presentation. The browser allows it after one click into that window.
 - **Players:** click a name to change it, `Enter` or a click elsewhere keeps it and `Esc` does not. The bin removes one player, **Remove all** everybody.
+- **Export:** after the game, **Export the results** on the game page saves a table for Excel with the ranking and everybody's answers.
 - **Results:** every phone shows the player's place and points, and who is just ahead and just behind.
 - **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
 - **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
@@ -57,7 +58,7 @@ The **App** section has the language of the game page and the editor, the addres
 
 ![Quiz editor](images/editor.jpg)
 
-Changes save themselves. Drag rounds and questions to reorder them. The menu next to the quiz name copies, exports, imports and deletes. An export is one file including pictures and sounds, and an import never overwrites anything.
+Changes save themselves. Drag rounds and questions to reorder them. Questions are numbered through the whole quiz. Pull the edge of the list to make it wider, a double-click resets it. The menu next to the quiz name copies, exports, imports and deletes. An export is one file including pictures and sounds, and an import never overwrites anything.
 
 ## Phones cannot connect
 

@@ -99,6 +99,8 @@ export interface Hooks {
   quizChanged: () => void;
   /** The question on stage, whose media the presentation may load. */
   onStage: () => Question | undefined;
+  /** The finished game as a table, null while it is still played. */
+  results: (languages?: string) => { title: string; csv: string } | null;
   /** Language of the presentation and the phones. */
   lang: () => string;
 }
@@ -133,6 +135,15 @@ export function createHttp(store: Store, hooks: Hooks): http.Server {
       if (at === '/editor') return page(res, editorPage, store.config.theme, store.config.panel);
       if (at === '/host') { res.writeHead(302, { location: '/admin' }).end(); return; }
       if (at === '/api/quizzes') return json(res, { quizzes: store.list(), active: store.config.file, motion: store.config.motion, theme: store.config.theme, mode: store.config.panel });
+      if (at === '/api/results') {
+        const results = hooks.results(req.headers['accept-language']);
+        if (!results) throw new HttpError(409, t.server.noResults);
+        const day = new Date().toLocaleDateString('sv');
+        const name = `${results.title} ${day}.csv`.replace(/[\\/:*?"<>|]/g, '');
+        res.setHeader('content-disposition', `attachment; filename="results-${day}.csv"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`);
+        // The mark at the start makes Excel read it as UTF-8.
+        return reply(res, 200, 'text/csv', `\uFEFF${results.csv}`);
+      }
       if (at.startsWith('/media/')) return sendMedia(store, decodeURIComponent(at.slice(7)), req, res);
     }
     if (at === '/api/quizzes' && req.method === 'POST') {

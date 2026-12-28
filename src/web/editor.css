@@ -2,7 +2,13 @@
 #saved { margin-inline-start: auto; font-size: 15px; color: hsl(var(--h) var(--sm) 86%); }
 #alert { background: var(--red); color: #fff; padding: 10px 20px; font-weight: 700; display: flex; gap: 14px; align-items: center; }
 #alert button { min-height: 36px; padding: 0 12px; background: #fff; color: var(--ink); }
-#cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 370px minmax(0, 1fr); }
+#cols { --list: 370px; --shown: clamp(260px, var(--list), 60vw); position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--shown) minmax(0, 1fr); }
+/* Pulls the list wider. It lies next to its scroll bar, not over it. */
+#split { position: absolute; z-index: 4; inset: 0 auto 0 var(--shown); width: 14px; cursor: col-resize; touch-action: none; }
+#split::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; }
+#split::after { content: ""; position: absolute; left: 4px; top: calc(50% - 24px); width: 5px; height: 48px; border-radius: 9px; background: var(--edge); }
+#split:is(:hover, :active, :focus-visible)::before, #split:is(:hover, :active, :focus-visible)::after { background: var(--mark); }
+#split:focus-visible { outline: none; }
 nav { background: var(--pane); overflow: auto; padding: 14px 12px 24px; display: flex; flex-direction: column; gap: 12px; position: relative; }
 nav > * { flex: none; }
 #form.fresh > * { animation: settle .2s ease-out backwards; }
@@ -72,9 +78,10 @@ nav [aria-current=true]:not(.ghost, .gap) :is(small, b, em) { color: #fff; }
 .src { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; }
 .bad { color: var(--alert); }
 ul.bad { margin: 0; padding-left: 20px; font-weight: 700; }
-@media (max-width: 1240px) { #cols { grid-template-columns: 330px minmax(0, 1fr); } }
+@media (max-width: 1240px) { #cols { --list: 330px; } }
 @media (max-width: 760px) {
   body { height: auto; }
+  #split { display: none; }
   #cols { grid-template-columns: minmax(0, 1fr); } nav { max-height: 44vh; }
   .two { grid-template-columns: minmax(0, 1fr); } #form { padding-inline: 16px; }
   .opt { grid-template-columns: 40px minmax(0, 1fr) 30px 40px; } .opt label span { display: none; }
