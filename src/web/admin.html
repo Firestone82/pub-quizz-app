@@ -11,6 +11,8 @@
   <h1 id="title">Quiz</h1>
   <div id="tabs" role="navigation" data-t-aria-label="ui.parts"></div>
   <span id="tvState" role="status"></span>
+  <button type="button" id="showQr"></button>
+  <button type="button" id="farTv" data-t="admin.far"></button>
   <button type="button" id="openTv" data-t="admin.open"></button>
 </header>
 <div id="lost" data-t="admin.lost" hidden></div>
@@ -38,7 +40,6 @@
     <div class="toggles">
       <label class="check"><input type="checkbox" id="standings"> <span data-t="admin.showStandings"></span></label>
       <label class="check"><input type="checkbox" id="hide"> <span data-t="admin.hide"></span></label>
-      <button type="button" id="showQr" class="btn"></button>
     </div>
     <div class="scroll"><table>
       <thead><tr><th><input type="checkbox" id="pickAll" data-t-aria-label="admin.pickAll" data-t-title="admin.pickAll"></th><th></th><th data-t="admin.player"></th><th data-t="admin.answer"></th><th class="num" data-t="admin.points"></th><th class="num" data-t="admin.ping"></th><th><span class="sr" data-t="admin.actions"></span></th></tr></thead>

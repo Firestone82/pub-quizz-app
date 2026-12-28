@@ -13,11 +13,17 @@ let url = '';
 const showUrl = (): void => { $('url').textContent = url || t.tv.offline; };
 
 // ---------- connection ----------
+let lastSeen = 0;
 function connect(): void {
-  ws = new WebSocket(`ws://${location.host}/ws-tv`);
+  const sock = new WebSocket(`ws://${location.host}/ws-tv`);
+  ws = sock;
+  lastSeen = Date.now();
   ws.onopen = () => { $('lost').hidden = true; blocked = null; checkSound(); };
   ws.onmessage = (e: MessageEvent<string>) => {
+    if (sock !== ws) return;
+    lastSeen = Date.now();
     const m = JSON.parse(e.data) as ToTv;
+    if (m.t === 'ping') send({ t: 'pong' });
     if (m.t === 'view') {
       view = m.view;
       if (view.lang !== lang) { useLang(view.lang); stageKey = rankKey = ''; showUrl(); }
@@ -32,8 +38,16 @@ function connect(): void {
       showUrl();
     }
   };
-  ws.onclose = () => { $('lost').hidden = false; setTimeout(connect, 1200); };
+  ws.onclose = () => { if (sock === ws) { $('lost').hidden = false; setTimeout(() => { if (sock === ws) connect(); }, 1200); } };
 }
+// On another device the Wi-Fi may drop without the socket ever closing.
+setInterval(() => {
+  if (Date.now() - lastSeen < 7000) return;
+  const old = ws;
+  $('lost').hidden = false;
+  connect();
+  old.close();
+}, 1000);
 
 const clock = new Countdown((left, share, paused) => {
   $('lead').hidden = view?.phase !== 'preview' || left === null;

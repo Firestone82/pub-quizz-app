@@ -15,7 +15,7 @@
 | `http://localhost:3000/tv` | Presentation for the audience |
 | `http://<laptop address>:3000/` | Game on a phone, the QR code leads here |
 
-The presentation also opens on another device, for example in the browser of a smart TV at `http://<laptop address>:3000/tv`.
+The presentation can run on another device, for example a second notebook or a smart TV on the same Wi-Fi. Click **On another device** at the top of the game page and open the address from there, `http://<laptop address>:3000/tv`. Click into the page once for full screen and sound, and turn off sleep on that device. The game is still controlled only from the laptop running it.
 
 Another port: `npm start -- 8080`. When a port is taken, the game tries the next one.
 

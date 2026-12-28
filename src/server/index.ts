@@ -20,7 +20,7 @@ const firstPort = Number(process.argv[2] ?? process.env.PORT) || 3000;
 const dataDir = path.resolve(process.env.QUIZ_DATA ?? path.join(__dirname, '..', 'data'));
 
 interface Phone { sock: WebSocket; seen: number; sent: string; ping: number | null }
-interface Tv { sent: string; blocked: boolean; local: boolean }
+interface Tv { sent: string; blocked: boolean; local: boolean; seen: number }
 
 const store = new Store(dataDir);
 let game = store.loadGame();
@@ -133,7 +133,7 @@ function broadcast(): void {
       ...engine.adminView(game, quiz(), online, ping),
       title: quiz().title, config: store.config, rules: currentRules(), defaults: defaults(), quizzes: game.phase === 'lobby' ? store.list() : [],
       rounds: roundInfos(), addresses: nets, url: joinUrl(),
-      tv: { count: tvs.size, blocked: [...tvs.values()].some((t) => t.blocked) }, playing: sound.playing, qrShown: qrShown(),
+      tv: { count: tvs.size, far: [...tvs.values()].filter((t) => !t.local).length, blocked: [...tvs.values()].some((t) => t.blocked) }, playing: sound.playing, qrShown: qrShown(),
     };
     const text = JSON.stringify(view);
     for (const [sock, sent] of admins) {
@@ -236,12 +236,13 @@ const step = (dir: 'next' | 'back'): void => {
 };
 
 function onTv(sock: WebSocket, local: boolean): void {
-  const tv: Tv = { sent: '', blocked: false, local };
+  const tv: Tv = { sent: '', blocked: false, local, seen: Date.now() };
   tvs.set(sock, tv);
   sock.on('error', () => {});
   sock.on('close', () => { tvs.delete(sock); broadcast(); });
   sock.on('message', (data) => {
     const m = parse<FromTv>(data);
+    tv.seen = Date.now();
     if (m?.t === 'sound') {
       if (typeof m.blocked === 'boolean') tv.blocked = m.blocked;
       if (m.ended) sound.playing = false;
@@ -365,6 +366,11 @@ setInterval(() => {
   for (const [id, phone] of phones) {
     if (now - phone.seen > DEAD_MS) { drop(id, phone.sock); phone.sock.terminate(); }
     else toPhone(phone.sock, { t: 'ping', at: now });
+  }
+  // A presentation on another device may fall asleep or lose the Wi-Fi as well.
+  for (const [sock, tv] of tvs) {
+    if (now - tv.seen > DEAD_MS) { tvs.delete(sock); sock.terminate(); }
+    else toTv(sock, { t: 'ping' });
   }
   // Pings are measured all the time, but the panel is redrawn at most this often because of them.
   broadcast();

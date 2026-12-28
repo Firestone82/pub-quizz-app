@@ -148,7 +148,8 @@ export interface AdminView {
   /** Some closed question has not had its answer shown yet. */
   unseen: boolean;
   tie?: { names: string[]; done: boolean; winner?: string; left: number };
-  tv: { count: number; blocked: boolean };
+  /** Open presentations, `far` of them on other devices. */
+  tv: { count: number; far: number; blocked: boolean };
   playing: boolean;
   /** The QR code is on the presentation for a while. */
   qrShown: boolean;
@@ -239,9 +240,11 @@ export type FromPhone =
 export type ToTv =
   | { t: 'view'; view: TvView; now: number }
   | { t: 'sound'; sound: Sound }
-  | { t: 'qr'; svg: string; url: string };
+  | { t: 'qr'; svg: string; url: string }
+  | { t: 'ping' };
 
 export type FromTv =
+  | { t: 'pong' }
   | { t: 'sound'; blocked?: boolean; ended?: boolean }
   /** Slide clicker pressed while the presentation has the focus. */
   | { t: 'next' } | { t: 'back' };

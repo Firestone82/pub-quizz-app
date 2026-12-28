@@ -382,7 +382,8 @@ function draw(v: AdminView): void {
   // The code is there all the time anyway.
   $<HTMLButtonElement>('showQr').disabled = v.phase === 'lobby' || v.config.qr !== 'button';
   $('showQr').textContent = qrShown ? t.admin.hideQr : t.admin.showQr;
-  $('tvState').textContent = !v.tv.count ? t.admin.tvClosed : v.tv.blocked ? t.admin.tvMuted : t.admin.tvOn;
+  $('tvState').textContent = !v.tv.count ? t.admin.tvClosed : v.tv.blocked ? t.admin.tvMuted : v.tv.far ? t.admin.tvFar : t.admin.tvOn;
+  drawFar?.();
   $('tvState').className = v.tv.count && !v.tv.blocked ? '' : 'alarm';
   $('openTv').className = v.tv.count ? '' : 'gold';
 
@@ -448,6 +449,35 @@ $('finish').onclick = () => void finish();
 $('pause').onclick = () => void send({ t: 'pause' }, $('pause'), (view?.clock ?? view?.auto)?.left === undefined ? t.admin.clockStopped : t.admin.clockRunning);
 $('showQr').onclick = () => void send({ t: 'qr', on: !view?.qrShown }, $('showQr'));
 $('more').onclick = () => void send({ t: 'extend', seconds: 10 }, $('more'), t.admin.added);
+/** Redraws the open dialog about another device. */
+let drawFar: (() => void) | null = null;
+$('farTv').onclick = () => {
+  const address = h('b', { class: 'address' });
+  const state = h('p', { role: 'status' });
+  const copy = h('button', { type: 'button', class: 'btn gold', onclick: async () => {
+    try { await navigator.clipboard.writeText(address.textContent ?? ''); toast(t.admin.copied); } catch { getSelection()?.selectAllChildren(address); }
+  } }, t.admin.copy);
+  const d = h('dialog', { class: 'far', 'aria-labelledby': 'farTitle' }, h('h2', { id: 'farTitle' }, t.admin.farTitle),
+    h('p', {}, t.admin.farText), address, state, h('p', { class: 'muted' }, t.admin.farHelp),
+    h('form', { method: 'dialog' }, copy, h('button', { class: 'btn' }, t.ui.close)));
+  drawFar = () => {
+    address.textContent = view?.url ? `${view.url}tv` : t.admin.noNetwork;
+    copy.disabled = !view?.url;
+    const { count = 0, far = 0 } = view?.tv ?? {};
+    state.className = far ? 'on' : 'muted';
+    state.textContent = !far ? t.admin.farWaiting : count > far ? t.admin.farBoth : t.admin.farOn;
+  };
+  drawFar();
+  d.addEventListener('close', () => {
+    drawFar = null;
+    const toasts = d.querySelector('#toasts');
+    if (toasts) document.body.append(toasts);
+    d.remove();
+  });
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  document.body.append(d);
+  d.showModal();
+};
 $('openTv').onclick = () => { window.open('/tv', 'quiz-tv', 'popup,width=1280,height=720'); };
 $<HTMLInputElement>('hide').checked = hidden;
 $('hide').onchange = () => {

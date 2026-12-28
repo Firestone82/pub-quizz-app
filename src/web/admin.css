@@ -1,6 +1,6 @@
 @import "./panel.css";
 #title { font-size: 24px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#tvState { margin-inline-start: auto; text-align: end; font-size: 15px; color: #cfe6da; }
+#tvState { flex: 1 1 90px; line-height: 1.25; text-align: end; font-size: 15px; color: #cfe6da; }
 #tvState.alarm { color: var(--gold); font-weight: 700; }
 #lost { background: var(--red); color: #fff; padding: 10px 20px; font-weight: 700; }
 #cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 42%); }
@@ -67,6 +67,10 @@ td:last-child { white-space: nowrap; text-align: end; padding-inline-end: 0; }
 #settings h2 { font-size: 30px; }
 #settings select { max-width: 520px; }
 #settings input[type=range] { padding: 0; max-width: 320px; accent-color: var(--moss); border: 0; }
+/* The address to type into the other device has to be readable at a glance. */
+.far .address { display: block; margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: #eef4f1; font: 700 26px/1.2 "Barlow Condensed", sans-serif; letter-spacing: .02em; overflow-wrap: anywhere; user-select: all; }
+.far p + p { margin-top: 10px; }
+.far .on { color: #146c3f; font-weight: 700; }
 a.btn { display: inline-flex; align-items: center; border-radius: 10px; text-decoration: none; }
 form.set { display: grid; gap: 22px; max-width: 760px; }
 .gameRules { display: grid; gap: 12px; }
