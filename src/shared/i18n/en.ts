@@ -112,7 +112,7 @@ export const en = {
     review: 'Now we go through the correct answers. Watch the TV.',
     yourPlace: 'Your place',
     place: (n: number): string => ordinal(n),
-    before: (n: number, round: boolean): string => `Before the last ${round ? 'round' : 'question'}: ${ordinal(n)}`,
+    before: 'Before', after: 'After',
     congratulations: 'Congratulations, you won!',
   },
 

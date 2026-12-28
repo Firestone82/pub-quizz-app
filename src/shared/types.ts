@@ -213,7 +213,7 @@ export interface PhoneView {
   maxPoints?: number;
   rank?: number;
   /** Place before the last question, or before the last round when standings are shown after rounds. */
-  before?: { rank: number; round: boolean };
+  before?: number;
   gained?: number;
   tie?: { playing: boolean; names: string[]; done: boolean; winner?: string };
 }

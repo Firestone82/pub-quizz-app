@@ -623,9 +623,9 @@ test('the phone ends with the place before and after the last question or round'
     }
     const [ann, bob] = ['Ann', 'Bob'].map((id) => g.phoneView(game, id));
     assert.equal(ann?.rank, 1);
-    assert.deepEqual(ann?.before, { rank: 1, round: standings === 'round' });
+    assert.equal(ann?.before, 1);
     assert.equal(bob?.rank, 2);
-    assert.equal(bob?.before?.rank, 1);
+    assert.equal(bob?.before, 1);
     assert.equal(ann && 'ranking' in ann, false, 'the whole table is only on the presentation');
   }
 });
