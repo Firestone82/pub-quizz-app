@@ -1,4 +1,4 @@
-import type { Question, Quiz, QuizFile, Round, RoundKind } from '../shared/types';
+import type { Question, Quiz, QuizFile, Round, RoundKind, Source } from '../shared/types';
 import { cleanRules, LETTERS, MAX_OPTIONS, MAX_POINTS, MIN_OPTIONS, problems, sortRounds } from '../shared/quiz';
 import { t } from '../shared/i18n';
 import type { Mode, Theme } from '../shared/look';
@@ -422,6 +422,18 @@ function shuffle(q: Question): void {
 function questionForm(q: Question, r: Round): Node[] {
   const at = r.questions.indexOf(q);
   const sources = q.sources ?? [];
+  /** One source. The button follows the address as it is typed. */
+  const sourceRow = (s: Source, i: number): Node => {
+    const open = button(t.editor.open, () => window.open(s.url, '_blank', 'noopener'), '', 'open');
+    open.setAttribute('aria-label', t.editor.openSource(i + 1));
+    const check = (): void => block(open, /^https?:\/\/[^\s/]/.test(s.url) ? '' : t.editor.needLink);
+    check();
+    return h('div', { class: 'src' },
+      line(`sl${i}`, s.label, 200, (v) => setSource(i, 'label', v), { placeholder: t.editor.sourceName, 'aria-label': t.editor.sourceNameNo(i + 1) }),
+      line(`su${i}`, s.url, 1000, (v) => { setSource(i, 'url', v); check(); }, { placeholder: 'https://', 'aria-label': t.editor.sourceLinkNo(i + 1) }),
+      open,
+      button(t.editor.remove, () => { change(() => { sources.splice(i, 1); q.sources = sources; }); drawForm(); }, '', 'trash'));
+  };
   const setSource = (i: number, key: 'label' | 'url', v: string): void => {
     q.sources = sources;
     const s = sources[i];
@@ -462,13 +474,8 @@ function questionForm(q: Question, r: Round): Node[] {
     field('explain', t.editor.explain, area('explain', q.explain ?? '', 1000, 2, (v) => { if (v) q.explain = v; else delete q.explain; }), t.editor.explainHelp),
     field('note', t.editor.note, area('note', q.note ?? '', 2000, 2, (v) => { if (v) q.note = v; else delete q.note; }), t.editor.noteHelp),
     h('div', { class: 'f' }, h('span', { class: 'label' }, t.editor.sources),
-      sources.map((s, i) => h('div', { class: 'src' },
-        line(`sl${i}`, s.label, 200, (v) => setSource(i, 'label', v), { placeholder: t.editor.sourceName, 'aria-label': t.editor.sourceNameNo(i + 1) }),
-        line(`su${i}`, s.url, 1000, (v) => setSource(i, 'url', v), { placeholder: 'https://', 'aria-label': t.editor.sourceLinkNo(i + 1) }),
-        h('div', { class: 'row' },
-          /^https?:\/\//.test(s.url) && h('a', { href: s.url, target: '_blank', rel: 'noopener' }, t.editor.open),
-          button(t.editor.remove, () => { change(() => { sources.splice(i, 1); q.sources = sources; }); drawForm(); })))),
-      h('div', { class: 'row' }, button(t.editor.addSource, () => { change(() => { q.sources = [...sources, { label: '', url: 'https://' }]; }); drawForm(); $(`sl${sources.length}`)?.focus(); }))),
+      sources.map(sourceRow),
+      h('div', { class: 'row' }, button(t.editor.addSource, () => { change(() => { q.sources = [...sources, { label: '', url: 'https://' }]; }); drawForm(); $(`sl${sources.length}`)?.focus(); }, '', 'plus'))),
   ];
 }
 

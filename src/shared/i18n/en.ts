@@ -380,7 +380,7 @@ export const en = {
     note: 'Note for the quizmaster', noteHelp: 'You see it on the game page. The presentation and the phones never show it.',
     sources: 'Sources', sourceName: 'Name',
     sourceNameNo: (n: number): string => `Name of source ${n}`, sourceLinkNo: (n: number): string => `Link of source ${n}`,
-    open: 'Open', addSource: 'Add source',
+    open: 'Open', openSource: (n: number): string => `Open source ${n}`, needLink: 'Fill in the link first.', addSource: 'Add source',
     kinds: { main: 'Ordinary round', extra: 'Extra, has to be switched on before the game', tiebreak: 'Tiebreak, used for a tie at first place' },
     deleteRound: 'Delete round',
     deleteRoundTitle: (title: string): string => `Delete round “${title}”?`,

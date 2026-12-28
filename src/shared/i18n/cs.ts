@@ -379,7 +379,7 @@ export const cs: Messages = {
     note: 'Poznámka pro moderátora', noteHelp: 'Uvidíš ji v ovládání hry, na prezentaci ani na telefonech se neukáže.',
     sources: 'Zdroje', sourceName: 'Název',
     sourceNameNo: (n) => `Název zdroje ${n}`, sourceLinkNo: (n) => `Odkaz zdroje ${n}`,
-    open: 'Otevřít', addSource: 'Přidat zdroj',
+    open: 'Otevřít', openSource: (n) => `Otevřít zdroj ${n}`, needLink: 'Nejdřív vyplň odkaz.', addSource: 'Přidat zdroj',
     kinds: { main: 'Běžné kolo', extra: 'Navíc, před hrou ho musíš zapnout', tiebreak: 'Rozstřel, otázky se použijí při remíze o první místo' },
     deleteRound: 'Smazat kolo',
     deleteRoundTitle: (title) => `Smazat kolo „${title}“?`,
