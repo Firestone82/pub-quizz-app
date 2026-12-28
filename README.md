@@ -1,5 +1,11 @@
 # QuizApp
 
+[![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](docs/development.md)
+[![No install, no internet](https://img.shields.io/badge/runs-offline-0b3a28)](#run)
+[![Languages: English, Czech](https://img.shields.io/badge/languages-English%20%7C%20Czech-ffc83d)](docs/development.md#adding-a-language)
+[![Quizzes by AI agents](https://img.shields.io/badge/quizzes-agent%20ready-6b2f8a)](AGENTS.md)
+
 A pub quiz that runs on one laptop. Players join from their phones over local Wi-Fi by scanning a QR code. Nothing to install on the phones, no internet needed.
 
 ![A game from joining to the results](docs/images/demo.gif)
