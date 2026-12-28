@@ -51,7 +51,7 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .chips .away { opacity: .5; }
 .title { display: grid; justify-items: center; text-align: center; gap: calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.6); }
 .title h1 { font-size: calc(var(--u) * 9.5); text-wrap: balance; overflow-wrap: anywhere; }
-.badge { width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); font: 700 calc(var(--u) * 9)/1 "Barlow Condensed", sans-serif; }
+.badge { width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--ink); font: 700 calc(var(--u) * 9)/1 "Barlow Condensed", sans-serif; }
 .steps { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .7); margin-top: calc(var(--u) * 1); }
 .steps i { width: calc(var(--u) * 4.4); height: calc(var(--u) * .9); border-radius: 99px; background: var(--moss); }
 .steps .done { background: var(--done); } .steps .now { background: var(--fill); }
@@ -74,7 +74,7 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .opt b { font: 700 1.55em/1 "Barlow Condensed", sans-serif; }
 .opt small { grid-column: 2; font-size: max(13px, calc(var(--u) * 1.5)); font-weight: 500; }
 .shown .opt { background: var(--shut); color: var(--soft); }
-.shown .right { background: var(--gold); color: var(--ink); }
+.shown .right { background: var(--accent); color: var(--ink); }
 /* Only the question and the clock, over the whole screen. */
 .wide #cols { grid-template-columns: minmax(0, 1fr); }
 .wide #side { display: none; }
@@ -123,7 +123,7 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 @keyframes beat { 50% { transform: scale(1.07); } }
 #party { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 /* In the corner of the main part, clear of the QR code. */
-#wake { position: absolute; right: 24px; bottom: 24px; z-index: 2; min-height: 54px; padding: 0 26px; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 19px; }
+#wake { position: absolute; right: 24px; bottom: 24px; z-index: 2; min-height: 54px; padding: 0 26px; background: var(--accent); color: var(--ink); font-weight: 700; font-size: 19px; }
 @media (max-width: 760px) {
   body { overflow: auto; }
   #cols, .lobby #cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; }

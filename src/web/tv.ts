@@ -268,7 +268,7 @@ function party(delay: number): void {
     canvas.width = innerWidth;
     canvas.height = innerHeight;
     canvas.hidden = false;
-    const colors = ['#ffc83d', '#ffffff', '#e23b50', '#3f8be0', '#5fcf95'];
+    const colors = [getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffc83d', '#ffffff', '#e23b50', '#3f8be0', '#5fcf95'];
     const size = Math.max(7, innerWidth / 130);
     const bits = Array.from({ length: 170 }, (_, i) => ({
       x: Math.random() * innerWidth, y: -Math.random() * innerHeight * 0.9 - 20, vx: (Math.random() - 0.5) * 60, vy: innerHeight * (0.22 + Math.random() * 0.2),

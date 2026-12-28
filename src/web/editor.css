@@ -41,7 +41,7 @@ textarea { padding: 9px 12px; resize: vertical; field-sizing: content; }
 .item.gap > * { visibility: hidden; }
 .round.gap { background: var(--page); border-radius: 8px; outline: 2px dashed var(--mark); outline-offset: 2px; }
 .round.gap > * { opacity: .35; }
-.ghost { position: fixed; z-index: 10; pointer-events: none; background: var(--gold); color: var(--ink); font-weight: 700; box-shadow: 0 10px 28px rgb(4 22 15 / .38); rotate: -1.5deg; }
+.ghost { position: fixed; z-index: 10; pointer-events: none; background: var(--accent); color: var(--ink); font-weight: 700; box-shadow: 0 10px 28px rgb(4 22 15 / .38); rotate: -1.5deg; }
 .ghost.ghost :is(b, em) { color: var(--ink); }
 body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
 .round.target > button:first-child { background: var(--band); }

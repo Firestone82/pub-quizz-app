@@ -2,26 +2,26 @@
 @view-transition { navigation: auto; }
 /* Light unless the settings say dark. The header stays in the colour of the theme in both. */
 :root {
-  --page: #fff; --raised: #fff; --field: #fff; --text: var(--ink); --soft: hsl(var(--h) var(--t) 28%); --glow: var(--gold); --fill: var(--gold);
+  --page: #fff; --raised: #fff; --field: #fff; --text: var(--ink); --soft: hsl(var(--h) var(--t) 28%); --glow: var(--accent); --fill: var(--accent);
   --pane: hsl(var(--h) var(--t) 95%); --well: hsl(var(--h) var(--t) 91%); --btn: hsl(var(--h) var(--t) 88%); --band: hsl(var(--h) var(--t) 84%);
   --line: hsl(var(--h) var(--t) 83%); --edge: hsl(var(--h) var(--t) 48%); --mark: var(--moss); --pick: var(--fir2);
-  --note: #fff1c9; --note-edge: #e9c45c; --good: #146c3f; --alert: var(--red); --slow: #8a5a00; --info: var(--b);
+  --note: hsl(var(--ah) 100% 90%); --note-edge: hsl(var(--ah) 72% 64%); --good: #146c3f; --alert: var(--red); --slow: #8a5a00; --info: var(--b);
 }
 :root[data-mode=dark] {
   color-scheme: dark;
   --page: hsl(var(--h) var(--t) 10%); --raised: hsl(var(--h) var(--t) 15%); --field: hsl(var(--h) var(--t) 7%); --text: hsl(var(--h) var(--t) 93%); --soft: hsl(var(--h) var(--t) 74%);
   --pane: hsl(var(--h) var(--t) 14%); --well: hsl(var(--h) var(--t) 19%); --btn: hsl(var(--h) var(--t) 25%); --band: hsl(var(--h) var(--t) 30%);
   --line: hsl(var(--h) var(--t) 27%); --edge: hsl(var(--h) var(--t) 50%); --mark: hsl(var(--h) var(--sm) 58%); --pick: hsl(var(--h) var(--s) 29%);
-  --note: hsl(42 45% 17%); --note-edge: hsl(42 50% 38%); --good: #8ff0bd; --alert: #ff97a2; --slow: var(--gold); --info: #7fb4f5;
+  --note: hsl(var(--ah) 42% 17%); --note-edge: hsl(var(--ah) 45% 40%); --good: #8ff0bd; --alert: #ff97a2; --slow: #ffc83d; --info: #7fb4f5;
 }
 body { background: var(--page); color: var(--text); display: flex; flex-direction: column; font-size: 16px; }
 header { view-transition-name: header; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 20px; min-height: 60px; background: var(--fir2); color: #fff; }
 header > button, header > a { min-height: 40px; padding: 0 14px; background: var(--moss); color: #fff; border-radius: 10px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
-header .gold { background: var(--gold); color: var(--ink); font-weight: 700; }
+header .gold { background: var(--accent); color: var(--ink); font-weight: 700; }
 #tabs { display: flex; gap: 4px; align-self: stretch; }
 #tabs a { display: flex; align-items: center; padding: 0 16px; min-height: 60px; color: hsl(var(--h) var(--sm) 90%); text-decoration: none; font: 700 21px/1 "Barlow Condensed", sans-serif; border-bottom: 4px solid transparent; border-top: 4px solid transparent; transition: background .15s; }
 #tabs a:hover { background: var(--moss); }
-#tabs a[aria-current] { color: #fff; border-bottom-color: var(--gold); }
+#tabs a[aria-current] { color: #fff; border-bottom-color: var(--accent); }
 input, select, textarea { border: 1px solid var(--edge); border-radius: 8px; padding: 0 12px; background: var(--field); width: 100%; min-height: 44px; }
 input[type=radio], input[type=checkbox] { width: 20px; min-height: 20px; height: 20px; flex: none; accent-color: var(--mark); }
 button { transition: filter .15s, transform .1s; }
@@ -30,7 +30,7 @@ button:not(:disabled):active { transform: translateY(1px); }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn { background: var(--btn); color: var(--text); min-height: 42px; padding: 0 14px; }
 .btn:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 14px 0 10px; }
-.btn.gold { background: var(--gold); color: var(--ink); font-weight: 700; }
+.btn.gold { background: var(--accent); color: var(--ink); font-weight: 700; }
 .btn.red { background: var(--raised); color: var(--alert); border: 1px solid var(--alert); }
 .busy { position: relative; color: transparent !important; opacity: 1 !important; }
 .busy::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--edge); border-top-color: transparent; animation: turn .7s linear infinite !important; animation-duration: .7s !important; }
@@ -95,7 +95,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
 /* A setting that differs from the quiz file. */
 .changed { background: var(--note); border-radius: 10px; padding: 6px 12px 10px; margin-inline: -12px; box-shadow: inset 0 0 0 1px var(--note-edge); }
 .was { font-size: 15px; margin-top: 4px; }
-.was b { background: var(--gold); color: var(--ink); border-radius: 5px; padding: 1px 7px; margin-inline-end: 4px; }
+.was b { background: var(--accent); color: var(--ink); border-radius: 5px; padding: 1px 7px; margin-inline-end: 4px; }
 .pick-one label { display: block; margin-bottom: 6px; }
 .frozen { opacity: .62; }
 .line .why { font-size: 15px; margin-top: 4px; color: var(--soft); }

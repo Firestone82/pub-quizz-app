@@ -1,13 +1,14 @@
-/* A theme is a hue with the saturation of its strong colours (s), of light text on them (sm) and of greys (t). */
-:root, [data-theme=forest] { --h: 157; --s: 66%; --sm: 32%; --t: 21%; }
-[data-theme=night] { --h: 218; --s: 60%; --sm: 45%; --t: 26%; }
-[data-theme=wine] { --h: 338; --s: 55%; --sm: 35%; --t: 20%; }
-[data-theme=violet] { --h: 268; --s: 44%; --sm: 40%; --t: 22%; }
-[data-theme=amber] { --h: 26; --s: 56%; --sm: 45%; --t: 26%; }
-[data-theme=slate] { --h: 215; --s: 16%; --sm: 18%; --t: 10%; }
+/* A theme is a hue with the saturation of its strong colours (s), of light text on them (sm) and of greys (t),
+   and an accent for buttons and highlights, with its hue (ah) for notes. The accent is light enough for dark text. */
+:root, [data-theme=forest] { --h: 157; --s: 66%; --sm: 32%; --t: 21%; --accent: #ffc83d; --ah: 42; }
+[data-theme=night] { --h: 218; --s: 60%; --sm: 45%; --t: 26%; --accent: #5cc4ff; --ah: 202; }
+[data-theme=wine] { --h: 338; --s: 55%; --sm: 35%; --t: 20%; --accent: #ff93b0; --ah: 344; }
+[data-theme=violet] { --h: 268; --s: 44%; --sm: 40%; --t: 22%; --accent: #cda2ff; --ah: 268; }
+[data-theme=amber] { --h: 26; --s: 56%; --sm: 45%; --t: 26%; --accent: #ffa24a; --ah: 29; }
+[data-theme=slate] { --h: 215; --s: 16%; --sm: 18%; --t: 10%; --accent: #6fd3c6; --ah: 172; }
 :root {
   --fir: hsl(var(--h) var(--s) 14%); --fir2: hsl(var(--h) var(--s) 17.5%); --moss: hsl(var(--h) var(--s) 24%);
-  --gold: #ffc83d; --ink: #10231b; --red: #b8132b;
+  --ink: hsl(var(--h) var(--t) 10%); --red: #b8132b;
   --a: #b8132b; --b: #1858a8; --c: #8a5a00; --d: #6b2d8a; --e: #0b7a75; --f: #4a5568; --ok: #1d8a52; --bad: #ff5c6c;
 }
 * { box-sizing: border-box; min-width: 0; }
