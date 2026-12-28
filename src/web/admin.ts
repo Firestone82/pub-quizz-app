@@ -417,7 +417,7 @@ function draw(v: AdminView): void {
   // The code is there all the time anyway.
   block($<HTMLButtonElement>('showQr'), v.phase === 'lobby' ? t.admin.why.qrLobby : v.config.qr === 'always' ? t.admin.why.qrAlways : '');
   $('showQr').textContent = qrShown ? t.admin.hideQr : t.admin.showQr;
-  $('tvState').textContent = !v.tv.count ? '' : v.tv.blocked ? t.admin.tvMuted : v.tv.far ? t.admin.tvFar : t.admin.tvOn;
+  $('tvState').textContent = v.tv.blocked ? t.admin.tvMuted : '';
   drawFar?.();
   $('tvState').className = v.tv.blocked ? 'alarm' : '';
   $('openTv').className = v.tv.count ? '' : 'gold';

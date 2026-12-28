@@ -293,8 +293,6 @@ export const en = {
     removed: (name: string): string => `${name} has been removed`,
     upcoming: 'Next: ',
     tvMuted: 'The presentation has no sound, click into it',
-    tvOn: 'The presentation is on',
-    tvFar: 'The presentation is on another device',
     showQr: 'Show QR code', hideQr: 'Hide QR code',
     answered: (n: number, of: number): string => `${n} of ${of} answered`,
     locked: 'Answers are locked.',

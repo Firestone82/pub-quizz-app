@@ -292,8 +292,6 @@ export const cs: Messages = {
     removed: (name) => `Hráč ${name} je odebraný`,
     upcoming: 'Následuje: ',
     tvMuted: 'Prezentace běží bez zvuku, klikni do ní',
-    tvOn: 'Prezentace běží',
-    tvFar: 'Prezentace běží na jiném zařízení',
     showQr: 'Ukázat QR kód', hideQr: 'Skrýt QR kód',
     answered: (n, of) => `Odpovědělo ${n} z ${of}`,
     locked: 'Odpovědi jsou zamčené.',
