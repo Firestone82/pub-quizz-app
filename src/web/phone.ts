@@ -162,11 +162,10 @@ function placeLine(v: PhoneView): Node | false {
 /** A picture for a moment with nothing to read or to pick. */
 const cheers = (): Node => $<HTMLTemplateElement>('cheers').content.cloneNode(true);
 
-/** The total with what has just been gained. The total is left out when it would give the winner away. */
+/** The total on the left, what has just been earned on the right. The total is left out when it would give the winner away. */
 function tally(v: PhoneView): Node {
-  return h('div', { class: 'tally' },
-    v.points !== undefined && [h('span', {}, t.phone.total), h('b', {}, t.points(v.points))],
-    h('small', {}, t.phone.gained(v.gained ?? 0)));
+  const part = (label: string, n: number): Node => h('div', {}, h('span', {}, label), h('b', {}, n.toLocaleString(t.locale)));
+  return h('div', { class: 'tally' }, v.points !== undefined && part(t.phone.total, v.points), part(t.phone.gained, v.gained ?? 0));
 }
 
 function questionScreen(v: PhoneView): Node[] {
@@ -233,12 +232,9 @@ function screen(v: PhoneView): Node[] {
       cheers())];
     case 'reviewIntro': return v.place ? [h('div', { class: 'mid center' }, h('p', {}, t.phone.roundEnd), h('h1', {}, v.place.round), cheers(), h('p', {}, t.phone.roundReview))] : mid(h('h1', {}, t.phone.done), h('p', {}, t.phone.review));
     case 'final': {
-      const place = (kind: string, label: string, rank: number): Node => h('div', { class: kind }, h('span', {}, label), h('b', {}, t.phone.place(rank)));
       return [h('div', { class: 'mid center' },
         h('p', {}, t.phone.yourPlace),
-        v.rank !== undefined && h('div', { class: 'places' },
-          v.before !== undefined && [place('old', t.phone.before, v.before), h('i', { 'aria-hidden': 'true' }, '→')],
-          place('new', v.before === undefined ? '' : t.phone.after, v.rank)),
+        v.rank !== undefined && h('b', { class: 'rank' }, t.phone.place(v.rank)),
         h('h1', {}, v.maxPoints ? t.pointsOf(v.points ?? 0, v.maxPoints) : t.points(v.points ?? 0)),
         v.rank === 1 && h('p', {}, t.phone.congratulations),
         v.near && h('ol', { class: 'near', 'aria-label': t.phone.near }, v.near.map((r) => h('li', { class: r.me ? 'me' : '', 'aria-current': r.me && 'true' },

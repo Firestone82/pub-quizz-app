@@ -238,8 +238,6 @@ export interface PhoneView {
   points?: number;
   maxPoints?: number;
   rank?: number;
-  /** Place before the last question, or before the last round when standings are shown after rounds. */
-  before?: number;
   /** The final ranking around this player: the one ahead, the player and the one behind. */
   near?: { name: string; points: number; rank: number; me?: boolean }[];
   gained?: number;

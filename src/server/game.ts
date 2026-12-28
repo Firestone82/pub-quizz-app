@@ -835,11 +835,6 @@ export function phoneView(g: Game, playerId: string): PhoneView {
     if (row && rows.length > 1) view.near = rows.slice(Math.max(0, at - 1), at + 2).map((r) => ({ name: r.name, points: r.points, rank: r.rank, ...(r === row && { me: true }) }));
     view.points = row?.points;
     view.rank = row?.rank;
-    const round = g.settings.standings === 'round';
-    const end = g.items[g.items.length - 1];
-    const earlier = (it: Item): boolean => (round ? it.roundId !== end?.roundId : it !== end);
-    const was = g.items.some(earlier) ? ranking(g, earlier).find((r) => r.id === playerId) : undefined;
-    view.before = was?.rank;
     view.maxPoints = maxPoints(g);
   }
   return view;

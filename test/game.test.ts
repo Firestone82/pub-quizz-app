@@ -613,7 +613,7 @@ test('the quizmaster can rename a player, even one whose phone is away', () => {
   assert.equal(game.players[0]?.name, 'Ann', 'later the player may change it back');
 });
 
-test('the phone ends with the place before and after the last question or round', () => {
+test('the phone ends with the place, not with the whole table', () => {
   for (const standings of ['answer', 'round'] as const) {
     const game = begin({ reveal: 'now', standings });
     while (game.phase !== 'final') {
@@ -624,9 +624,7 @@ test('the phone ends with the place before and after the last question or round'
     }
     const [ann, bob] = ['Ann', 'Bob'].map((id) => g.phoneView(game, id));
     assert.equal(ann?.rank, 1);
-    assert.equal(ann?.before, 1);
     assert.equal(bob?.rank, 2);
-    assert.equal(bob?.before, 1);
     assert.equal(ann && 'ranking' in ann, false, 'the whole table is only on the presentation');
   }
 });
