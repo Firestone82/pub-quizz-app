@@ -14,13 +14,13 @@ A pub quiz that runs on one laptop. Players join from their phones over local Wi
 
 You need [Node.js](https://nodejs.org/) 18 or newer.
 
-**To play**, download the zip from [Releases](https://github.com/Firestone82/quizz-app/releases), unzip it and double-click `start.cmd`, or run `node dist/quiz.cjs` in its folder. There is nothing to install.
+**To play**, download the zip from [Releases](https://github.com/Firestone82/pub-quizz-app/releases), unzip it and double-click `start.cmd`, or run `node dist/quiz.cjs` in its folder. There is nothing to install.
 
 **From the source:**
 
 ```
-git clone https://github.com/Firestone82/quizz-app.git
-cd quizz-app
+git clone https://github.com/Firestone82/pub-quizz-app.git
+cd pub-quizz-app
 npm install
 npm start
 ```
