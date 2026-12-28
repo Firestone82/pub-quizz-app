@@ -791,3 +791,48 @@ test('answers may show by themselves without any delay', () => {
   g.back(walk, 0);
   assert.deepEqual([walk.review.index, walk.review.shown], [0, true], 'back goes to the question before');
 });
+
+test('points by question use what the question has set, one when nothing is', () => {
+  const valued = structuredClone(quiz);
+  (valued.rounds[0]?.questions[0] as Question).points = 5;
+  const game = g.newGame();
+  for (const n of ['Ann', 'Bob']) g.join(game, n, n, none);
+  assert.ok(g.start(game, valued, { ...settings, scoring: 'question', reveal: 'now', roundIds: ['r1'] }));
+  step(game);
+  assert.equal(g.phoneView(game, 'Ann').place?.worth, 5);
+  g.answer(game, 'Ann', 'q1', 0, 1);
+  step(game);
+  assert.equal(g.phoneView(game, 'Ann').gained, 5);
+  step(game);
+  assert.equal(g.tvView(game, valued, settings, all, look).place?.worth, 1);
+  for (const n of ['Ann', 'Bob']) g.answer(game, n, 'q2', 1, 1);
+  finish(game);
+  assert.deepEqual(g.ranking(game).map((r) => [r.name, r.points]), [['Ann', 6], ['Bob', 1]]);
+  assert.equal(g.phoneView(game, 'Ann').maxPoints, 6);
+  assert.equal(begin().settings.scoring === 'correct' && g.phoneView(begin(), 'Ann').place?.worth, undefined, 'said only when questions differ');
+});
+
+test('points by difficulty grow when fewer players are right', () => {
+  const game = begin({ scoring: 'difficulty', reveal: 'now' }, ['Ann', 'Bob', 'Cid', 'Dan']);
+  const points = (): number[] => ['Ann', 'Bob', 'Cid', 'Dan'].map((n) => g.ranking(game).find((r) => r.name === n)?.points ?? -1);
+  const ask = (id: string, picks: number[]): void => { ['Ann', 'Bob', 'Cid', 'Dan'].forEach((n, i) => { if (picks[i] !== undefined) g.answer(game, n, id, picks[i], 1); }); };
+  step(game);
+  ask('q1', [0, 1, 2, 3]);
+  assert.deepEqual(points(), [1000, 0, 0, 0], 'the only one');
+  step(game);
+  assert.equal(g.phoneView(game, 'Ann').gained, 1000);
+  step(game);
+  ask('q2', [1, 1, 1, 1]);
+  assert.deepEqual(points(), [1100, 100, 100, 100], 'everybody');
+  g.join(game, 'Eve', 'Eve', none);
+  assert.deepEqual(points(), [1100, 100, 100, 100], 'a latecomer changes nothing');
+  step(game, 3);
+  assert.equal(game.phase, 'question');
+  ask('q3', [2, 2, 0]);
+  assert.deepEqual(points(), [1650, 650, 100, 100], 'two of the three who answered');
+});
+
+test('points of a question are kept only when they make sense', () => {
+  const clean = (points: unknown): number | undefined => cleanQuiz({ rounds: [{ questions: [{ ...q('a'), points }] }] }, () => 'id').rounds[0]?.questions[0]?.points;
+  assert.deepEqual([undefined, 0, -2, 'x', 3, 5000].map(clean), [undefined, undefined, undefined, undefined, 3, 1000]);
+});

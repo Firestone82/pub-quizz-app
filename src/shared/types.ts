@@ -9,6 +9,8 @@ export interface Question {
   options: string[];
   /** Index of the only correct option. */
   correct: number;
+  /** Points for the correct answer when the game scores by question; one when left out. */
+  points?: number;
   /** File name inside data/media. Shown on the big screen only. */
   image?: string;
   audio?: string;
@@ -34,8 +36,11 @@ export interface Rules {
   ready: number;
   /** The question is shown before its options: seconds until they follow, -1 = when the quizmaster goes on, 0 = both at once. */
   lead: number;
-  /** `correct`: one point per correct answer. `speed`: faster answers score more. */
-  scoring: 'correct' | 'speed';
+  /**
+   * `correct`: one point per correct answer. `question`: as many as the question has set. `speed`: faster answers score more.
+   * `difficulty`: the fewer players are right, the more they get.
+   */
+  scoring: 'correct' | 'question' | 'speed' | 'difficulty';
   /** Whether answers lock after `limit` seconds. Points for speed always need it. */
   timed: boolean;
   limit: number;
@@ -91,7 +96,11 @@ export interface RankRow { id: string; name: string; points: number; rank: numbe
 export interface RoundInfo { id: string; title: string; kind: RoundKind; count: number; broken: number; played: boolean; chosen: boolean }
 
 /** Position of the current question, ready to be printed. */
-export interface Place { round: string; no: number; of: number; total: number; totalOf: number; roundNo: number; roundOf: number }
+export interface Place {
+  round: string; no: number; of: number; total: number; totalOf: number; roundNo: number; roundOf: number;
+  /** Points for the question, only when the game scores by question. */
+  worth?: number;
+}
 
 /** Countdown to the current question or of it: when it opens or closes (server time) and how long it runs in total. */
 export interface Clock { end: number; span: number; /** Milliseconds left while the countdown is paused. */ left?: number }

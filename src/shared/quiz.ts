@@ -4,6 +4,7 @@ import type { Question, Quiz, Round, RoundKind, Rules, Source } from './types';
 export const LETTERS = 'ABCDEF';
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
+export const MAX_POINTS = 1000;
 
 export const BASE_RULES: Rules = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '' };
 
@@ -20,7 +21,7 @@ export function cleanRules(raw: Partial<Rules> | undefined): Rules {
     ready: Math.min(60, Math.max(0, Math.round(Number(raw?.ready)) || 0)),
     lead: Math.min(60, Math.max(-1, Math.round(Number(raw?.lead)) || 0)),
     reveal: oneOf(raw?.reveal, ['end', 'round', 'now'], 'end'),
-    scoring: raw?.scoring === 'speed' ? 'speed' : 'correct',
+    scoring: oneOf(raw?.scoring, ['correct', 'question', 'speed', 'difficulty'], 'correct'),
     // Older versions had no switch: a limit of zero meant no limit.
     timed: typeof raw?.timed === 'boolean' ? raw.timed : limit > 0,
     limit: limit > 0 ? Math.min(600, Math.max(3, limit)) : BASE_RULES.limit,
@@ -77,6 +78,8 @@ export function cleanQuiz(raw: unknown, newId: () => string): Quiz {
       options,
       correct: Number.isInteger(q.correct) && options[q.correct as number] !== undefined ? (q.correct as number) : 0,
     };
+    const points = Math.round(Number(q.points)) || 0;
+    if (points > 0) out.points = Math.min(MAX_POINTS, points);
     const image = str(q.image, 120);
     const audio = str(q.audio, 120);
     if (isMediaName(image)) out.image = image;

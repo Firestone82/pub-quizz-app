@@ -7,10 +7,10 @@ const MEDIA = { image: /\.(jpe?g|png|gif|webp|avif)$/i, audio: /\.(mp3|m4a|aac|o
 const KEYS = {
   quiz: ['title', 'rev', 'defaults', 'rounds'],
   round: ['id', 'title', 'kind', 'questions'],
-  question: ['id', 'text', 'options', 'correct', 'image', 'audio', 'audioStart', 'explain', 'note', 'keepOrder', 'sources'],
+  question: ['id', 'text', 'options', 'correct', 'points', 'image', 'audio', 'audioStart', 'explain', 'note', 'keepOrder', 'sources'],
 };
 const RULES = {
-  reveal: ['end', 'round', 'now'], scoring: ['correct', 'speed'], standings: ['never', 'answer', 'round'],
+  reveal: ['end', 'round', 'now'], scoring: ['correct', 'question', 'speed', 'difficulty'], standings: ['never', 'answer', 'round'],
   lang: ['', ...readdirSync(new URL('../src/shared/i18n/', import.meta.url)).map((f) => f.replace(/\.ts$/, '')).filter((f) => f !== 'index')],
   timed: 'boolean', change: 'boolean', shuffle: 'boolean', limit: [3, 600], auto: [-1, 120], ready: [0, 60], lead: [-1, 60],
 };
@@ -59,6 +59,7 @@ function check(file) {
       if (options.some((o) => !isText(o, 200))) errors.push(`${at}: an option is empty or longer than 200 characters`);
       if (new Set(options.map((o) => String(o).trim().toLowerCase())).size !== options.length) errors.push(`${at}: two options are the same`);
       if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= options.length) errors.push(`${at}: "correct" has to be the index of an option, counted from 0`);
+      if (q.points !== undefined && (!Number.isInteger(q.points) || q.points < 1 || q.points > 1000)) errors.push(`${at}: "points" has to be a whole number from 1 to 1000`);
       for (const kind of ['image', 'audio']) {
         if (q[kind] === undefined) continue;
         if (!MEDIA[kind].test(q[kind])) errors.push(`${at}: "${kind}" is not a supported file type`);

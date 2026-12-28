@@ -351,7 +351,7 @@ function draw(v: TvView): void {
     stageKey = key;
   }
   $('place').replaceChildren(...(v.question && v.tie ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
-    : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
+    : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of), v.place.worth ? `, ${t.points(v.place.worth)}` : ''] : v.phase === 'lobby' ? [] : [v.title]));
 
   const asking = v.question?.correct === undefined && ['question', 'locked', 'tiebreak'].includes(v.phase);
   $('count').hidden = !asking || !answering;

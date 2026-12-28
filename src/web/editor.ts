@@ -1,5 +1,5 @@
 import type { Question, Quiz, QuizFile, Round, RoundKind } from '../shared/types';
-import { cleanRules, LETTERS, MAX_OPTIONS, MIN_OPTIONS, problems, sortRounds } from '../shared/quiz';
+import { cleanRules, LETTERS, MAX_OPTIONS, MAX_POINTS, MIN_OPTIONS, problems, sortRounds } from '../shared/quiz';
 import { t } from '../shared/i18n';
 import { $, glide, h } from './dom';
 import { icon, type IconName } from './icons';
@@ -449,6 +449,10 @@ function questionForm(q: Question, r: Round): Node[] {
           type: 'checkbox', id: 'keep', checked: !!q.keepOrder,
           onchange: (e: Event) => change(() => { if ((e.target as HTMLInputElement).checked) q.keepOrder = true; else delete q.keepOrder; }),
         }), h('span', {}, t.editor.keepOrder)))),
+    ...(r.kind === 'tiebreak' ? [] : [field('points', t.editor.points, line('points', String(q.points ?? ''), 4, (v) => {
+      const n = Math.round(Number(v));
+      if (n > 0) q.points = Math.min(MAX_POINTS, n); else delete q.points;
+    }, { type: 'number', min: 1, max: MAX_POINTS, step: 1, placeholder: t.editor.pointsUnset, onchange: (e: Event) => { (e.target as HTMLInputElement).value = String(q.points ?? ''); } }), t.editor.pointsHelp)]),
     h('div', { class: 'two' }, mediaField(q, 'image'), mediaField(q, 'audio')),
     field('explain', t.editor.explain, area('explain', q.explain ?? '', 1000, 2, (v) => { if (v) q.explain = v; else delete q.explain; }), t.editor.explainHelp),
     field('note', t.editor.note, area('note', q.note ?? '', 2000, 2, (v) => { if (v) q.note = v; else delete q.note; }), t.editor.noteHelp),

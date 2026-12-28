@@ -219,7 +219,7 @@ function question(v: AdminView): Node[] {
   const all = Math.max(1, v.players.length);
   return [
     h('p', { class: 'muted' }, v.tie ? t.admin.tieFor(t.list(v.tie?.names ?? []))
-      : v.place ? t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf) : ''),
+      : v.place ? [t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf), v.place.worth ? `, ${t.points(v.place.worth)}` : ''] : ''),
     h('h2', {}, q.text),
     h('div', { class: 'opts' }, q.options.map((o, i) => h('div', { class: `opt c${i}${!quiet && q.correct === i ? ' right' : ''}` },
       h('i', { style: `width:${(100 * (counts[i] ?? 0)) / all}%` }), h('b', {}, LETTERS[i]), h('span', { 'data-text': t.admin.correct }, o), h('strong', {}, counts[i])))),
@@ -531,7 +531,7 @@ $('openTv').onclick = async () => {
   if (where === 'here') window.open('/tv', 'quiz-tv', 'popup,width=1280,height=720');
   else if (where === 'far') farDialog();
 };
-$('nobody').append(icon('people'));
+$('nobody').prepend(icon('people'));
 $<HTMLInputElement>('hide').checked = hidden;
 $('hide').onchange = () => {
   hidden = $<HTMLInputElement>('hide').checked;

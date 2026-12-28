@@ -433,7 +433,7 @@ export function canBack(g: Game): boolean {
   if (g.tie) return false;
   if (g.phase === 'score') return true;
   if (g.phase === 'review') return canHide(g) || unseenBefore(g, g.review.index) >= 0;
-  if (g.settings.scoring !== 'correct') return false;
+  if (g.settings.scoring === 'speed') return false;
   if (g.phase === 'locked') return true;
   if (g.settings.reveal === 'now') return false;
   // A question whose answer everybody has seen must not be opened again.
@@ -496,9 +496,18 @@ export function answer(g: Game, playerId: string, questionId: string, i: number,
   return true;
 }
 
+const worth = (it: Item): number => it.q.points ?? 1;
+
 function pointsFor(g: Game, it: Item, a: Answer | undefined): number {
   if (!a || a.i !== it.q.correct) return 0;
   if (g.settings.scoring === 'correct') return 1;
+  if (g.settings.scoring === 'question') return worth(it);
+  if (g.settings.scoring === 'difficulty') {
+    // Out of those who answered, so a player who joins later does not change the points of earlier questions.
+    const given = Object.values(g.answers[it.q.id] ?? {});
+    const wrong = given.filter((x) => x.i !== it.q.correct).length;
+    return given.length > 1 ? Math.round(100 + (900 * wrong) / (given.length - 1)) : 1000;
+  }
   const share = Math.min(1, Math.max(0, a.ms / ((it.limit || g.settings.limit) * 1000)));
   return Math.round(1000 * (1 - share / 2));
 }
@@ -633,6 +642,7 @@ const placeOf = (g: Game, index: number): Place | undefined => {
   return {
     round: it.round, no: it.no, of: it.of, total: index + 1, totalOf: g.items.length,
     roundNo: rounds.indexOf(it.roundId) + 1, roundOf: rounds.length,
+    ...(g.settings.scoring === 'question' && { worth: worth(it) }),
   };
 };
 
@@ -667,7 +677,11 @@ const placeNow = (g: Game, s: { index: number } | null): Place | undefined =>
     : g.phase === 'reviewIntro' ? (g.review.roundId ? placeOf(g, g.index) : undefined)
       : s && s.index >= 0 ? placeOf(g, s.index) : undefined;
 
-const maxPoints = (g: Game): number | undefined => (g.settings.scoring === 'correct' ? g.items.length : undefined);
+/** The most points one can have, where it is known beforehand. */
+const maxPoints = (g: Game): number | undefined => {
+  if (g.settings.scoring === 'correct') return g.items.length;
+  return g.settings.scoring === 'question' ? g.items.reduce((n, it) => n + worth(it), 0) : undefined;
+};
 
 type FromGame = Pick<AdminView,
   'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'tie'>;

@@ -78,6 +78,7 @@ Put `main` rounds first, then `extra`, then `tiebreak`.
 | `text` | The question, up to 600 characters |
 | `options` | 2 to 6 different options, up to 200 characters each |
 | `correct` | Index of the correct option **counted from 0** |
+| `points` | Optional points for the correct answer, 1 to 1000. Used only with `scoring` set to `question`, where a question without them has one point |
 | `explain` | Optional fun fact, shown to everyone with the answer |
 | `note` | Optional note only the quizmaster sees |
 | `keepOrder` | Optional, `true` keeps the options in order when shuffling is on. Use it for numbers and years |
@@ -95,7 +96,7 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | --- | --- |
 | `reveal` | Answers are shown at the `end`, after every `round`, or `now`, right after the question |
 | `auto` | Seconds after which a waiting answer shows by itself, `-1` = at once, `0` = on click |
-| `scoring` | `correct` = one point, `speed` = 500 to 1000 points by speed |
+| `scoring` | `correct` = one point, `question` = the `points` of the question, `speed` = 500 to 1000 points by speed, `difficulty` = 100 to 1000 points, more when fewer players are right |
 | `timed`, `limit` | Whether there is a time limit, and its seconds (3 to 600). `speed` always uses it |
 | `ready` | Seconds counted down before every question opens (up to 60), `0` = it opens at once |
 | `lead` | Shows the question before its options: seconds until they follow (up to 60), `-1` = on click, `0` = both at once |

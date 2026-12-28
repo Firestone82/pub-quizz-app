@@ -154,7 +154,7 @@ function joinForm(): Node {
 const wrong = (q: NonNullable<PhoneView['question']>, i: number, mine?: number): boolean => q.correct !== undefined && mine === i && q.correct !== i;
 
 function placeLine(v: PhoneView): Node | false {
-  return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of)));
+  return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of), v.place.worth ? `, ${t.points(v.place.worth)}` : ''));
 }
 
 /** A picture for a moment with nothing to read or to pick. */

@@ -41,7 +41,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 
 | Setting | Options |
 | --- | --- |
-| Points | One per correct answer, or 500 to 1000 by speed |
+| Points | One per correct answer, as many as the question has set in the editor, 500 to 1000 by speed, or 100 to 1000 by difficulty: the fewer players are right, the more they get |
 | Time per question | No limit, or answers lock after a set time |
 | Countdown before the question | Off, or 3 to 60 seconds. The question stays hidden until it ends; **Open now** skips the rest |
 | Show the question first | Off, or the options follow on a click or after 3 to 60 seconds. The time for answering starts with the options |
