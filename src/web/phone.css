@@ -1,9 +1,12 @@
 @import "./show.css";
 body { background: var(--fir2); color: var(--text); display: flex; flex-direction: column; min-height: 100%; height: auto; -webkit-text-size-adjust: 100%; }
-#bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--fir); font-size: 15px; }
+#bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 48px; flex: none; padding: 0 60px 0 16px; background: var(--fir); font-size: 15px; }
 #who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #state { flex: none; }
-#clock { position: sticky; top: 42px; z-index: 1; height: 52px; background: var(--fir); overflow: hidden; }
+#invite { position: fixed; top: 0; right: 4px; z-index: 2; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; background: none; color: var(--text); }
+body.off #invite { color: #fff; }
+.icon { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#clock { position: sticky; top: 48px; z-index: 1; height: 52px; background: var(--fir); overflow: hidden; }
 #clock i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform .1s linear; }
 #clock b { position: relative; display: grid; place-items: center; height: 100%; font: 700 32px/1 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; color: var(--text); text-shadow: 0 0 3px var(--fir), 0 0 8px var(--fir), 0 0 8px var(--fir); }
 #clock.held i { opacity: .45; }
@@ -65,5 +68,17 @@ form { display: grid; gap: 12px; }
 input { min-height: 56px; border: 1px solid var(--edge); border-radius: 10px; padding: 0 16px; font-size: 20px; background: #fff; color: var(--ink); width: 100%; }
 .go { min-height: 56px; background: var(--accent); color: var(--ink); font-weight: 700; }
 .take { min-height: 56px; border: 1px solid var(--edge); background: #fff; color: var(--ink); font-weight: 700; }
+dialog { width: min(420px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow: auto; border: 0; border-radius: 16px; padding: 20px; background: var(--fir); color: var(--text); text-align: center; }
+dialog[open] { display: grid; gap: 12px; animation: rise .25s ease-out; }
+dialog::backdrop { background: rgb(0 0 0 / .7); }
+.code svg { display: block; width: min(100%, 50vh); margin: 0 auto; border-radius: 12px; }
+dialog b { font-size: 20px; overflow-wrap: anywhere; }
+/* A phone held sideways has the code next to the text. */
+@media (orientation: landscape) and (max-height: 500px) {
+  dialog { width: min(680px, calc(100vw - 24px)); }
+  dialog[open] { grid-template-columns: auto 1fr; column-gap: 20px; align-content: center; }
+  .code { grid-row: 1 / 5; }
+  .code svg { width: min(44vw, calc(100vh - 70px)); }
+}
 .link { background: none; color: var(--text); text-decoration: underline; min-height: 44px; justify-self: start; padding: 0; }
 .error { background: var(--red); color: #fff; border-radius: 10px; padding: 10px 14px; }

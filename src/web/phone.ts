@@ -2,6 +2,7 @@ import type { FromPhone, PhoneView, ToPhone } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
 import { $, Countdown, dial, h, paint, pop, showDial, useLang } from './dom';
+import { icon } from './icons';
 
 const store = {
   get(key: string): string { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
@@ -25,6 +26,7 @@ let ws: WebSocket | null = null;
 let timer = 0;
 let wait = 300;
 let lastSeen = 0;
+let qr = { url: '', svg: '' };
 
 const send = (m: FromPhone): void => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 
@@ -81,6 +83,11 @@ function connect(): void {
       draw();
       clock.set(view.clock, m.now);
     }
+    if (m.t === 'qr') {
+      qr = { url: m.url, svg: m.svg };
+      if (invitation) invite();
+      draw();
+    }
     if (m.t === 'refused') leave(m.reason, m.taken);
     if (m.t === 'removed') leave(t.phone.removed);
   };
@@ -92,6 +99,28 @@ function connect(): void {
     wait = Math.min(wait * 1.6, 3000);
   };
 }
+
+let invitation: HTMLDialogElement | null = null;
+/** The code over the whole screen, so that the player can pass the game on to others. */
+function invite(): void {
+  invitation?.close();
+  if (!qr.svg) return;
+  const code = h('div', { class: 'code' });
+  // The markup comes from our own server, which draws it from the laptop's address.
+  code.innerHTML = qr.svg;
+  const d = h('dialog', { 'aria-labelledby': 'inviteTitle' },
+    h('h1', { id: 'inviteTitle' }, t.phone.inviteTitle), code,
+    h('b', {}, qr.url.replace(/^http:\/\/|\/$/g, '')),
+    h('p', {}, t.phone.inviteHelp),
+    h('button', { type: 'button', class: 'go', onclick: () => d.close() }, t.ui.close));
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  d.addEventListener('close', () => { d.remove(); if (invitation === d) invitation = null; });
+  invitation = d;
+  document.body.append(d);
+  d.showModal();
+}
+$('invite').append(icon('qr'));
+$('invite').onclick = invite;
 
 function leave(reason: string, isTaken = false): void {
   const old = ws;
@@ -214,6 +243,7 @@ function screen(v: PhoneView): Node[] {
       h('h1', {}, t.phone.inGame(v.name)),
       h('p', {}, t.phone.lobby(v.players)),
       h('p', {}, t.phone.sleep),
+      !!qr.svg && h('button', { type: 'button', class: 'go', onclick: invite }, t.phone.invite),
       h('button', { type: 'button', class: 'link', onclick: () => leave('') }, t.phone.rename),
     );
     case 'round': return [h('div', { class: 'mid center' },
@@ -261,7 +291,13 @@ function draw(): void {
   const shown = view?.question?.correct !== undefined;
   const mood = key !== drawnKey ? ' fresh' : shown && !drawnShown ? ' revealed' : drawnEarly && view?.phase !== 'preview' ? ' opened' : '';
   $('main').replaceChildren(h('div', { class: `screen${mood}` }, joining ? joinForm() : view ? screen(view) : mid(h('h1', {}, t.phone.connecting))));
-  if (key !== drawnKey) scrollTo(0, 0);
+  $('invite').hidden = joining || !qr.svg;
+  $('invite').setAttribute('aria-label', t.phone.invite);
+  if (key !== drawnKey) {
+    scrollTo(0, 0);
+    // Nobody may miss a question because of the code.
+    invitation?.close();
+  }
   drawnKey = key;
   drawnShown = shown;
   drawnEarly = view?.phase === 'preview';

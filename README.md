@@ -31,7 +31,7 @@ npm start
 
 1. The game page opens by itself. Pick a quiz and its rounds.
 2. Click **Open presentation** and choose **On this computer**, then move that window to the TV or projector. If the TV has its own notebook, choose **On another device** and open the address there.
-3. Players scan the QR code and enter a name.
+3. Players scan the QR code and enter a name. Every phone in the game can show the code to the next players.
 4. Click **Start game**, then go on with the big button, `→` or a slide clicker.
 5. At the end every phone shows its place and who is just ahead and just behind. **Export the results** saves a table for Excel with everybody's answers.
 

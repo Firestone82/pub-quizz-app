@@ -249,6 +249,8 @@ export type ToPhone =
   | { t: 'ping'; at: number }
   /** `taken`: the name is being played on another phone, which may be taken over. */
   | { t: 'refused'; reason: string; taken?: boolean }
+  /** The code that leads to the game, for the player to show to others. */
+  | { t: 'qr'; svg: string; url: string }
   | { t: 'removed' };
 
 export type FromPhone =

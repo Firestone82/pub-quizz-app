@@ -101,6 +101,7 @@ async function refreshQr(): Promise<void> {
   if (url !== qr.url) {
     qr = { url, svg: url ? await QRCode.toString(url, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' }) : '' };
     for (const sock of tvs.keys()) toTv(sock, { t: 'qr', ...qr });
+    for (const { sock } of phones.values()) toPhone(sock, { t: 'qr', ...qr });
   }
   broadcast();
 }
@@ -205,6 +206,7 @@ function onPhone(sock: WebSocket): void {
       }
       phones.set(id, { sock, seen: Date.now(), sent: '', ping: null });
       toPhone(sock, { t: 'ping', at: Date.now() });
+      toPhone(sock, { t: 'qr', ...qr });
       changed();
       return;
     }

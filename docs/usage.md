@@ -33,6 +33,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Sound:** plays from the presentation. The browser allows it after one click into that window.
 - **Players:** click a name to change it, `Enter` or a click elsewhere keeps it and `Esc` does not. The bin removes one player, **Remove all** everybody.
 - **Export:** after the game, **Export the results** on the game page saves a table for Excel with the ranking and everybody's answers.
+- **Passing the game on:** every phone in the game has the QR code too, under the icon at the top. A player shows it to the next ones and they can do the same, so nobody has to queue at the screen. The code closes by itself when the next question comes.
 - **Results:** every phone shows the player's place and points, and who is just ahead and just behind.
 - **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
 - **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
