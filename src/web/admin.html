@@ -8,11 +8,10 @@
 </head>
 <body>
 <header>
-  <h1 id="title">Quiz</h1>
+  <h1 id="title" hidden></h1>
   <div id="tabs" role="navigation" data-t-aria-label="ui.parts"></div>
   <span id="tvState" role="status"></span>
   <button type="button" id="showQr"></button>
-  <button type="button" id="farTv" data-t="admin.far"></button>
   <button type="button" id="openTv" data-t="admin.open"></button>
 </header>
 <div id="lost" data-t="admin.lost" hidden></div>
@@ -44,7 +43,7 @@
       <thead><tr><th></th><th data-t="admin.player"></th><th data-t="admin.answer"></th><th class="num" data-t="admin.points"></th><th class="num" data-t="admin.ping"></th><th><span class="sr" data-t="admin.actions"></span></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
-    <p id="nobody"><span data-t="admin.nobody"></span> <b id="addr"></b>.</p>
+    <div id="nobody" role="img" data-t-aria-label="admin.nobody"></div>
   </section>
 </div>
 <main id="settings" hidden></main>

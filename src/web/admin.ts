@@ -4,7 +4,7 @@ import { LANGUAGES, lang, t } from '../shared/i18n';
 import { $, Countdown, glide, h } from './dom';
 import { icon } from './icons';
 import { changedCount, rulesForm } from './rules';
-import { ask, busy, drawTabs, reason, send as upload, sure, toast } from './ui';
+import { ask, block, blocked, busy, drawTabs, reason, send as upload, sure, toast } from './ui';
 
 let ws: WebSocket;
 let view: AdminView | null = null;
@@ -78,7 +78,9 @@ function lobby(v: AdminView): Node {
   const playable = v.rounds.filter((r) => r.count);
   const load = h('button', { type: 'button', class: 'btn', id: 'import', onclick: () => $('importFile').click() }, t.admin.importQuiz);
   const all = (on: boolean, id: string, label: string): Node => h('button', {
-    type: 'button', class: 'btn', id, disabled: playable.every((r) => r.chosen === on), onclick: () => void send({ t: 'rounds', on }),
+    type: 'button', class: 'btn', id,
+    ...blocked(!playable.length ? t.admin.why.nothingToPlay : !playable.every((r) => r.chosen === on) ? '' : on ? t.admin.why.allPicked : t.admin.why.nonePicked),
+    onclick: () => void send({ t: 'rounds', on }),
   }, label);
   if (!v.quizzes.length) {
     return h('div', { class: 'warn' }, t.admin.noQuiz, h('a', { href: '/editor' }, t.admin.createOne), h('div', { class: 'row' }, load));
@@ -119,9 +121,9 @@ async function importQuiz(source: File): Promise<void> {
 /** Tells how the rules differ from those in the quiz file, and offers to keep them there or to go back. */
 function origin(v: AdminView): Node {
   const n = changedCount(v.rules, v.defaults);
-  const save = h('button', { type: 'button', class: 'btn gold', id: 'saveRules', disabled: !n, onclick: () => void send({ t: 'saveRules' }, save, t.admin.rulesSaved) }, t.admin.saveRules);
+  const save = h('button', { type: 'button', class: 'btn gold', id: 'saveRules', ...blocked(n ? '' : t.admin.rulesDiffer(0)), onclick: () => void send({ t: 'saveRules' }, save, t.admin.rulesSaved) }, t.admin.saveRules);
   const reset = h('button', {
-    type: 'button', class: 'btn', id: 'resetRules', disabled: !n,
+    type: 'button', class: 'btn', id: 'resetRules', ...blocked(n ? '' : t.admin.rulesDiffer(0)),
     onclick: async () => {
       const before = v.rules;
       if (await send({ t: 'resetRules' }, reset)) toast(t.admin.rulesReset, { action: { label: t.ui.undo, run: () => setRules(before, t.admin.rulesBack) } });
@@ -296,9 +298,8 @@ function drawPlayers(v: AdminView): void {
   const moved = [...$('rows').children].some((tr, i) => tr !== known[i]);
   if (moved) glide(() => [...$('rows').children] as HTMLElement[], () => fillRows(list, v, quiet), undefined, 350);
   else fillRows(list, v, quiet);
-  $<HTMLButtonElement>('removeAll').disabled = !v.players.length;
+  block($<HTMLButtonElement>('removeAll'), v.players.length ? '' : t.admin.nobody);
   $('nobody').hidden = list.length > 0;
-  $('addr').textContent = v.url.replace(/^http:\/\/|\/$/g, '') || t.admin.noAddress;
 }
 
 function fillRows(list: AdminPlayer[], v: AdminView, quiet: boolean): void {
@@ -410,15 +411,15 @@ function draw(v: AdminView): void {
     stageKey = key;
   }
   $('title').textContent = v.title;
-  // The settings name the quiz right above its rules.
-  $('title').hidden = inSettings();
+  // Before the game the quiz is named in the choice below, and the settings name it right above its rules.
+  $('title').hidden = inSettings() || v.phase === 'lobby';
   drawPause((v.clock ?? v.auto)?.left !== undefined);
   // The code is there all the time anyway.
-  $<HTMLButtonElement>('showQr').disabled = v.phase === 'lobby' || v.config.qr === 'always';
+  block($<HTMLButtonElement>('showQr'), v.phase === 'lobby' ? t.admin.why.qrLobby : v.config.qr === 'always' ? t.admin.why.qrAlways : '');
   $('showQr').textContent = qrShown ? t.admin.hideQr : t.admin.showQr;
-  $('tvState').textContent = !v.tv.count ? t.admin.tvClosed : v.tv.blocked ? t.admin.tvMuted : v.tv.far ? t.admin.tvFar : t.admin.tvOn;
+  $('tvState').textContent = !v.tv.count ? '' : v.tv.blocked ? t.admin.tvMuted : v.tv.far ? t.admin.tvFar : t.admin.tvOn;
   drawFar?.();
-  $('tvState').className = v.tv.count && !v.tv.blocked ? '' : 'alarm';
+  $('tvState').className = v.tv.blocked ? 'alarm' : '';
   $('openTv').className = v.tv.count ? '' : 'gold';
 
   drawPlayers(v);
@@ -429,13 +430,23 @@ function draw(v: AdminView): void {
 
   const canStart = players.length > 0 && v.rounds.some((r) => r.chosen);
   $('next').textContent = nextLabel(v);
-  $<HTMLButtonElement>('next').disabled = v.phase === 'lobby' && !canStart;
+  const missing = v.phase !== 'lobby' || canStart ? '' : !v.quizzes.length ? t.admin.noQuiz.trim() : !players.length ? t.admin.needPlayers : t.admin.needRound;
+  block($<HTMLButtonElement>('next'), missing);
   const idle = v.phase === 'lobby' || v.phase === 'final';
   $('back').hidden = $('finish').hidden = idle;
   $('skip').hidden = !v.canSkip;
-  $<HTMLButtonElement>('back').disabled = !v.canBack;
+  block($<HTMLButtonElement>('back'), idle || v.canBack ? '' : whyNoBack(v));
   $('hint').textContent = v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
-    : v.phase !== 'lobby' ? '' : !players.length ? t.admin.needPlayers : !canStart ? t.admin.needRound : '';
+    : missing;
+}
+
+/** Follows canBack() on the server. */
+function whyNoBack(v: AdminView): string {
+  const why = t.admin.why;
+  if (v.tie) return why.backTie;
+  const first = v.place?.total === 1 && ['round', 'ready', 'preview', 'question'].includes(v.phase);
+  if (first || v.phase === 'review') return why.backFirst;
+  return v.settings.scoring === 'speed' ? why.backSpeed : why.backSeen;
 }
 
 let pauseShown: boolean | null = null;
@@ -485,7 +496,7 @@ $('showQr').onclick = () => void send({ t: 'qr', on: !view?.qrShown }, $('showQr
 $('more').onclick = () => void send({ t: 'extend', seconds: 10 }, $('more'), t.admin.added);
 /** Redraws the open dialog about another device. */
 let drawFar: (() => void) | null = null;
-$('farTv').onclick = () => {
+function farDialog(): void {
   const address = h('b', { class: 'address' });
   const state = h('p', { role: 'status' });
   const copy = h('button', { type: 'button', class: 'btn gold', onclick: async () => {
@@ -496,7 +507,7 @@ $('farTv').onclick = () => {
     h('form', { method: 'dialog' }, copy, h('button', { class: 'btn' }, t.ui.close)));
   drawFar = () => {
     address.textContent = view?.url ? `${view.url}tv` : t.admin.noNetwork;
-    copy.disabled = !view?.url;
+    block(copy, view?.url ? '' : t.admin.noNetwork);
     const { count = 0, far = 0 } = view?.tv ?? {};
     state.className = far ? 'on' : 'muted';
     state.textContent = !far ? t.admin.farWaiting : count > far ? t.admin.farBoth : t.admin.farOn;
@@ -511,8 +522,16 @@ $('farTv').onclick = () => {
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   document.body.append(d);
   d.showModal();
+}
+$('openTv').onclick = async () => {
+  const where = await ask(t.admin.openTitle, t.admin.openText, [
+    { value: 'here', label: t.admin.openHere, kind: 'gold', hint: t.admin.openHereHint },
+    { value: 'far', label: t.admin.far, kind: '', hint: t.admin.farHint },
+  ]);
+  if (where === 'here') window.open('/tv', 'quiz-tv', 'popup,width=1280,height=720');
+  else if (where === 'far') farDialog();
 };
-$('openTv').onclick = () => { window.open('/tv', 'quiz-tv', 'popup,width=1280,height=720'); };
+$('nobody').append(icon('people'));
 $<HTMLInputElement>('hide').checked = hidden;
 $('hide').onchange = () => {
   hidden = $<HTMLInputElement>('hide').checked;

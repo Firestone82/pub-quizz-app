@@ -32,12 +32,14 @@
 .thumb { max-width: 260px; max-height: 180px; border-radius: 8px; display: block; }
 .next { border-top: 1px solid #cfdcd5; padding-top: 12px; }
 
-#people { background: #f5f9f7; border-left: 1px solid #cfdcd5; padding: 16px 20px; overflow: auto; }
+#people { display: flex; flex-direction: column; background: #f5f9f7; border-left: 1px solid #cfdcd5; padding: 16px 20px; overflow: auto; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 6px; }
 .head h2 { font-size: 26px; }
 #answered { flex: 1; font-weight: 700; }
 .toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding: 4px 12px; margin-bottom: 10px; background: #e6efea; border-radius: 10px; }
-.scroll { overflow-x: auto; }
+.scroll { flex: none; overflow-x: auto; }
+#nobody { flex: 1; min-height: 160px; display: grid; place-items: center; color: #9db5a9; }
+#nobody .icon { width: 96px; height: 96px; stroke-width: 1.4; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { text-align: start; font-size: 14px; color: #3f5449; padding: 4px 10px 4px 0; }
 td { padding: 6px 10px 6px 0; border-top: 1px solid #cfdcd5; height: 50px; }

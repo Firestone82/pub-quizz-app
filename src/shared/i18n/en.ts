@@ -176,7 +176,9 @@ export const en = {
   admin: {
     title: 'Quiz control',
     open: 'Open presentation',
-    far: 'On another device',
+    openTitle: 'Where to open the presentation?', openText: 'Choose the device connected to the TV or projector.',
+    openHere: 'On this computer', openHereHint: 'It opens in a new window, drag it to the TV or projector.',
+    far: 'On another device', farHint: 'You get the address to open in its browser.',
     farTitle: 'Presentation on another device',
     farText: 'Open this address in the browser of the other device, for example a notebook at the TV. It has to be on the same Wi-Fi.',
     farHelp: 'Then click into the page once for full screen and sound. Turn off sleep on that device. You keep running the game from here.',
@@ -196,8 +198,14 @@ export const en = {
     points: 'Points',
     ping: 'Ping',
     remove: 'Remove',
-    nobody: 'Nobody has joined yet. Players scan the QR code on the presentation or open',
-    noAddress: 'the address of the game',
+    nobody: 'Nobody has joined yet.',
+    /** Why a button is switched off. */
+    why: {
+      qrLobby: 'Before the game the QR code is on the presentation all the time.', qrAlways: 'The settings keep the QR code on the presentation all the time.',
+      nothingToPlay: 'The quiz has no finished questions yet.', allPicked: 'All rounds are already selected.', nonePicked: 'No round is selected.',
+      backFirst: 'This is the start, there is nothing to go back to.', backTie: 'There is no going back in a tiebreak.',
+      backSpeed: 'With points by speed a question cannot be opened again.', backSeen: 'Everybody has seen the answer, so the question cannot be opened again.',
+    },
     notRunning: 'The game is not running on this computer, nothing happened.',
     notNow: 'This cannot be done now.',
     settingsSaved: 'Settings saved',
@@ -281,7 +289,6 @@ export const en = {
     removeText: 'Their answers and points will be deleted too. They can join again but start from zero.',
     removed: (name: string): string => `${name} has been removed`,
     upcoming: 'Next: ',
-    tvClosed: 'The presentation is not open',
     tvMuted: 'The presentation has no sound, click into it',
     tvOn: 'The presentation is on',
     tvFar: 'The presentation is on another device',
@@ -314,6 +321,8 @@ export const en = {
 
   editor: {
     title: 'Quiz editor',
+    nothingToUndo: 'Nothing to undo yet.', nothingToRedo: 'Nothing to redo.',
+    needQuiz: 'Create a quiz first.', fewOptions: (n: number): string => `A question needs at least ${n} options.`,
     undo: 'Undo', undoKey: 'Undo (Ctrl+Z)', redo: 'Redo', redoKey: 'Redo (Ctrl+Y)',
     tree: 'Rounds and questions',
     more: 'More actions with the quiz',

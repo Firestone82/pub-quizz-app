@@ -4,7 +4,7 @@ import { t } from '../shared/i18n';
 import { $, glide, h } from './dom';
 import { icon, type IconName } from './icons';
 import { rulesForm } from './rules';
-import { busy, drawTabs, dropdown, reason, send, sure, toast, type Toast } from './ui';
+import { block, blocked, busy, drawTabs, dropdown, reason, send, sure, toast, type Toast } from './ui';
 
 const newId = (): string => crypto.randomUUID().slice(0, 8);
 
@@ -52,8 +52,8 @@ function change(edit: () => void, field = ''): void {
 }
 
 function drawHistory(): void {
-  $<HTMLButtonElement>('undo').disabled = !past.length;
-  $<HTMLButtonElement>('redo').disabled = !future.length;
+  block($<HTMLButtonElement>('undo'), past.length ? '' : t.editor.nothingToUndo);
+  block($<HTMLButtonElement>('redo'), future.length ? '' : t.editor.nothingToRedo);
 }
 
 function changed(): void {
@@ -386,7 +386,7 @@ function optionRow(q: Question, i: number): Node {
     line(`opt${i}`, q.options[i] ?? '', 200, (v) => { q.options[i] = v; }, { 'aria-label': t.editor.option(letter) }),
     h('label', {}, radio, h('span', {}, q.correct === i ? t.editor.right : t.editor.mark)),
     h('button', {
-      type: 'button', class: 'btn', title: t.editor.removeOption(letter), 'aria-label': t.editor.removeOption(letter), disabled: q.options.length <= MIN_OPTIONS,
+      type: 'button', class: 'btn', title: t.editor.removeOption(letter), 'aria-label': t.editor.removeOption(letter), ...blocked(q.options.length <= MIN_OPTIONS ? t.editor.fewOptions(MIN_OPTIONS) : ''),
       onclick: () => {
         const text = q.options[i];
         change(() => {
@@ -556,7 +556,7 @@ function drawFiles(): void {
   const here = files.find((f) => f.file === file);
   if (here) here.title = quiz.title || t.quiz;
   $('file').replaceChildren(...(files.length ? files.map((f) => h('option', { value: f.file, selected: f.file === file }, `${f.title} (${f.file})`)) : [h('option', {}, t.editor.noQuiz)]));
-  for (const id of ['copy', 'remove', 'export']) $<HTMLButtonElement>(id).disabled = !file;
+  for (const id of ['copy', 'remove', 'export']) block($<HTMLButtonElement>(id), file ? '' : t.editor.needQuiz);
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -609,7 +609,7 @@ async function open(wanted = ''): Promise<void> {
   stuck = false;
   $<HTMLInputElement>('title').value = quiz.title;
   $<HTMLInputElement>('title').disabled = !file;
-  $<HTMLButtonElement>('addRound').disabled = $<HTMLButtonElement>('quizRules').disabled = !file;
+  for (const id of ['addRound', 'quizRules']) block($<HTMLButtonElement>(id), file ? '' : t.editor.needQuiz);
   drawHistory();
   $<HTMLInputElement>('search').value = '';
   history.replaceState(null, '', file ? `?file=${encodeURIComponent(file)}` : location.pathname);

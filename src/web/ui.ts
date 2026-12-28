@@ -121,6 +121,51 @@ export function dropdown(button: HTMLElement, menu: HTMLElement): void {
   });
 }
 
+// ---------- tips ----------
+const tip = h('div', { id: 'tip', role: 'tooltip', popover: 'manual' });
+let tipFor: HTMLElement | null = null;
+
+function showTip(el: HTMLElement | null): void {
+  tipFor = el;
+  if (!el) { if (tip.isConnected) tip.hidePopover(); return; }
+  tip.textContent = el.dataset.tip ?? '';
+  if (!tip.isConnected) document.body.append(tip);
+  // Shown again it gets on top of a dialog opened meanwhile.
+  tip.hidePopover();
+  tip.showPopover();
+  const at = el.getBoundingClientRect();
+  const own = tip.getBoundingClientRect();
+  const above = at.top - own.height - 8;
+  tip.style.left = `${Math.max(8, Math.min(innerWidth - own.width - 8, at.left + (at.width - own.width) / 2))}px`;
+  tip.style.top = `${above >= 8 ? above : at.bottom + 8}px`;
+}
+
+/** A disabled control gets no mouse events, so its reason is looked up from what lies under it. */
+document.addEventListener('pointermove', (e) => {
+  const under = e.target as Element;
+  const hit = [...under.querySelectorAll<HTMLElement>('[data-tip]:disabled')].find((el) => {
+    const r = el.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+  });
+  const el = hit ?? under.closest<HTMLElement>('[data-tip]:not(:disabled)');
+  if (el !== tipFor) showTip(el);
+});
+document.documentElement.addEventListener('pointerleave', () => showTip(null));
+document.addEventListener('scroll', () => { if (tipFor) showTip(null); }, true);
+// The control may be redrawn or switched on while the mouse rests on it.
+setInterval(() => { if (tipFor && (!tipFor.isConnected || !tipFor.dataset.tip)) showTip(null); }, 250);
+
+/** Switches a control off and says why when the mouse is over it; without a reason it is on. */
+export function block(el: HTMLButtonElement, reason: string): void {
+  el.disabled = !!reason;
+  if (el.dataset.tip === (reason || undefined)) return;
+  if (reason) { el.dataset.tip = reason; el.setAttribute('aria-description', reason); }
+  else { delete el.dataset.tip; el.removeAttribute('aria-description'); }
+  if (el === tipFor) showTip(reason ? el : null);
+}
+/** The same for a control that is just being created. */
+export const blocked = (reason: string): Record<string, unknown> => ({ disabled: !!reason, 'data-tip': reason || undefined, 'aria-description': reason || undefined });
+
 // ---------- progress ----------
 /** Why a request to the server failed, in words. */
 export const reason = (e: unknown): string => (e instanceof TypeError ? t.editor.checkRunning : (e as Error).message);

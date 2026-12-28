@@ -30,7 +30,7 @@ npm start
 ## Play
 
 1. The game page opens by itself. Pick a quiz and its rounds.
-2. Click **Open presentation** and move that window to the TV or projector. If the TV has its own notebook, click **On another device** and open the address there.
+2. Click **Open presentation** and choose **On this computer**, then move that window to the TV or projector. If the TV has its own notebook, choose **On another device** and open the address there.
 3. Players scan the QR code and enter a name.
 4. Click **Start game**, then go on with the big button, `→` or a slide clicker.
 

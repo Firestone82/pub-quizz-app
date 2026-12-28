@@ -175,7 +175,9 @@ export const cs: Messages = {
   admin: {
     title: 'Ovládání kvízu',
     open: 'Otevřít prezentaci',
-    far: 'Na jiném zařízení',
+    openTitle: 'Kde otevřít prezentaci?', openText: 'Vyber zařízení, které je připojené k televizi nebo projektoru.',
+    openHere: 'Na tomhle počítači', openHereHint: 'Otevře se v novém okně, to přetáhni na televizi nebo projektor.',
+    far: 'Na jiném zařízení', farHint: 'Ukáže se adresa, kterou na něm otevřeš v prohlížeči.',
     farTitle: 'Prezentace na jiném zařízení',
     farText: 'Tuhle adresu otevři v prohlížeči druhého zařízení, třeba notebooku u televize. Musí být na stejné Wi-Fi.',
     farHelp: 'Pak do stránky jednou klikni kvůli celé obrazovce a zvuku. Na tom zařízení vypni uspávání. Hru dál ovládáš odsud.',
@@ -195,8 +197,13 @@ export const cs: Messages = {
     points: 'Body',
     ping: 'Ping',
     remove: 'Odebrat',
-    nobody: 'Zatím se nikdo nepřipojil. Hráči naskenují QR kód na prezentaci nebo otevřou',
-    noAddress: 'adresu hry',
+    nobody: 'Zatím se nikdo nepřipojil.',
+    why: {
+      qrLobby: 'Před začátkem hry je QR kód na prezentaci pořád.', qrAlways: 'QR kód je podle nastavení na prezentaci pořád.',
+      nothingToPlay: 'V kvízu zatím nejsou hotové otázky.', allPicked: 'Všechna kola už jsou označená.', nonePicked: 'Žádné kolo není označené.',
+      backFirst: 'Tohle je začátek, není se kam vrátit.', backTie: 'V rozstřelu se vracet nedá.',
+      backSpeed: 'Při bodech podle rychlosti se otázka znovu otevřít nedá.', backSeen: 'Odpověď už všichni viděli, otázka se znovu otevřít nedá.',
+    },
     notRunning: 'Hra na počítači neběží, nic se nestalo.',
     notNow: 'Tohle teď nejde provést.',
     settingsSaved: 'Nastavení uloženo',
@@ -281,7 +288,6 @@ export const cs: Messages = {
     removeText: 'Smažou se i jeho odpovědi a body. Připojit se může znovu, ale začne od nuly.',
     removed: (name) => `Hráč ${name} je odebraný`,
     upcoming: 'Následuje: ',
-    tvClosed: 'Prezentace není otevřená',
     tvMuted: 'Prezentace běží bez zvuku, klikni do ní',
     tvOn: 'Prezentace běží',
     tvFar: 'Prezentace běží na jiném zařízení',
@@ -314,6 +320,8 @@ export const cs: Messages = {
 
   editor: {
     title: 'Editor kvízu',
+    nothingToUndo: 'Zatím není co vrátit.', nothingToRedo: 'Nic vráceného tu není.',
+    needQuiz: 'Nejdřív vytvoř kvíz.', fewOptions: (n) => `Otázka musí mít aspoň ${n} možnosti.`,
     undo: 'Zpět', undoKey: 'Zpět (Ctrl+Z)', redo: 'Znovu', redoKey: 'Znovu (Ctrl+Y)',
     tree: 'Kola a otázky',
     more: 'Další akce s kvízem',
