@@ -119,6 +119,7 @@ export const cs: Messages = {
     yourPlace: 'Tvoje umístění',
     place: (n) => `${n}.`,
     before: 'Předtím', after: 'Teď',
+    near: 'Hráči kolem tebe',
     congratulations: 'Gratulujeme k vítězství!',
   },
 

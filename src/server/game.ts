@@ -827,7 +827,11 @@ export function phoneView(g: Game, playerId: string): PhoneView {
     }
   }
   if (g.phase === 'final') {
-    const row = ranking(g).find((r) => r.id === playerId);
+    const rows = ranking(g);
+    const at = rows.findIndex((r) => r.id === playerId);
+    const row = rows[at];
+    // Without the ids, which are what a phone proves itself with.
+    if (row && rows.length > 1) view.near = rows.slice(Math.max(0, at - 1), at + 2).map((r) => ({ name: r.name, points: r.points, rank: r.rank, ...(r === row && { me: true }) }));
     view.points = row?.points;
     view.rank = row?.rank;
     const round = g.settings.standings === 'round';

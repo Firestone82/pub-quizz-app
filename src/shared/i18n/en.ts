@@ -120,6 +120,7 @@ export const en = {
     yourPlace: 'Your place',
     place: (n: number): string => ordinal(n),
     before: 'Before', after: 'After',
+    near: 'Players around you',
     congratulations: 'Congratulations, you won!',
   },
 

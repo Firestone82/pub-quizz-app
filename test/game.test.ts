@@ -836,3 +836,21 @@ test('points of a question are kept only when they make sense', () => {
   const clean = (points: unknown): number | undefined => cleanQuiz({ rounds: [{ questions: [{ ...q('a'), points }] }] }, () => 'id').rounds[0]?.questions[0]?.points;
   assert.deepEqual([undefined, 0, -2, 'x', 3, 5000].map(clean), [undefined, undefined, undefined, undefined, 3, 1000]);
 });
+
+test('the results on a phone show who is just ahead and just behind', () => {
+  const names = ['Ann', 'Bob', 'Cid', 'Dan'];
+  const game = begin({}, names);
+  step(game);
+  names.slice(0, 3).forEach((n) => g.answer(game, n, 'q1', 0, 1));
+  step(game);
+  names.slice(0, 2).forEach((n) => g.answer(game, n, 'q2', 1, 1));
+  step(game, 2);
+  g.answer(game, 'Ann', 'q3', 2, 1);
+  assert.equal(g.phoneView(game, 'Ann').near, undefined, 'not before the end');
+  finish(game);
+  const near = (n: string): string | undefined => g.phoneView(game, n).near?.map((r) => `${r.rank} ${r.name} ${r.points}${r.me ? ' me' : ''}`).join(', ');
+  assert.equal(near('Ann'), '1 Ann 3 me, 2 Bob 2');
+  assert.equal(near('Cid'), '2 Bob 2, 3 Cid 1 me, 4 Dan 0');
+  assert.equal(near('Dan'), '3 Cid 1, 4 Dan 0 me');
+  assert.ok(g.phoneView(game, 'Bob').near?.every((r) => !('id' in r)), 'an id would let one play for another');
+});

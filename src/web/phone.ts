@@ -238,7 +238,9 @@ function screen(v: PhoneView): Node[] {
           v.before !== undefined && [place('old', t.phone.before, v.before), h('i', { 'aria-hidden': 'true' }, '→')],
           place('new', v.before === undefined ? '' : t.phone.after, v.rank)),
         h('h1', {}, v.maxPoints ? t.pointsOf(v.points ?? 0, v.maxPoints) : t.points(v.points ?? 0)),
-        v.rank === 1 && h('p', {}, t.phone.congratulations))];
+        v.rank === 1 && h('p', {}, t.phone.congratulations),
+        v.near && h('ol', { class: 'near', 'aria-label': t.phone.near }, v.near.map((r) => h('li', { class: r.me ? 'me' : '', 'aria-current': r.me && 'true' },
+          h('span', {}, t.phone.place(r.rank)), h('span', {}, r.name), h('span', {}, r.points.toLocaleString(t.locale))))))];
     }
     default: return questionScreen(v);
   }
