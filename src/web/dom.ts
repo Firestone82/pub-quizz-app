@@ -1,4 +1,4 @@
-import { setLang, textAt } from '../shared/i18n';
+import { setLang, t, textAt } from '../shared/i18n';
 import type { Clock } from '../shared/types';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -55,6 +55,38 @@ export class Countdown {
 /** A short bounce for a number that has just changed. */
 export function pop(el: HTMLElement): void {
   if (!calm()) el.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+function shape(tag: string, props: Record<string, string | number>, ...children: Node[]): SVGElement {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(props)) el.setAttribute(k, String(v));
+  el.append(...children);
+  return el;
+}
+
+/** The clock that runs down until the options appear, with the time below it. Without `timed` it only says they are coming. */
+export function dial(timed: boolean): HTMLElement {
+  if (!timed) return h('p', { class: 'dial' }, t.optionsSoon);
+  const ticks = Array.from({ length: 12 }, (_, i) => shape('line', { x1: 50, y1: 13, x2: 50, y2: i % 3 ? 17 : 20, class: 'tick', transform: `rotate(${i * 30} 50 50)` }));
+  return h('div', { class: 'dial', id: 'dial', role: 'timer' }, h('p', {}, t.optionsIn),
+    shape('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+      shape('circle', { cx: 50, cy: 50, r: 45, class: 'rim' }),
+      shape('circle', { cx: 50, cy: 50, r: 45, class: 'rest', pathLength: 1, transform: 'rotate(-90 50 50)' }),
+      ...ticks, shape('line', { x1: 50, y1: 54, x2: 50, y2: 22, class: 'hand' }), shape('circle', { cx: 50, cy: 50, r: 4, class: 'hub' })),
+    h('b', {}), h('p', { class: 'held' }, t.tv.paused));
+}
+
+/** Moves the hand of the clock, if there is one on the page. */
+export function showDial(left: number | null, share: number, paused: boolean): void {
+  const el = document.getElementById('dial');
+  if (!el) return;
+  el.querySelector('.rest')?.setAttribute('stroke-dasharray', `${share} 2`);
+  // Both the hand and the ring go round clockwise and meet at the top.
+  el.querySelector('.rest')?.setAttribute('transform', `rotate(${270 - 360 * share} 50 50)`);
+  el.querySelector('.hand')?.setAttribute('transform', `rotate(${360 * (1 - share)} 50 50)`);
+  (el.querySelector('b') as HTMLElement).textContent = t.phone.secondsLeft(Math.max(1, left ?? 1));
+  el.classList.toggle('stopped', paused);
 }
 
 export const calm = (): boolean => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;

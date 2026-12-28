@@ -1,7 +1,7 @@
 import type { FromPhone, PhoneView, ToPhone } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, h, pop, useLang } from './dom';
+import { $, Countdown, dial, h, pop, showDial, useLang } from './dom';
 
 const store = {
   get(key: string): string { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
@@ -40,8 +40,7 @@ const clock = new Countdown((left, share, paused) => {
   box.hidden = left === null || joining || !!ready;
   if (view?.phase === 'preview' && !joining) {
     box.hidden = true;
-    const soon = document.getElementById('soon');
-    if (soon) soon.textContent = t.optionsIn(left, paused);
+    showDial(left, share, paused);
     return;
   }
   if (ready) {
@@ -161,13 +160,11 @@ function placeLine(v: PhoneView): Node | false {
 /** A picture for a moment with nothing to read or to pick. */
 const cheers = (): Node => $<HTMLTemplateElement>('cheers').content.cloneNode(true);
 
-/** What has just been gained next to the total, which is left out when it would give the winner away. */
+/** The total with what has just been gained. The total is left out when it would give the winner away. */
 function tally(v: PhoneView): Node {
-  const gained = v.gained ?? 0;
-  const cell = (kind: string, label: string, value: string, unit: string): Node => h('div', { class: kind }, h('span', {}, label), h('b', {}, value), h('small', {}, unit));
   return h('div', { class: 'tally' },
-    cell(`gain${gained ? '' : ' none'}`, t.phone.thisQuestion, `+${gained.toLocaleString(t.locale)}`, t.phone.unit(gained)),
-    v.points !== undefined && cell('total', t.phone.total, v.points.toLocaleString(t.locale), t.phone.unit(v.points)));
+    v.points !== undefined && [h('span', {}, t.phone.total), h('b', {}, t.points(v.points))],
+    h('small', {}, t.phone.gained(v.gained ?? 0)));
 }
 
 function questionScreen(v: PhoneView): Node[] {
@@ -191,7 +188,7 @@ function questionScreen(v: PhoneView): Node[] {
     v.tie ? h('p', { class: 'place' }, h('span', {}, t.phone.tiebreak), h('span', {}, t.phone.tieRule)) : placeLine(v) || h('span'),
     h('h2', { class: 'q' }, q.text),
     ...(q.media && !shown ? [h('p', { class: 'media' }, t.phone.media[q.media])] : []),
-    ...(early ? [h('p', { id: 'soon' })] : []),
+    ...(early ? [dial(!!v.clock)] : []),
     h('div', { class: `opts${fixed ? ' closed' : ''}${shown ? ' shown' : ''}` }, q.options.map((o, i) => h('button', {
       type: 'button', disabled: fixed, class: `c${i}${mine === i ? ' mine' : ''}${wrong(q, i, mine) ? ' wrong' : ''}${q.correct === i ? ' right' : ''}`, 'aria-pressed': String(mine === i),
       onclick: () => {

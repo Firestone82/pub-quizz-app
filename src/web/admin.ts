@@ -4,7 +4,7 @@ import { LANGUAGES, lang, t } from '../shared/i18n';
 import { $, Countdown, glide, h } from './dom';
 import { icon } from './icons';
 import { changedCount, rulesForm } from './rules';
-import { ask, askText, busy, drawTabs, sure, toast } from './ui';
+import { ask, busy, drawTabs, sure, toast } from './ui';
 
 let ws: WebSocket;
 let view: AdminView | null = null;
@@ -243,7 +243,7 @@ function nextLabel(v: AdminView): string {
     case 'round': return text.first;
     case 'ready': return text.now;
     case 'preview': return text.options;
-    case 'question': return limitOf(v.settings) ? text.lock : v.settings.reveal === 'now' ? text.reveal : onward;
+    case 'question': return limitOf(v.settings) && !(v.settings.auto < 0 && v.settings.reveal === 'now') ? text.lock : v.settings.reveal === 'now' ? text.reveal : onward;
     case 'locked': return v.settings.reveal === 'now' ? text.reveal : onward;
     case 'reveal': return onward;
     case 'score': return v.last ? text.results : v.after === 'rest' ? text.rest : v.reviewing || !lastAll ? text.round : onward;
@@ -255,19 +255,23 @@ function nextLabel(v: AdminView): string {
 }
 
 // ---------- players ----------
-interface Row { tr: HTMLTableRowElement; cells: HTMLTableCellElement[]; box: HTMLInputElement; buttons: HTMLButtonElement[]; shown: string }
+interface Row { tr: HTMLTableRowElement; cells: HTMLTableCellElement[]; name: HTMLButtonElement; bin: HTMLButtonElement; shown: string }
 const rows = new Map<string, Row>();
 
 /** Rows are updated in place, so a click on a button never lands on a row that was just redrawn. */
 function drawPlayers(v: AdminView): void {
   const quiet = hidden && v.phase !== 'final';
   const list = quiet ? [...v.players].sort((a, b) => a.name.localeCompare(b.name, t.locale)) : v.players;
-  for (const [id, row] of rows) if (!list.some((p) => p.id === id)) { row.tr.remove(); rows.delete(id); picked.delete(id); }
+  for (const [id, row] of rows) if (!list.some((p) => p.id === id)) {
+    if (editing === id) editing = null;
+    row.tr.remove();
+    rows.delete(id);
+  }
   const known = list.filter((p) => rows.has(p.id)).map((p) => rows.get(p.id)?.tr);
   const moved = [...$('rows').children].some((tr, i) => tr !== known[i]);
   if (moved) glide(() => [...$('rows').children] as HTMLElement[], () => fillRows(list, v, quiet), undefined, 350);
   else fillRows(list, v, quiet);
-  drawPicked();
+  $<HTMLButtonElement>('removeAll').disabled = !v.players.length;
   $('nobody').hidden = list.length > 0;
   $('addr').textContent = v.url.replace(/^http:\/\/|\/$/g, '') || t.admin.noAddress;
 }
@@ -276,30 +280,28 @@ function fillRows(list: AdminPlayer[], v: AdminView, quiet: boolean): void {
   list.forEach((p, at) => {
     let row = rows.get(p.id);
     if (!row) {
-      const box = h('input', { type: 'checkbox', onchange: () => { if (box.checked) picked.add(p.id); else picked.delete(p.id); drawPicked(); } });
-      const cells = [1, 2, 3, 4, 5].map(() => h('td'));
-      const act = (what: 'rename' | 'remove', image: 'pencil' | 'trash', run: () => void): HTMLButtonElement =>
-        h('button', { type: 'button', class: 'btn', title: t.admin[what], onclick: run }, icon(image));
-      const buttons = [act('rename', 'pencil', () => void renamePlayer(p.id)), act('remove', 'trash', () => void removePlayers([p.id]))];
-      row = { tr: h('tr', {}, h('td', {}, box), cells, h('td', {}, buttons[0], ' ', buttons[1])), cells, box, buttons, shown: '' };
+      const name = h('button', { type: 'button', class: 'name', title: t.admin.rename, onclick: () => editName(p.id) });
+      const bin = h('button', { type: 'button', class: 'btn', title: t.admin.remove, onclick: () => void removePlayers([p.id]) }, icon('trash'));
+      const cells = [h('td'), h('td', {}, name), h('td'), h('td'), h('td')];
+      row = { tr: h('tr', {}, cells, h('td', {}, bin)), cells, name, bin, shown: '' };
       rows.set(p.id, row);
     }
     const body = $('rows');
-    if (body.children[at] !== row.tr) body.insertBefore(row.tr, body.children[at] ?? null);
+    // Moving the row would take the cursor out of the name being written.
+    if (body.children[at] !== row.tr && !(editing && row.tr.isConnected)) body.insertBefore(row.tr, body.children[at] ?? null);
     const shown = JSON.stringify([p, quiet, secret(v), v.question?.correct, v.question?.id, v.phase]);
     if (shown !== row.shown) { row.shown = shown; fillRow(row, p, v, quiet); }
   });
 }
 
-function fillRow({ tr, cells, box, buttons }: Row, p: AdminPlayer, v: AdminView, quiet: boolean): void {
-  const [rank, name, answer, score, ping] = cells as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement];
+function fillRow({ tr, cells, name, bin }: Row, p: AdminPlayer, v: AdminView, quiet: boolean): void {
+  const [rank, , answer, score, ping] = cells as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement];
   const right = p.answer === v.question?.correct;
   tr.className = p.online ? '' : 'away';
   rank.textContent = quiet || v.phase === 'lobby' ? '' : `${p.rank}.`;
   name.textContent = p.name;
-  box.setAttribute('aria-label', t.admin.pick(p.name));
-  buttons[0]?.setAttribute('aria-label', t.admin.renameTitle(p.name));
-  buttons[1]?.setAttribute('aria-label', t.admin.removeTitle(p.name));
+  name.setAttribute('aria-label', t.admin.renameTitle(p.name));
+  bin.setAttribute('aria-label', t.admin.removeTitle(p.name));
   answer.replaceChildren(...(p.answer === undefined ? [v.question ? h('span', { class: 'muted' }, t.admin.noneYet) : '']
     : [h('span', { class: `pick c${p.answer}` }, LETTERS[p.answer]), secret(v) ? '' : h('span', { class: right ? 'ok' : 'no' }, right ? t.admin.right : t.admin.wrong)]));
   score.className = 'num';
@@ -308,24 +310,6 @@ function fillRow({ tr, cells, box, buttons }: Row, p: AdminPlayer, v: AdminView,
   ping.textContent = !p.online ? t.admin.offline : p.ping === null ? t.admin.measuring : `${p.ping} ms`;
 }
 
-/** Players ticked in the table, by id. */
-const picked = new Set<string>();
-function drawPicked(): void {
-  const all = view?.players.length ?? 0;
-  const box = $<HTMLInputElement>('pickAll');
-  box.disabled = $<HTMLButtonElement>('removeAll').disabled = !all;
-  box.checked = !!all && picked.size === all;
-  box.indeterminate = picked.size > 0 && picked.size < all;
-  $<HTMLButtonElement>('removePicked').disabled = !picked.size;
-  $('removePicked').textContent = t.admin.removePicked(picked.size);
-}
-$('pickAll').onchange = () => {
-  const on = $<HTMLInputElement>('pickAll').checked;
-  picked.clear();
-  for (const [id, row] of rows) { row.box.checked = on; if (on) picked.add(id); }
-  drawPicked();
-};
-$('removePicked').onclick = () => void removePlayers([...picked]);
 $('removeAll').onclick = () => void removePlayers((view?.players ?? []).map((p) => p.id));
 
 async function removePlayers(ids: string[]): Promise<void> {
@@ -337,14 +321,39 @@ async function removePlayers(ids: string[]): Promise<void> {
   await send({ t: 'remove', ids }, null, many ? t.admin.removedMany(names.length) : t.admin.removed(one));
 }
 
-async function renamePlayer(id: string): Promise<void> {
-  const p = view?.players.find((x) => x.id === id);
-  if (!p) return;
-  const taken = (name: string): boolean => !!view?.players.some((x) => x.id !== id && x.name.localeCompare(name, t.locale, { sensitivity: 'accent' }) === 0);
-  const text = await askText(t.admin.renameTitle(p.name), t.admin.newName, p.name, MAX_NAME, t.admin.rename,
-    (v) => (!cleanName(v) ? t.admin.nameEmpty : taken(cleanName(v)) ? t.admin.nameTaken : ''));
-  const name = cleanName(text);
-  if (name && name !== p.name) await send({ t: 'rename', id, name }, null, t.admin.renamed(name));
+/** Id of the player whose name is being written. */
+let editing: string | null = null;
+
+/** Turns the name in the table into a field. Enter or a click elsewhere keeps the new name, Escape the old one. */
+function editName(id: string): void {
+  const row = rows.get(id);
+  const old = view?.players.find((p) => p.id === id)?.name;
+  const cell = row?.cells[1];
+  if (!row || !cell || old === undefined) return;
+  const finish = (save: boolean, stay = false): void => {
+    if (editing !== id || !input.isConnected) return;
+    const name = cleanName(input.value);
+    const wanted = save && !!name && name !== old;
+    if (wanted && view?.players.some((p) => p.id !== id && p.name.localeCompare(name, t.locale, { sensitivity: 'accent' }) === 0)) {
+      toast(t.admin.nameTaken, { kind: 'bad' });
+      if (stay) { input.select(); return; }
+    } else if (wanted) {
+      row.name.textContent = name;
+      void send({ t: 'rename', id, name }, null, t.admin.renamed(name)).then((ok) => { if (!ok) { row.shown = ''; if (view) drawPlayers(view); } });
+    }
+    editing = null;
+    cell.replaceChildren(row.name);
+    if (view) drawPlayers(view);
+  };
+  const input = h('input', {
+    class: 'rename', value: old, maxLength: MAX_NAME, autocomplete: 'off', 'aria-label': t.admin.renameTitle(old),
+    onblur: () => finish(true),
+    onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') finish(true, true); else if (e.key === 'Escape') finish(false); },
+  });
+  editing = id;
+  cell.replaceChildren(input);
+  input.focus();
+  input.select();
 }
 
 // ---------- drawing ----------

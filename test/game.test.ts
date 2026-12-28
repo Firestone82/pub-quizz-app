@@ -717,7 +717,6 @@ test('the question may come first and the options after a while', () => {
   assert.equal(game.phase, 'preview');
   assert.ok(sent(game).includes('Q q1') && !/"options":\["/.test(sent(game)), 'the text without the options');
   assert.equal(g.phoneView(game, 'Ann').open, false);
-  assert.equal(g.tvView(game, quiz, settings, all, look).question?.waiting, 4);
   assert.deepEqual([g.onStage(game)?.q.id, g.onStage(game)?.asking], ['q1', true], 'the clip and the picture are on');
   assert.equal(g.answer(game, 'Ann', 'q1', 0, 7000), false);
   assert.equal(g.tick(game, all, 10_999), false);
@@ -767,4 +766,28 @@ test('a tiebreak shows its question first too', () => {
   assert.equal(g.phoneView(game, 'Ann').open, true);
   assert.ok(g.answer(game, 'Ann', 't1', 3, 2300));
   assert.equal(game.tie?.answers.Ann?.ms, 300);
+});
+
+test('answers may show by themselves without any delay', () => {
+  const timed = begin({ reveal: 'now', timed: true, limit: 10, auto: -1, change: false });
+  step(timed);
+  assert.ok(g.tick(timed, all, 10_000));
+  assert.equal(timed.phase, 'reveal', 'straight from the end of the time');
+  step(timed, 1, 20_000);
+  for (const n of ['Ann', 'Bob']) g.answer(timed, n, 'q2', 1, 21_000);
+  assert.ok(g.tick(timed, all, 21_000));
+  assert.equal(timed.phase, 'reveal', 'or from the last answer');
+  const click = begin({ reveal: 'now', timed: true, limit: 10, auto: -1 });
+  step(click, 2);
+  assert.equal(click.phase, 'reveal', 'or from a click');
+
+  const walk = begin({ auto: -1 });
+  while (walk.phase !== 'reviewIntro') step(walk);
+  step(walk);
+  assert.deepEqual([walk.phase, walk.review.index, walk.review.shown], ['review', 0, true]);
+  assert.equal(g.canBack(walk), false);
+  step(walk);
+  assert.deepEqual([walk.review.index, walk.review.shown], [1, true]);
+  g.back(walk, 0);
+  assert.deepEqual([walk.review.index, walk.review.shown], [0, true], 'back goes to the question before');
 });

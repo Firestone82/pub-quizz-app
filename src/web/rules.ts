@@ -53,7 +53,7 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
   const speed = r.scoring === 'speed';
   const limits = [...new Set([10, 15, 20, 30, 45, 60, 90, 120, r.limit])].sort((a, b) => a - b);
   if (r.auto || saved?.auto) lastWait = r.auto || saved?.auto || lastWait;
-  const waits = [...new Set([2, 3, 5, 10, 15, 20, 30, lastWait])].sort((a, b) => a - b);
+  const waits = [...new Set([-1, 2, 3, 5, 10, 15, 20, 30, lastWait])].sort((a, b) => a - b);
   if (r.ready || saved?.ready) lastReady = r.ready || saved?.ready || lastReady;
   if (r.lead || saved?.lead) lastLead = r.lead || saved?.lead || lastLead;
   const leads = [...new Set([-1, 3, 5, 10, 15, 20, 30, 60, lastLead])].sort((a, b) => a - b);
@@ -84,8 +84,8 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
       line('auto', h('div', { class: 'with' },
         h('label', { class: 'check' },
           h('input', { type: 'checkbox', id: 'set-autoOn', disabled: off('auto'), checked: !!r.auto, onchange: (e: Event) => set({ auto: (e.target as HTMLInputElement).checked ? lastWait : 0 }) }),
-          h('span', {}, t.rules.auto, h('small', {}, r.reveal !== 'now' ? t.rules.autoReview : limitOf(r) ? t.rules.autoLocked : t.rules.autoUntimed))),
-        select('set-auto', t.rules.autoWait, !r.auto || off('auto'), waits.map((s) => [String(s), t.rules.autoAfter(s)]), String(r.auto || lastWait), (v) => set({ auto: Number(v) }))))),
+          h('span', {}, t.rules.auto, h('small', {}, r.auto < 0 ? (r.reveal !== 'now' ? t.rules.autoNowReview : t.rules.autoNowHelp) : r.reveal !== 'now' ? t.rules.autoReview : limitOf(r) ? t.rules.autoLocked : t.rules.autoUntimed))),
+        select('set-auto', t.rules.autoWait, !r.auto || off('auto'), waits.map((s) => [String(s), s < 0 ? t.rules.autoNow : t.rules.autoAfter(s)]), String(r.auto || lastWait), (v) => set({ auto: Number(v) }))))),
     h('fieldset', {}, h('legend', {}, t.rules.reveal), line('reveal',
       radio('reveal', 'end', t.rules.end, t.rules.endHelp),
       radio('reveal', 'round', t.rules.round, t.rules.roundHelp),

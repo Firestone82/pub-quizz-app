@@ -30,7 +30,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Skipping:** a round can be skipped and the game ended early. Unasked questions do not count.
 - **Tie at first place:** a tiebreak question decides, the fastest correct answer wins.
 - **Sound:** plays from the presentation. The browser allows it after one click into that window.
-- **Players:** the pencil renames a player and the bin removes one. Tick more of them to use **Remove selected**, or click **Remove all**.
+- **Players:** click a name to change it, `Enter` or a click elsewhere keeps it and `Esc` does not. The bin removes one player, **Remove all** everybody.
 - **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
 - **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
 
@@ -44,7 +44,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | Time per question | No limit, or answers lock after a set time |
 | Countdown before the question | Off, or 3 to 60 seconds. The question stays hidden until it ends; **Open now** skips the rest |
 | Show the question first | Off, or the options follow on a click or after 3 to 60 seconds. The time for answering starts with the options |
-| Answers | Allow changing the answer, shuffle options, show answers automatically after 2 to 30 seconds |
+| Answers | Allow changing the answer, shuffle options, show answers automatically at once or after 2 to 30 seconds |
 | Correct answers | At the end, after every round, or right after every question |
 | Standings on the presentation | After every answer, after every round, or never |
 | Language of the quiz | Language of the presentation and the phones |

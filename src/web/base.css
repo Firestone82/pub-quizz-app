@@ -14,5 +14,18 @@ button:disabled { cursor: default; opacity: .45; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; } }
 .c0 { --c1: var(--a); } .c1 { --c1: var(--b); } .c2 { --c1: var(--c); } .c3 { --c1: var(--d); } .c4 { --c1: var(--e); } .c5 { --c1: var(--f); }
+/* The clock before the options appear, see dial() in dom.ts. */
+.dial { display: grid; justify-items: center; gap: .15em; text-align: center; font-weight: 700; color: #cfe6da; }
+.dial svg { width: var(--dial); height: var(--dial); }
+.dial circle, .dial line { fill: none; stroke-linecap: round; }
+.dial .rim { fill: var(--fir); stroke: var(--moss); stroke-width: 8; }
+.dial .rest { stroke: var(--gold); stroke-width: 8; stroke-linecap: butt; }
+.dial .tick { stroke: #cfe6da; stroke-width: 1.6; }
+.dial .hand { stroke: #fff; stroke-width: 3.4; }
+.dial .hub { fill: #fff; }
+.dial b { font-family: "Barlow Condensed", sans-serif; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.dial .held { visibility: hidden; }
+.dial.stopped .held { visibility: visible; }
+.dial.stopped svg { opacity: .55; }
 /* Animations switched off in the settings. */
 body.still *, body.still *::before, body.still *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; }

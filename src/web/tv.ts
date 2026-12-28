@@ -1,7 +1,7 @@
 import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, calm, glide, h, pop, useLang } from './dom';
+import { $, Countdown, calm, dial, glide, h, pop, showDial, useLang } from './dom';
 
 let ws: WebSocket;
 let view: TvView | null = null;
@@ -50,7 +50,6 @@ setInterval(() => {
 }, 1000);
 
 const clock = new Countdown((left, share, paused) => {
-  $('lead').hidden = view?.phase !== 'preview' || left === null;
   if (view?.phase === 'ready') {
     $('timer').hidden = $('clock').hidden = true;
     drawReady(left, paused);
@@ -58,12 +57,7 @@ const clock = new Countdown((left, share, paused) => {
   }
   if (view?.phase === 'preview') {
     $('timer').hidden = $('clock').hidden = true;
-    const soon = document.getElementById('soon');
-    // The countdown is in the side panel; only waiting for a click is said under the question.
-    if (soon) soon.textContent = left === null ? t.optionsIn(null, false) : '';
-    const text = String(Math.max(1, left ?? 1));
-    if ($('leadLeft').textContent !== text) { $('leadLeft').textContent = text; pop($('leadLeft')); }
-    $('leadHeld').style.visibility = paused ? 'visible' : 'hidden';
+    showDial(left, share, paused);
     return;
   }
   const stopped = left === null && view?.phase === 'locked';
@@ -178,12 +172,10 @@ function questionStage(v: TvView): Node {
   if (!q) return h('div');
   const shown = q.correct !== undefined;
   const winner = v.phase === 'tiebreak' && v.tie?.done ? (v.tie.winner ? t.tieWinner(v.tie.winner) : t.nobodyRight) : '';
-  return h('div', { class: `play${q.image ? ' pic' : ''}${shown ? ' shown' : ''}${v.phase === 'locked' ? ' shut' : ''}` },
+  return h('div', { class: `play${q.image ? ' pic' : ''}${shown ? ' shown' : ''}${v.phase === 'locked' ? ' shut' : ''}${v.phase === 'preview' ? ' early' : ''}` },
     h('h1', { class: `q${q.text.length > 110 ? ' long' : ''}` }, q.text),
     q.image && picture(q.key),
-    // The boxes are there already, only unseen, so the question does not jump when they fill in.
-    q.waiting ? h('div', { class: `opts wait n${q.waiting}` }, Array.from({ length: q.waiting }, () => h('div', { class: 'opt' })), h('p', { id: 'soon' }))
-    : h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
+    v.phase === 'preview' ? dial(!!v.clock) : h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
       h('b', {}, LETTERS[i]), h('span', {}, o), shown && h('small', {}, q.votes?.[i]?.join(', ') || t.tv.nobody)))),
     shown && (q.explain || q.missing?.length || winner) && h('div', { class: 'foot' },
       winner && h('p', {}, winner), q.explain && h('p', {}, q.explain),
@@ -328,8 +320,10 @@ function slideJoin(on: boolean, inLobby: boolean): void {
 
 function draw(v: TvView): void {
   const { answered, answering, clock: _clock, ranking, previous, qr: _qr, motion: _motion, ...rest } = v;
-  const key = JSON.stringify([rest, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
+  const key = JSON.stringify([rest, !!v.clock, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
   document.body.classList.toggle('still', !v.motion);
+  // Before the options there is nothing for the side panel, unless the QR code is to be seen.
+  document.body.classList.toggle('wide', v.phase === 'preview' && !v.qr);
   slideJoin(v.qr || v.phase === 'lobby', v.phase === 'lobby');
   document.body.classList.toggle('lobby', v.phase === 'lobby');
   $('joinTitle').textContent = v.phase === 'lobby' ? t.tv.scan : t.tv.join;
@@ -342,8 +336,8 @@ function draw(v: TvView): void {
     if (v.phase === 'score' && ranking && previous && !calm() && step !== $('stage').dataset.step) replay(node, ranking, previous, 200, ranking.length * 160 + 900);
     if (step !== $('stage').dataset.step) mood = 'fresh';
     else if (shown && !lastShown) mood = 'revealed';
-    else if (lastWaiting && !v.question?.waiting) mood = 'opened';
-    lastWaiting = !!v.question?.waiting;
+    else if (lastWaiting && v.phase !== 'preview') mood = 'opened';
+    lastWaiting = v.phase === 'preview';
     if (v.phase === 'final' && step !== $('stage').dataset.step && v.ranking?.some((r) => r.points > 0)) party(v.ranking.length * 160 + 300);
     lastShown = shown;
     $('stage').dataset.step = step;

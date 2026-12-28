@@ -28,7 +28,7 @@ export interface Round { id: string; title: string; kind: RoundKind; questions: 
 export interface Rules {
   /** `end`: answers are shown in the final walkthrough. `round`: in one after every round. `now`: after every question. */
   reveal: 'end' | 'round' | 'now';
-  /** Seconds after which a waiting answer shows by itself, 0 = when the quizmaster goes on. */
+  /** Seconds after which a waiting answer shows by itself, -1 = at once, 0 = when the quizmaster goes on. */
   auto: number;
   /** Seconds counted down before every question opens, 0 = it opens at once. */
   ready: number;
@@ -169,9 +169,8 @@ export interface TvView {
     /** Changes with every question, so the page knows when to load new media. */
     key: string;
     text: string;
-    /** Empty until they are to be seen; `waiting` says how many are coming. */
+    /** Empty until they are to be seen. */
     options: string[];
-    waiting?: number;
     image: boolean;
     audio: boolean;
     correct?: number;

@@ -74,10 +74,14 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .opt small { grid-column: 2; font-size: max(13px, calc(var(--u) * 1.5)); font-weight: 500; }
 .shown .opt { background: #1c4a38; color: #cfe6da; }
 .shown .right { background: var(--gold); color: var(--ink); }
-.wait { position: relative; }
-.wait .opt { visibility: hidden; }
-#soon { position: absolute; inset: 0 0 auto; font-size: calc(var(--u) * 2.6); color: #cfe6da; }
-.pic #soon { inset: 0; display: grid; align-items: center; }
+/* Only the question and the clock, over the whole screen. */
+.wide #cols { grid-template-columns: minmax(0, 1fr); }
+.wide #side { display: none; }
+.early { justify-items: center; text-align: center; }
+.early .q { font-size: calc(var(--u) * 6); }
+.early.pic { align-items: center; }
+.dial { --dial: calc(var(--u) * 25); font-size: calc(var(--u) * 2.6); }
+.dial b { font-size: calc(var(--u) * 6.5); }
 .shut .opt { opacity: .7; }
 .foot { font-size: calc(var(--u) * 2.1); max-width: 70ch; }
 .foot small { display: block; color: #cfe6da; font-size: max(13px, calc(var(--u) * 1.5)); margin-top: .3em; }
@@ -90,15 +94,13 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .board li { font-size: max(13px, min(var(--u) * 3, 72vh / var(--rows) / 2.05)); }
 /* The winner is in the middle of what the QR code leaves free. */
 #verdict { margin-block: auto; display: grid; justify-items: center; gap: calc(var(--u) * .5); text-align: center; font-size: calc(var(--u) * 1.9); }
-#verdict:not([hidden]) ~ #join, #lead:not([hidden]) ~ #join { margin-top: 0; }
-/* Counts down to the options, in the middle too. */
-#lead { margin-block: auto; display: grid; justify-items: center; text-align: center; font-size: calc(var(--u) * 2.4); font-weight: 700; }
-#lead b { font: 700 calc(var(--u) * 14)/1.05 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; color: var(--gold); }
+#verdict:not([hidden]) + #join { margin-top: 0; }
 #verdict h2 { color: var(--gold); font-size: calc(var(--u) * var(--size, 4.6)); overflow-wrap: anywhere; text-wrap: balance; }
 .score.title h1 { font-size: calc(var(--u) * 6.5); }
 .board li.top { font-weight: 700; color: var(--gold); }
 .fresh .q, .fresh .foot, .fresh.crowd > *, .fresh.title > * { animation: rise .45s ease-out backwards; }
 .fresh .opt { animation: rise .4s ease-out backwards; animation-delay: calc(.18s + var(--i) * .09s); }
+.opened .q { animation: rise .4s ease-out backwards; }
 .opened .opt { animation: rise .4s ease-out backwards; animation-delay: calc(var(--i) * .09s); }
 .fresh > img { animation: rise .5s ease-out .1s backwards; }
 .fresh.title h1 { animation-delay: .25s; } .fresh.title > :nth-child(n + 4) { animation-delay: .4s; }

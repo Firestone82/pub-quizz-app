@@ -92,34 +92,6 @@ export function ask<T extends string>(title: string, text: string, choices: Choi
 export const sure = async (title: string, text: string, yes: string): Promise<boolean> =>
   (await ask(title, text, [{ value: 'yes', label: yes }])) === 'yes';
 
-/** Asks for one line of text. `refuse` tells what is wrong with it, or returns an empty string. */
-export function askText(title: string, label: string, value: string, max: number, yes: string, refuse: (text: string) => string): Promise<string | null> {
-  return new Promise((done) => {
-    let result: string | null = null;
-    const input = h('input', { value, maxLength: max, autocomplete: 'off', oninput: () => { wrong.textContent = ''; } });
-    const wrong = h('p', { class: 'no', role: 'alert' });
-    const d = h('dialog', { class: 'ask', 'aria-labelledby': 'askTitle' }, h('h2', { id: 'askTitle' }, title),
-      h('form', {
-        class: 'entry',
-        onsubmit: (e: Event) => {
-          e.preventDefault();
-          wrong.textContent = refuse(input.value);
-          if (wrong.textContent) { input.focus(); return; }
-          result = input.value;
-          d.close();
-        },
-      }, h('label', {}, label, input), wrong, h('button', { class: 'btn gold' }, yes), h('button', { type: 'button', class: 'btn', onclick: () => d.close() }, t.ui.cancel)));
-    d.addEventListener('close', () => {
-      if (shelf && d.contains(shelf)) document.body.append(shelf);
-      d.remove();
-      done(result);
-    });
-    document.body.append(d);
-    d.showModal();
-    input.select();
-  });
-}
-
 // ---------- menus ----------
 /** Opens `menu` from `button`; closes it after a choice, a click elsewhere or Escape. */
 export function dropdown(button: HTMLElement, menu: HTMLElement): void {

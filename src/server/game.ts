@@ -138,7 +138,7 @@ export const deadline = (g: Game): number | undefined => (g.pausedAt === null ? 
 /** Names the hidden answer the audience is waiting for, empty when none is to show by itself. */
 function autoKey(g: Game): string {
   const { auto, reveal } = g.settings;
-  if (!auto) return '';
+  if (auto <= 0) return '';
   if (g.phase === 'locked' && reveal === 'now') return `${auto}|locked|${g.index}`;
   return g.phase === 'review' && !g.review.shown ? `${auto}|review|${g.review.index}` : '';
 }
@@ -149,8 +149,18 @@ const autoClock = (g: Game): Clock | undefined => {
   return { end, span: g.settings.auto * 1000, ...(pausedAt === null ? {} : { left: end - pausedAt }) };
 };
 
+/** Without any delay, a hidden answer the audience would be waiting for is shown right away. */
+function instant(g: Game): boolean {
+  if (g.settings.auto >= 0) return false;
+  if (g.phase === 'locked' && g.settings.reveal === 'now') reveal(g);
+  else if (g.phase === 'review' && !g.review.shown) g.review.shown = true;
+  else return false;
+  return true;
+}
+
 /** Starts the wait when an answer comes up for showing, and shows it when the wait is over. */
 function autoTick(g: Game, now: number): boolean {
+  if (instant(g)) return true;
   const key = autoKey(g);
   if (key !== (g.auto?.key ?? '')) {
     g.auto = key ? { key, from: now, pausedAt: null } : null;
@@ -372,6 +382,11 @@ function scoreNext(g: Game): boolean {
 }
 
 export function next(g: Game, quiz: Quiz, now: number): void {
+  forward(g, quiz, now);
+  instant(g);
+}
+
+function forward(g: Game, quiz: Quiz, now: number): void {
   switch (g.phase) {
     case 'round': return prepare(g, now);
     case 'ready': return launch(g, now);
@@ -411,10 +426,13 @@ export function next(g: Game, quiz: Quiz, now: number): void {
   }
 }
 
+/** Going back hides the answer first, unless it would show again at once. */
+const canHide = (g: Game): boolean => g.review.shown && g.settings.auto >= 0;
+
 export function canBack(g: Game): boolean {
   if (g.tie) return false;
   if (g.phase === 'score') return true;
-  if (g.phase === 'review') return g.review.shown || unseenBefore(g, g.review.index) >= 0;
+  if (g.phase === 'review') return canHide(g) || unseenBefore(g, g.review.index) >= 0;
   if (g.settings.scoring !== 'correct') return false;
   if (g.phase === 'locked') return true;
   if (g.settings.reveal === 'now') return false;
@@ -428,7 +446,7 @@ export function back(g: Game, now: number): void {
   if (!canBack(g)) return;
   if (g.phase === 'score') { g.phase = g.summary === 'review' ? 'review' : 'reveal'; g.summary = null; return; }
   if (g.phase === 'review') {
-    if (g.review.shown) g.review.shown = false;
+    if (canHide(g)) g.review.shown = false;
     else { g.review.index = unseenBefore(g, g.review.index); g.review.shown = true; }
     return;
   }
@@ -455,6 +473,7 @@ export function tick(g: Game, online: (id: string) => boolean, now: number): boo
   const allIn = limitOf(g.settings) > 0 && !canChange(g) && Object.keys(given).length > 0 && !waiting.length;
   if (!allIn && !(end && now >= end)) return false;
   g.phase = 'locked';
+  instant(g);
   return true;
 }
 
@@ -721,7 +740,7 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
   if (s) {
     const { q } = s.item;
     const early = g.phase === 'preview';
-    view.question = { key: q.id, text: q.text, options: early ? [] : q.options, waiting: early ? q.options.length : undefined, image: !!q.image, audio: !!q.audio };
+    view.question = { key: q.id, text: q.text, options: early ? [] : q.options, image: !!q.image, audio: !!q.audio };
     if (s.shown) {
       view.question.correct = q.correct;
       view.question.explain = q.explain;

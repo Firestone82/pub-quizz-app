@@ -94,7 +94,7 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | Field | Values |
 | --- | --- |
 | `reveal` | Answers are shown at the `end`, after every `round`, or `now`, right after the question |
-| `auto` | Seconds after which a waiting answer shows by itself, `0` = on click |
+| `auto` | Seconds after which a waiting answer shows by itself, `-1` = at once, `0` = on click |
 | `scoring` | `correct` = one point, `speed` = 500 to 1000 points by speed |
 | `timed`, `limit` | Whether there is a time limit, and its seconds (3 to 600). `speed` always uses it |
 | `ready` | Seconds counted down before every question opens (up to 60), `0` = it opens at once |

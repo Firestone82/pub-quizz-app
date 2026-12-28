@@ -16,7 +16,7 @@ const oneOf = <T extends string>(v: unknown, all: readonly T[], otherwise: T): T
 export function cleanRules(raw: Partial<Rules> | undefined): Rules {
   const limit = Math.round(Number(raw?.limit)) || 0;
   return {
-    auto: Math.min(120, Math.max(0, Math.round(Number(raw?.auto)) || 0)),
+    auto: Math.min(120, Math.max(-1, Math.round(Number(raw?.auto)) || 0)),
     ready: Math.min(60, Math.max(0, Math.round(Number(raw?.ready)) || 0)),
     lead: Math.min(60, Math.max(-1, Math.round(Number(raw?.lead)) || 0)),
     reveal: oneOf(raw?.reveal, ['end', 'round', 'now'], 'end'),

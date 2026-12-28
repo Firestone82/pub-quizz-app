@@ -33,10 +33,6 @@ dialog h2 { font-size: 28px; margin-bottom: 8px; }
 dialog form { display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 20px; }
 dialog .btn { min-height: 46px; padding: 0 18px; }
 dialog .btn.red { background: var(--red); color: #fff; font-weight: 700; }
-dialog form.entry { flex-wrap: wrap; justify-content: flex-start; }
-dialog form.entry label { flex: 1 1 100%; font-weight: 700; }
-dialog form.entry input { width: 100%; margin-top: 6px; }
-dialog form.entry .no { flex: 1 1 100%; min-height: 1.4em; margin: 0; }
 dialog form.stacked { flex-direction: column; }
 .stacked .btn { text-align: start; padding: 10px 16px; font-weight: 700; }
 .stacked .btn.dismiss { text-align: center; font-weight: 500; }
