@@ -23,9 +23,10 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 
 ![Game page](images/control.jpg)
 
+- **Choosing a quiz:** before the game, pick one from the list or click **Load from a file** to add an exported quiz. **Select all** and **Deselect all** switch its rounds at once.
 - **Keyboard:** `→`, `Space` or `Page Down` goes on, `←` or `Page Up` goes back. Slide clickers work too, also with the presentation in front.
 - **Time:** the countdown can be paused or extended by 10 seconds.
-- **QR code:** hidden during the game. **Show QR code** brings it up for a while so that latecomers can join.
+- **QR code:** hidden during the game. **Show QR code** brings it up for 30 seconds so that latecomers can join. **Settings** can make the button a switch, or keep the code on screen all the time.
 - **Playing quizmaster:** tick **Hide solutions and points here**.
 - **Skipping:** a round can be skipped and the game ended early. Unasked questions do not count.
 - **Tie at first place:** a tiebreak question decides, the fastest correct answer wins.
@@ -49,7 +50,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | Standings on the presentation | After every answer, after every round, or never |
 | Language of the quiz | Language of the presentation and the phones |
 
-The **App** section has the language of the game page and the editor, how long the QR code is shown, animations and volume. **Network** chooses the address in the QR code.
+The **App** section has the language of the game page and the editor, when the QR code is shown, animations and volume. **Network** chooses the address in the QR code.
 
 ## Editor
 

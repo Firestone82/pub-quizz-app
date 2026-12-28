@@ -122,6 +122,9 @@ export function dropdown(button: HTMLElement, menu: HTMLElement): void {
 }
 
 // ---------- progress ----------
+/** Why a request to the server failed, in words. */
+export const reason = (e: unknown): string => (e instanceof TypeError ? t.editor.checkRunning : (e as Error).message);
+
 /** Keeps a button spinning and out of reach until the work is done. */
 export async function busy<T>(button: HTMLElement | null | undefined, work: Promise<T>): Promise<T> {
   if (!button) return work;

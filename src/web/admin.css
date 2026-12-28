@@ -74,7 +74,13 @@ td:last-child { white-space: nowrap; text-align: end; padding-inline-end: 0; }
 .far p + p { margin-top: 10px; }
 .far .on { color: #146c3f; font-weight: 700; }
 a.btn { display: inline-flex; align-items: center; border-radius: 10px; text-decoration: none; }
-form.set { display: grid; gap: 22px; max-width: 760px; }
+form.set { display: grid; gap: 22px; }
+.file, .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.file select { flex: 1 1 260px; width: auto; min-width: 0; }
+.bulk { margin-bottom: 4px; }
+.set .bulk .label { flex: 1 1 200px; margin: 0; }
+.bulk .btn { min-height: 36px; padding: 0 12px; font-size: 15px; }
+.warn .row { margin-top: 10px; }
 .gameRules { display: grid; gap: 12px; }
 .origin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 16px; border-radius: 12px; background: #eef4f1; margin-bottom: 12px; }
 .origin p { flex: 1 1 280px; }
@@ -83,7 +89,7 @@ form.set { display: grid; gap: 22px; max-width: 760px; }
 #settings .loose > .label { margin-bottom: 4px; }
 .set .label { font-weight: 700; padding: 0; margin-bottom: 4px; display: block; }
 .rounds label small { margin-inline-start: auto; text-align: end; }
-fieldset .check span { overflow-wrap: anywhere; }
+fieldset .check span, .rounds .check span { overflow-wrap: anywhere; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; align-items: start; }
 .warn { background: #fff1c9; border-radius: 10px; padding: 12px 16px; }
 @media (max-width: 1100px) { #title { max-width: 200px; } }

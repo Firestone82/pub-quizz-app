@@ -38,7 +38,7 @@ const readJson = (file: string): unknown =>
   (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : undefined);
 
 export const DEFAULT_CONFIG: Config = {
-  file: '', rules: {}, rounds: {}, qr: 'button', qrFor: 15, motion: true, lang: DEFAULT_LANG, volume: 100, url: '',
+  file: '', rules: {}, rounds: {}, qr: 'button', motion: true, lang: DEFAULT_LANG, volume: 100, url: '',
 };
 
 /** A quiz exported to one file together with its pictures and sounds. */
@@ -64,10 +64,10 @@ export class Store {
     fs.mkdirSync(this.quizDir, { recursive: true });
     try {
       // Before quizzes had rules of their own, there was one set of them right in the settings.
-      const { reveal, scoring, limit, shuffle, ...saved } = (readJson(this.configFile) ?? {}) as Partial<Config & Rules>;
+      const { reveal, scoring, limit, shuffle, qrFor: _qrFor, ...saved } = (readJson(this.configFile) ?? {}) as Partial<Config & Rules & { qrFor: number }>;
       this.config = { ...DEFAULT_CONFIG, ...saved };
       // It used to be a plain switch.
-      if (this.config.qr !== 'always') this.config.qr = 'button';
+      if (this.config.qr !== 'always' && this.config.qr !== 'toggle') this.config.qr = 'button';
       if (!saved.rules && saved.file && reveal) this.config.rules = { [saved.file]: cleanRules({ reveal, scoring, limit, shuffle }) };
     } catch {
       console.warn(t.server.configUnreadable);

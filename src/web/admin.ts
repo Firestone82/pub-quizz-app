@@ -4,7 +4,7 @@ import { LANGUAGES, lang, t } from '../shared/i18n';
 import { $, Countdown, glide, h } from './dom';
 import { icon } from './icons';
 import { changedCount, rulesForm } from './rules';
-import { ask, busy, drawTabs, sure, toast } from './ui';
+import { ask, busy, drawTabs, reason, send as upload, sure, toast } from './ui';
 
 let ws: WebSocket;
 let view: AdminView | null = null;
@@ -75,19 +75,45 @@ const inSettings = (): boolean => location.hash === '#settings';
 function lobby(v: AdminView): Node {
   const c = v.config;
   const count = v.rounds.filter((r) => r.chosen).reduce((n, r) => n + r.count, 0);
+  const playable = v.rounds.filter((r) => r.count);
+  const load = h('button', { type: 'button', class: 'btn', id: 'import', onclick: () => $('importFile').click() }, t.admin.importQuiz);
+  const all = (on: boolean, id: string, label: string): Node => h('button', {
+    type: 'button', class: 'btn', id, disabled: playable.every((r) => r.chosen === on), onclick: () => void send({ t: 'rounds', on }),
+  }, label);
   if (!v.quizzes.length) {
-    return h('div', { class: 'warn' }, t.admin.noQuiz, h('a', { href: '/editor' }, t.admin.createOne));
+    return h('div', { class: 'warn' }, t.admin.noQuiz, h('a', { href: '/editor' }, t.admin.createOne), h('div', { class: 'row' }, load));
   }
   return h('form', { class: 'set', onsubmit: (e: Event) => e.preventDefault() },
     h('div', {}, h('label', { class: 'label', htmlFor: 'file' }, t.quiz),
-      h('select', { id: 'file', onchange: (e: Event) => config({ file: (e.target as HTMLSelectElement).value }, t.admin.quizChosen) },
-        v.quizzes.map((q) => h('option', { value: q.file, selected: q.file === c.file }, `${q.title} (${t.questions(q.questions)}, ${q.file})`)))),
-    h('fieldset', { class: 'rounds' }, h('legend', {}, t.admin.rounds(count)),
+      h('div', { class: 'file' }, h('select', { id: 'file', onchange: (e: Event) => config({ file: (e.target as HTMLSelectElement).value }, t.admin.quizChosen) },
+        v.quizzes.map((q) => h('option', { value: q.file, selected: q.file === c.file }, `${q.title} (${t.questions(q.questions)}, ${q.file})`))), load)),
+    h('div', { class: 'rounds', role: 'group', 'aria-labelledby': 'roundsTitle' },
+      h('div', { class: 'bulk' }, h('span', { class: 'label', id: 'roundsTitle' }, t.admin.rounds(count)),
+        all(true, 'roundsAll', t.admin.pickRounds), all(false, 'roundsNone', t.admin.dropRounds)),
       v.rounds.length ? v.rounds.map((r) => h('label', { class: 'check' },
         h('input', { type: 'checkbox', id: `r-${r.id}`, disabled: !r.count, checked: r.chosen, onchange: (e: Event) => void send({ t: 'round', id: r.id, on: (e.target as HTMLInputElement).checked }) }),
         h('span', {}, r.title || t.untitledRound),
         h('small', {}, [t.questions(r.count), t.admin.kinds[r.kind], r.broken ? t.admin.broken(r.broken) : ''].filter(Boolean).join(', '))))
         : h('p', {}, t.admin.noRounds)));
+}
+
+$('importFile').addEventListener('change', () => {
+  const input = $<HTMLInputElement>('importFile');
+  const chosen = input.files?.[0];
+  input.value = '';
+  if (chosen) void importQuiz(chosen);
+});
+/** Adds a quiz from a file and chooses it for the game. */
+async function importQuiz(source: File): Promise<void> {
+  const note = toast(t.editor.importing(source.name), { kind: 'info', stay: true });
+  try {
+    const { file } = JSON.parse(await upload('/api/import', source, note.progress)) as { file: string };
+    await send({ t: 'config', patch: { file } }, null, t.editor.imported);
+  } catch (e) {
+    toast(`${t.editor.importFailed} ${reason(e)}`, { kind: 'bad' });
+  } finally {
+    note.close();
+  }
 }
 
 /** Tells how the rules differ from those in the quiz file, and offers to keep them there or to go back. */
@@ -126,9 +152,8 @@ function settings(v: AdminView): Node {
           Object.entries(LANGUAGES).map(([code, l]) => h('option', { value: code, selected: code === c.lang }, l.name))),
         h('p', { class: 'muted' }, t.admin.languageHelp)),
       h('fieldset', { class: 'loose' }, h('legend', {}, t.admin.qrDuring),
-        h('div', { class: 'with' }, qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
-          h('select', { id: 'qrFor', 'aria-label': t.admin.qrFor, disabled: c.qr !== 'button', onchange: (e: Event) => config({ qrFor: Number((e.target as HTMLSelectElement).value) }) },
-            [...new Set([5, 10, 15, 20, 30, 60, c.qrFor])].sort((a, b) => a - b).map((s) => h('option', { value: String(s), selected: c.qrFor === s }, t.forSeconds(s))))),
+        qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
+        qrMode('toggle', t.admin.qrToggle, t.admin.qrToggleHelp),
         qrMode('always', t.admin.qrAlways, t.admin.qrAlwaysHelp)),
       h('div', { class: 'pair' }, h('fieldset', { class: 'loose' }, h('legend', {}, t.admin.look),
         check('motion', t.admin.motion, t.admin.motionHelp)),
@@ -389,7 +414,7 @@ function draw(v: AdminView): void {
   $('title').hidden = inSettings();
   drawPause((v.clock ?? v.auto)?.left !== undefined);
   // The code is there all the time anyway.
-  $<HTMLButtonElement>('showQr').disabled = v.phase === 'lobby' || v.config.qr !== 'button';
+  $<HTMLButtonElement>('showQr').disabled = v.phase === 'lobby' || v.config.qr === 'always';
   $('showQr').textContent = qrShown ? t.admin.hideQr : t.admin.showQr;
   $('tvState').textContent = !v.tv.count ? t.admin.tvClosed : v.tv.blocked ? t.admin.tvMuted : v.tv.far ? t.admin.tvFar : t.admin.tvOn;
   drawFar?.();

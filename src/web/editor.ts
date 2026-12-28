@@ -4,7 +4,7 @@ import { t } from '../shared/i18n';
 import { $, glide, h } from './dom';
 import { icon, type IconName } from './icons';
 import { rulesForm } from './rules';
-import { busy, drawTabs, dropdown, send, sure, toast, type Toast } from './ui';
+import { busy, drawTabs, dropdown, reason, send, sure, toast, type Toast } from './ui';
 
 const newId = (): string => crypto.randomUUID().slice(0, 8);
 
@@ -173,8 +173,6 @@ async function upload(q: Question, kind: 'image' | 'audio', source: File): Promi
     toast(t.editor.uploadFailed(reason(e)), { kind: 'bad' });
   }
 }
-const reason = (e: unknown): string => (e instanceof TypeError ? t.editor.checkRunning : (e as Error).message);
-
 const offerUndo = (done: string): void => { offer = toast(done, { action: { label: t.ui.undo, run: undoLast } }); };
 
 /** Asks, deletes and offers a way back. */
@@ -492,7 +490,6 @@ function quizForm(): Node[] {
       drawForm();
       if (focus) $(focus)?.focus();
     }),
-    h('p', { class: 'muted' }, t.editor.roundsHelp),
   )];
 }
 

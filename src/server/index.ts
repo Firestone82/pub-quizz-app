@@ -31,6 +31,7 @@ let qr = { url: '', svg: '' };
 let sound: Omit<Sound, 'volume'> & { key: string } = { key: '', playing: false, start: 0, seq: 0 };
 /** Until when the QR code is on the presentation after a click, 0 = it is not. */
 let qrUntil = 0;
+const QR_MS = 30_000;
 const phones = new Map<string, Phone>();
 const admins = new Map<WebSocket, string>();
 const tvs = new Map<WebSocket, Tv>();
@@ -115,11 +116,11 @@ function setSound(next: typeof sound): void {
 }
 const sendSound = (sock: WebSocket): void => toTv(sock, { t: 'sound', sound: { playing: sound.playing, start: sound.start, seq: sound.seq, volume: store.config.volume } });
 
-const qrShown = (): boolean => store.config.qr === 'button' && Date.now() < qrUntil;
-/** Shows the code for a while, or takes it away. */
+const qrShown = (): boolean => store.config.qr !== 'always' && Date.now() < qrUntil;
+/** Shows the code, for a while or until the next click, or takes it away. */
 function flashQr(on: boolean): boolean {
-  if (on && (store.config.qr !== 'button' || game.phase === 'lobby')) return false;
-  qrUntil = on ? Date.now() + store.config.qrFor * 1000 : 0;
+  if (on && (store.config.qr === 'always' || game.phase === 'lobby')) return false;
+  qrUntil = !on ? 0 : store.config.qr === 'toggle' ? Infinity : Date.now() + QR_MS;
   broadcast();
   return true;
 }
@@ -262,8 +263,7 @@ function configure(patch: Partial<Config>): void {
   if (typeof patch.volume === 'number') c.volume = Math.min(100, Math.max(0, Math.round(patch.volume) || 0));
   if (isLang(patch.lang)) c.lang = patch.lang;
   if (typeof patch.motion === 'boolean') c.motion = patch.motion;
-  if (patch.qr === 'always' || patch.qr === 'button') { c.qr = patch.qr; qrUntil = 0; }
-  if (typeof patch.qrFor === 'number') c.qrFor = Math.min(120, Math.max(3, Math.round(patch.qrFor) || 15));
+  if (patch.qr === 'always' || patch.qr === 'button' || patch.qr === 'toggle') { c.qr = patch.qr; qrUntil = 0; }
   if (typeof patch.url === 'string') c.url = patch.url.slice(0, 100);
   store.saveConfig(c);
   for (const sock of tvs.keys()) sendSound(sock);
@@ -292,6 +292,15 @@ function obey(m: AdminCommand): boolean {
       if (!round) return false;
       const rest = (rounds[file] ?? []).filter((x) => x !== m.id);
       store.saveConfig({ ...store.config, rounds: { ...rounds, [file]: m.on === (round.kind === 'main') ? rest : [...rest, m.id] } });
+      broadcast();
+      return true;
+    }
+    case 'rounds': {
+      const { file, rounds } = store.config;
+      const playable = new Set(roundInfos().filter((r) => r.count).map((r) => r.id));
+      const kept = (rounds[file] ?? []).filter((id) => !playable.has(id));
+      const switched = quiz().rounds.filter((r) => playable.has(r.id) && (r.kind === 'main') !== (m.on === true)).map((r) => r.id);
+      store.saveConfig({ ...store.config, rounds: { ...rounds, [file]: [...kept, ...switched] } });
       broadcast();
       return true;
     }

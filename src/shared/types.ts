@@ -66,10 +66,11 @@ export interface Config {
   rules: Record<string, Partial<Rules>>;
   /** Rounds switched against their default, by quiz file. */
   rounds: Record<string, string[]>;
-  /** The rest belongs to this computer and applies at once. `qr`: the code is on screen during the game always, or only for a while after a click. */
-  qr: 'always' | 'button';
-  /** How long it stays after the click, in seconds. */
-  qrFor: number;
+  /**
+   * The rest belongs to this computer and applies at once. `qr`: the code is on screen during the game always,
+   * for a while after a click (`button`), or from one click to another (`toggle`).
+   */
+  qr: 'always' | 'button' | 'toggle';
   motion: boolean;
   /** Language of the game page and the editor, a key of LANGUAGES. Quizzes may have their own. */
   lang: string;
@@ -151,7 +152,7 @@ export interface AdminView {
   /** Open presentations, `far` of them on other devices. */
   tv: { count: number; far: number; blocked: boolean };
   playing: boolean;
-  /** The QR code is on the presentation for a while. */
+  /** The QR code is on the presentation because of a click. */
   qrShown: boolean;
 }
 
@@ -256,6 +257,8 @@ export type AdminCommand =
   /** Makes the current rules the defaults of the quiz. */
   | { t: 'saveRules' }
   | { t: 'round'; id: string; on: boolean }
+  /** Switches all rounds that have something to play. */
+  | { t: 'rounds'; on: boolean }
   | { t: 'start' } | { t: 'next' } | { t: 'back' }
   /** More time for the current question, in seconds. */
   | { t: 'extend'; seconds: number }
@@ -265,7 +268,7 @@ export type AdminCommand =
   /** `answers`: stop asking and go through what has been answered. `results`: straight to the ranking. */
   | { t: 'finish'; to: 'answers' | 'results' }
   | { t: 'tiebreak' }
-  /** Shows the QR code on the presentation for a while, or takes it away early. */
+  /** Shows the QR code on the presentation, or takes it away. */
   | { t: 'qr'; on: boolean }
   | { t: 'addRound'; id: string }
   | { t: 'newGame' }

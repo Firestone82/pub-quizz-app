@@ -81,4 +81,8 @@ test('the QR code switch of older versions becomes the button', () => {
   assert.equal(new Store(dir).config.qr, 'button');
   fs.writeFileSync(file, JSON.stringify({ file: 'a.json', rules: {}, rounds: {}, qr: 'always' }));
   assert.equal(new Store(dir).config.qr, 'always');
+  fs.writeFileSync(file, JSON.stringify({ file: 'a.json', rules: {}, rounds: {}, qr: 'toggle', qrFor: 15 }));
+  const { config } = new Store(dir);
+  assert.equal(config.qr, 'toggle');
+  assert.ok(!('qrFor' in config), 'the time is no longer a setting');
 });
