@@ -68,7 +68,8 @@ legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
 /* A choice with its value on the same row. */
 .with { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .with .check { flex: 1 1 0; min-width: 0; }
-.with select { flex: none; width: auto; }
+/* The same space above and below as the choice next to it. */
+.with select { flex: none; width: auto; margin-block: 5px; }
 .check small { display: block; color: #3f5449; font-size: 15px; }
 .rules { gap: 26px 40px; }
 .rules legend { margin-bottom: 6px; font-size: 18px; }
