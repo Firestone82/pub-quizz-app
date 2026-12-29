@@ -156,7 +156,7 @@ export const cs: Messages = {
     timed: 'Odpovídat na čas', timedHelp: 'Po uplynutí času se odpovědi zamknou.',
     lockAfter: 'Zamknout za',
     ready: 'Odpočet před otázkou', readyHelp: 'Na prezentaci i telefonech nejdřív běží odpočet, otázka je do té doby skrytá.', readyFor: 'Délka odpočtu',
-    roundStart: 'Začátek kola', readyCheck: 'Čekat, až budou všichni připravení', readyCheckHelp: 'Hráči to před každým kolem potvrdí na telefonu a první otázka pak přijde sama. Vždycky můžeš pokračovat i bez čekání.',
+    roundStart: 'Začátek kola', readyCheck: 'Čekat, až budou všichni připravení', readyCheckHelp: 'Hráči to potvrdí na telefonu před hrou i před každým kolem. První otázka kola pak přijde sama. Vždycky můžeš pokračovat i bez čekání.',
     lead: 'Odpočet před odpověďmi', leadHelp: 'Nejdřív se ukáže otázka s prázdnými políčky. Odpovědi se doplní, až odpočet skončí, a čas na odpověď začne běžet s nimi.', leadWhen: 'Délka odpočtu', leadClick: 'kliknutím',
     answers: 'Odpovědi',
     change: 'Povolit změnu odpovědi', changeHelp: 'Dokud je otázka otevřená.', changeSpeedHelp: 'Dokud je otázka otevřená. Body se počítají podle poslední změny.',

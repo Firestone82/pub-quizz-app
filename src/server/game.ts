@@ -115,13 +115,21 @@ function toRound(g: Game): void {
   g.check = g.settings.readyCheck ? newCheck() : null;
 }
 
+/** Before the game the players can confirm too when the rules want it. Only the quizmaster starts the game, more people may be on their way. */
+export function readyInLobby(g: Game, wanted: boolean): void {
+  if (g.phase === 'lobby') g.check = wanted ? g.check ?? newCheck() : null;
+}
+
 export function start(g: Game, quiz: Quiz, raw: Settings, random: Random = Math.random, now = Date.now()): boolean {
   if (g.phase !== 'lobby') return false;
   const settings = cleanSettings(raw);
   const items = quiz.rounds.filter((r) => settings.roundIds.includes(r.id)).flatMap((r) => itemsOf(quiz, r.id, settings.shuffle, random));
   if (!items.length) return false;
+  const ready = g.check?.ready ?? [];
   Object.assign(g, newGame(g.players, settings), { items, startedAt: now });
   toRound(g);
+  // Whoever has confirmed before the game does not have to do it again.
+  if (g.check) g.check = g.players.every((p) => ready.includes(p.id)) ? null : { ...g.check, ready };
   return true;
 }
 
@@ -179,11 +187,11 @@ function noCheck(g: Game): AdminView['noCheck'] {
   return g.phase === 'lobby' || g.phase === 'final' ? g.phase : g.tie ? 'tie' : undefined;
 }
 /** On the title of a round the check is a part of it, anything else is covered by it. */
-const covered = (g: Game): boolean => !!g.check && (g.phase !== 'round' || g.results);
+const covered = (g: Game): boolean => !!g.check && g.phase !== 'lobby' && (g.phase !== 'round' || g.results);
 
 /** Asks the players whether they are ready, or stops asking and returns to where the game was. */
 export function askReady(g: Game, on: boolean, now: number): boolean {
-  if (on === !!g.check || (on && noCheck(g))) return false;
+  if (on === !!g.check || noCheck(g)) return false;
   if (!on) { endCheck(g, now); return true; }
   g.check = { ...newCheck(), paused: g.pausedAt !== null };
   if (HELD.includes(g.phase)) g.pausedAt ??= now;
@@ -222,6 +230,7 @@ function pass(g: Game, now: number, quiz?: Quiz): void {
 }
 
 function checkTick(g: Game, check: NonNullable<Game['check']>, now: number): boolean {
+  if (g.phase === 'lobby') return false;
   if (!g.players.length || g.players.some((p) => !check.ready.includes(p.id))) {
     if (check.since === null) return false;
     check.since = null;
@@ -574,6 +583,7 @@ function scoreNext(g: Game): boolean {
 }
 
 export function next(g: Game, quiz: Quiz, now: number): void {
+  if (g.phase === 'lobby') return;
   if (g.check) return pass(g, now, quiz);
   if (g.results) { showResults(g, false, now); return; }
   forward(g, now, quiz);
@@ -1022,7 +1032,7 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
   const view: TvView = {
     phase: g.phase, title: quiz.title, settings: inLobby ? settings : g.settings,
     counts: { rounds: rounds.length, questions: rounds.flatMap((r) => r.questions).filter((q) => !problems(q).length).length },
-    players: inLobby ? g.players.map((p) => ({ name: p.name, online: online(p.id) })) : [],
+    players: inLobby ? g.players.map((p) => ({ name: p.name, online: online(p.id), ...(g.check && { ready: g.check.ready.includes(p.id) }) })) : [],
     answered: s ? voters.filter((p) => s.given[p.id]).length : 0,
     answering: voters.length,
     place: placeNow(g, s),
@@ -1030,7 +1040,7 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
   };
   if (g.check) {
     view.check = checkView(g);
-    if (waiting) view.waiting = lastOf(g.players, (id) => !!g.check?.ready.includes(id));
+    if (waiting && !inLobby) view.waiting = lastOf(g.players, (id) => !!g.check?.ready.includes(id));
   }
   if (covered(g)) {
     // The standings in the side panel stay where they are.

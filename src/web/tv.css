@@ -53,6 +53,9 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); }
 .chips span { background: var(--moss); border-radius: 10px; padding: .25em .7em; font-weight: 700; font-size: calc(var(--u) * 2.3); overflow-wrap: anywhere; }
 .chips .away { opacity: .5; }
+/* An empty ring until the player is ready. It is there from the start, so the names do not move. */
+.chips i { display: inline-block; width: .62em; height: .62em; margin-inline-end: .45em; border: .1em solid currentcolor; border-radius: 50%; }
+.chips .ready i { background: var(--good); border-color: var(--good); }
 .chips .cheer { background: var(--accent); color: var(--ink); transform-origin: left; animation: cheer .6s ease-out; }
 .title { display: grid; justify-items: center; text-align: center; gap: calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.6); }
 .title h1 { font-size: calc(var(--u) * 9.5); text-wrap: balance; overflow-wrap: anywhere; }

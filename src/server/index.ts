@@ -149,6 +149,7 @@ function flashQr(on: boolean): boolean {
 /** Sends every screen its view, but only when something on it has changed. */
 function broadcast(): void {
   const now = Date.now();
+  engine.readyInLobby(game, currentRules().readyCheck);
   if (admins.size) {
     const view: AdminView = {
       ...engine.adminView(game, quiz(), online, ping),

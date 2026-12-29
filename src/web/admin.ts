@@ -293,7 +293,7 @@ function stage(v: AdminView): Node[] {
 function nextLabel(v: AdminView): string {
   const text = t.admin.next;
   const p = v.place;
-  if (v.check) return text.anyway;
+  if (v.check && v.phase !== 'lobby') return text.anyway;
   if (v.results) return t.admin.hideResults;
   if (v.scoreNext) return p && p.no < p.of ? text.standings : text.score;
   const lastInRound = !!p && p.no === p.of;
@@ -455,7 +455,7 @@ function draw(v: AdminView): void {
   block($<HTMLButtonElement>('showResults'), v.results || !v.noResults ? '' : v.phase === 'lobby' ? why.resultsLobby : v.phase === 'final' ? why.resultsFinal : v.noResults === 'asking' ? why.resultsAsking : why.resultsEarly);
   $('showResults').textContent = v.results ? t.admin.hideResults : t.admin.showResults;
   block($<HTMLButtonElement>('check'), v.noCheck ? why.check[v.noCheck] : '');
-  $('check').textContent = check ? t.admin.stopCheck : t.admin.check;
+  $('check').textContent = check && !v.noCheck ? t.admin.stopCheck : t.admin.check;
   $('tvState').textContent = v.tv.blocked ? t.admin.tvMuted : '';
   drawFar?.();
   $('tvState').className = v.tv.blocked ? 'alarm' : '';
@@ -475,7 +475,7 @@ function draw(v: AdminView): void {
   $('skip').hidden = !v.canSkip || v.results || !!check?.over;
   block($<HTMLButtonElement>('back'), idle || v.canBack ? '' : whyNoBack(v));
   $('skipAnswers').hidden = !v.skipTo || v.results || !!check;
-  $('hint').textContent = check ? t.admin.checking : v.results ? t.admin.resultsOn : v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
+  $('hint').textContent = check && !v.noCheck ? t.admin.checking : v.results ? t.admin.resultsOn : v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
     : missing;
   $('hint').hidden = !$('hint').textContent;
 }
