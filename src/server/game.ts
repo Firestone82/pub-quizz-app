@@ -3,7 +3,7 @@ import type {
   AdminView, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
 } from '../shared/types';
 import { t, type Messages } from '../shared/i18n';
-import { BASE_RULES, cleanRules, limitOf, problems } from '../shared/quiz';
+import { boardOf, BASE_RULES, cleanRules, limitOf, problems } from '../shared/quiz';
 
 export interface Player {
   id: string;
@@ -56,6 +56,9 @@ export interface Game {
   /** `roundId` is set while only the answers of that round are gone through. */
   review: { from: number; index: number; shown: boolean; roundId?: string };
   tie: Tie | null;
+  /** The presentation shows the results so far and the game waits until they are hidden. */
+  results: boolean;
+  /** Tiebreak questions already asked and questions that were withdrawn: none of them may come again. */
   usedTie: string[];
   champion: string | null;
 }
@@ -65,7 +68,7 @@ export const DEFAULT_SETTINGS: Settings = { ...BASE_RULES, roundIds: [] };
 export function newGame(players: Player[] = [], settings: Settings = DEFAULT_SETTINGS): Game {
   return {
     phase: 'lobby', settings, players, items: [], index: 0, answers: {}, openedAt: 0, extra: 0, pausedAt: null, auto: null, summary: null,
-    review: { from: 0, index: 0, shown: false }, tie: null, usedTie: [], champion: null,
+    review: { from: 0, index: 0, shown: false }, tie: null, results: false, usedTie: [], champion: null,
   };
 }
 
@@ -106,17 +109,45 @@ export function start(g: Game, quiz: Quiz, raw: Settings, random: Random = Math.
   return true;
 }
 
-/** Plays one more round after the final ranking; the points carry over. */
-export function addRound(g: Game, quiz: Quiz, roundId: string): boolean {
-  if (g.phase !== 'final' || g.items.some((it) => it.roundId === roundId)) return false;
+/** Whether the main part is over: at the final ranking, before the final walkthrough, or when nothing but the results is left. */
+export function canExtend(g: Game): boolean {
+  if (g.tie) return false;
+  if (g.phase === 'final' || (g.phase === 'reviewIntro' && !g.review.roundId)) return true;
+  return !!stage(g)?.shown && (g.phase === 'reveal' || !!g.review.roundId) && isLast(g, position(g));
+}
+
+/** Goes on with more rounds after the main part; the points carry over. */
+export function addRounds(g: Game, quiz: Quiz, ids: string[]): boolean {
+  if (!canExtend(g)) return false;
   const used = new Set([...g.items.map((it) => it.q.id), ...g.usedTie]);
-  const extra = itemsOf(quiz, roundId, g.settings.shuffle).filter((it) => !used.has(it.q.id));
+  const played = new Set(g.items.map((it) => it.roundId));
+  const extra = quiz.rounds.filter((r) => r.kind !== 'tiebreak' && ids.includes(r.id) && !played.has(r.id))
+    .flatMap((r) => itemsOf(quiz, r.id, g.settings.shuffle)).filter((it) => !used.has(it.q.id));
   if (!extra.length) return false;
-  g.review = { from: g.items.length, index: g.items.length, shown: false };
-  g.index = g.items.length;
+  const at = g.items.length;
   g.items.push(...extra);
   g.champion = null;
+  g.results = false;
+  // The answer on the screens stays there and the next step leads on. Answers not shown yet wait for the walkthrough at the end.
+  if (g.phase === 'reveal' || g.phase === 'review') return true;
+  if (g.phase === 'final') g.review = { from: at, index: at, shown: false };
+  g.index = at;
   g.phase = 'round';
+  return true;
+}
+
+/** What keeps the results so far from being shown: a question is on, or everybody would have nothing. */
+function noResults(g: Game): AdminView['noResults'] {
+  if (g.tie || ['ready', 'preview', 'question'].includes(g.phase)) return 'asking';
+  return ['lobby', 'final'].includes(g.phase) || !g.items.some(knownNow(g)) ? 'early' : undefined;
+}
+
+/** Puts the results so far on the presentation for a break, or takes them away. The game waits meanwhile. */
+export function showResults(g: Game, on: boolean, now: number): boolean {
+  if (on === g.results || (on && noResults(g))) return false;
+  g.results = on;
+  // The answer that shows by itself starts waiting again.
+  if (!on && g.auto) g.auto = { ...g.auto, from: now, pausedAt: null };
   return true;
 }
 
@@ -144,7 +175,7 @@ function autoKey(g: Game): string {
   return g.phase === 'review' && !g.review.shown ? `${auto}|review|${g.review.index}` : '';
 }
 const autoClock = (g: Game): Clock | undefined => {
-  if (!g.auto || g.auto.key !== autoKey(g)) return undefined;
+  if (g.results || !g.auto || g.auto.key !== autoKey(g)) return undefined;
   const { from, pausedAt } = g.auto;
   const end = from + g.settings.auto * 1000;
   return { end, span: g.settings.auto * 1000, ...(pausedAt === null ? {} : { left: end - pausedAt }) };
@@ -231,7 +262,7 @@ export function frozen(g: Game): (keyof Rules)[] {
     ...(answering ? [] : ['timed', 'limit', 'change'] as const),
     ...(ahead ? [] : ['shuffle'] as const),
     ...(answering || g.phase === 'locked' ? [] : ['reveal'] as const),
-    ...(g.tie || g.phase === 'final' ? ['auto', 'standings'] as const : []),
+    ...(g.tie || g.phase === 'final' ? ['auto', 'standings', 'board'] as const : []),
     // A tiebreak may still follow.
     ...(g.phase === 'final' && !tieIds(g).length ? ['ready', 'lead'] as const : []),
   ];
@@ -333,6 +364,74 @@ export function skipRound(g: Game): boolean {
   return true;
 }
 
+/** Where the game goes when the rest of the walkthrough is left out, nothing when there is none. */
+function skipTarget(g: Game): AdminView['skipTo'] {
+  if (g.phase !== 'reviewIntro' && g.phase !== 'review') return undefined;
+  if (!g.review.roundId || (g.index + 1 === g.items.length && !restUnseen(g))) return 'results';
+  return g.settings.standings ? 'score' : 'on';
+}
+
+/** Leaves the rest of the walkthrough out: straight to the score of the round, or to the final ranking. */
+export function skipAnswers(g: Game, now: number): boolean {
+  const to = skipTarget(g);
+  if (!to) return false;
+  if (g.review.roundId) closeRoundWalk(g);
+  if (to === 'results') g.phase = 'final';
+  else if (to === 'on') advance(g, now);
+  else { g.phase = 'score'; g.summary = 'ask'; }
+  return true;
+}
+
+/** Only a question that is on the screens can be withdrawn, not one still to come. */
+export const canWithdraw = (g: Game): boolean => !!stage(g);
+
+/** Takes the question on stage out of the game, with its answers and points, and goes on to the next one. */
+export function withdraw(g: Game, quiz: Quiz, now: number): boolean {
+  const s = stage(g);
+  if (!s) return false;
+  const { id } = s.item.q;
+  g.auto = null;
+  g.pausedAt = null;
+  if (g.tie) {
+    // It is among the used ones already, so another one takes its place while there is any.
+    g.tie = null;
+    g.champion = null;
+    g.phase = 'final';
+    startTie(g, quiz, now);
+    return true;
+  }
+  const { roundId } = s.item;
+  g.usedTie.push(id);
+  g.items.splice(s.index, 1);
+  delete g.answers[id];
+  const left = g.items.filter((it) => it.roundId === roundId);
+  left.forEach((it, i) => { it.no = i + 1; it.of = left.length; });
+  const before = g.items[s.index - 1];
+  const sameBefore = before?.roundId === roundId && s.index > g.review.from;
+  if (g.phase === 'review') {
+    g.index--;
+    // As if the answer before it had just been shown, so the score of the round is not lost.
+    g.review.index = s.index - 1;
+    g.review.shown = true;
+    if (!g.items.length) endQuestions(g);
+    else if (sameBefore && g.items[unseen(g, s.index)]?.roundId !== roundId && scoreNext(g)) { g.phase = 'score'; g.summary = 'review'; }
+    else nextReview(g, now);
+  } else if (g.items[s.index]?.roundId === roundId) {
+    prepare(g, now);
+  } else if (sameBefore) {
+    g.index = s.index - 1;
+    g.phase = 'reveal';
+    if (before.seen && scoreNext(g)) { g.phase = 'score'; g.summary = 'ask'; }
+    else advance(g, now);
+  } else if (s.index < g.items.length) {
+    g.phase = 'round';
+  } else {
+    endQuestions(g);
+  }
+  instant(g);
+  return true;
+}
+
 export function finish(g: Game, to: 'answers' | 'results'): boolean {
   if (g.phase === 'lobby' || g.phase === 'final') return false;
   if (asking(g) || g.review.roundId) {
@@ -342,6 +441,7 @@ export function finish(g: Game, to: 'answers' | 'results'): boolean {
   if (g.items.length && (to === 'results' || g.tie || g.phase === 'score')) g.phase = 'final';
   g.tie = null;
   g.summary = null;
+  g.results = false;
   return true;
 }
 
@@ -366,23 +466,28 @@ function nextReview(g: Game, now: number): void {
   const at = unseen(g, g.review.index + 1);
   if (at >= 0) { g.phase = 'review'; g.review = { ...g.review, index: at, shown: false }; return; }
   if (!g.review.roundId) { g.phase = 'final'; return; }
-  g.items.forEach((it, i) => { if (i >= g.review.from && inWalk(g, it)) it.seen = true; });
-  delete g.review.roundId;
+  closeRoundWalk(g);
   advance(g, now);
 }
 
-/** Whether the round ends with the answer shown now and there is something to say about it. */
+/** The answers of the round count as known from now on. */
+function closeRoundWalk(g: Game): void {
+  g.items.forEach((it, i) => { if (i >= g.review.from && inWalk(g, it)) it.seen = true; });
+  delete g.review.roundId;
+}
+
+/** Whether the standings come over the whole screen now, after an answer or after those of a whole round. At the end there are the results. */
 function scoreNext(g: Game): boolean {
   const { phase, settings } = g;
   if (phase !== 'reveal' && !(phase === 'review' && g.review.shown)) return false;
-  if (walkNext(g)) return false;
+  if (!settings.standings || settings.reveal === 'end' || boardOf(settings) === 'side' || walkNext(g)) return false;
   const at = position(g);
   const following = g.items[reviewing(g) ? unseen(g, at + 1) : at + 1];
-  if (following && following.roundId === g.items[at]?.roundId) return false;
-  return settings.standings === 'round' && !isLast(g, at);
+  return !isLast(g, at) && (settings.reveal === 'now' || following?.roundId !== g.items[at]?.roundId);
 }
 
 export function next(g: Game, quiz: Quiz, now: number): void {
+  if (g.results) { showResults(g, false, now); return; }
   forward(g, quiz, now);
   instant(g);
 }
@@ -431,7 +536,7 @@ function forward(g: Game, quiz: Quiz, now: number): void {
 const canHide = (g: Game): boolean => g.review.shown && g.settings.auto >= 0;
 
 export function canBack(g: Game): boolean {
-  if (g.tie) return false;
+  if (g.tie || g.results) return false;
   if (g.phase === 'score') return true;
   if (g.phase === 'review') return canHide(g) || unseenBefore(g, g.review.index) >= 0;
   if (g.settings.scoring === 'speed') return false;
@@ -464,6 +569,7 @@ export function tick(g: Game, online: (id: string) => boolean, now: number): boo
     if (tie.ids.every((id) => tie.answers[id])) { finishTie(g); return true; }
     return false;
   }
+  if (g.results) return false;
   if (autoTick(g, now)) return true;
   const end = deadline(g);
   if (g.phase === 'ready' && end && now >= end) { launch(g, now); return true; }
@@ -517,11 +623,23 @@ function pointsFor(g: Game, it: Item, a: Answer | undefined): number {
 const known = (g: Game, index: number) => (it: Item, i: number): boolean =>
   i === index || i < g.review.from || !!it.seen || (reviewing(g) && i < index && inWalk(g, it));
 
+/** Questions whose answers everybody knows at this moment, so points for them give nothing away. */
+function knownNow(g: Game): (it: Item, i: number) => boolean {
+  if (g.tie || g.phase === 'final') return () => true;
+  const at = position(g);
+  const counts = known(g, at);
+  const shown = g.phase === 'score' || !!stage(g)?.shown;
+  return (it, i) => counts(it, i) && (i !== at || shown || !!it.seen || i < g.review.from);
+}
+
+const pointsOf = (g: Game, playerId: string, counts: (it: Item, i: number) => boolean): number =>
+  g.items.reduce((sum, it, i) => sum + (counts(it, i) ? pointsFor(g, it, g.answers[it.q.id]?.[playerId]) : 0), 0);
+
 /** Ranking from all questions, or from those that `counts` lets through. Equal points share a rank. */
 export function ranking(g: Game, counts: (it: Item, i: number) => boolean = () => true): RankRow[] {
   const rows = g.players.map((p) => ({
     id: p.id, name: p.name, rank: 0,
-    points: g.items.filter(counts).reduce((s, it) => s + pointsFor(g, it, g.answers[it.q.id]?.[p.id]), 0),
+    points: pointsOf(g, p.id, counts),
   }));
   const first = (r: RankRow): number => (r.id === g.champion ? 0 : 1);
   rows.sort((a, b) => b.points - a.points || first(a) - first(b) || a.name.localeCompare(b.name, t.locale));
@@ -684,8 +802,31 @@ const maxPoints = (g: Game): number | undefined => {
   return g.settings.scoring === 'question' ? g.items.reduce((n, it) => n + worth(it), 0) : undefined;
 };
 
+/** The standings as far as everybody knows them, none before the first points and none that would give the winner away. */
+function standingsNow(g: Game): Pick<TvView, 'ranking' | 'previous'> | undefined {
+  if (g.tie || ['lobby', 'final'].includes(g.phase)) return undefined;
+  const s = stage(g);
+  const at = position(g);
+  const counts = knownNow(g);
+  if (!g.items.some(counts) || ((s?.shown || g.phase === 'score') && isLast(g, at))) return undefined;
+  const round = g.items[at]?.roundId;
+  const side = boardOf(g.settings) === 'side';
+  if (g.phase === 'score') return { ranking: ranking(g, counts), previous: rankingBefore(g, at, (it, i) => (g.settings.reveal === 'now' && !side ? i === at : it.roundId === round)) };
+  // The whole screen is taken only when they change.
+  if (!side) return undefined;
+  return { ranking: ranking(g, counts), previous: s?.shown ? rankingBefore(g, at, (_, i) => i === at) : undefined };
+}
+
+/** Few enough players to name them, once at least half of the others have answered. */
+const LAST_ONES = 5;
+function waitingFor(g: Game, voters: Player[], given: Record<string, Answer>): string[] | undefined {
+  if (g.phase !== 'question' && !(g.phase === 'tiebreak' && !g.tie?.done)) return undefined;
+  const missing = voters.filter((p) => !given[p.id]);
+  return missing.length && missing.length <= Math.min(LAST_ONES, Math.floor(voters.length / 2)) ? missing.map((p) => p.name) : undefined;
+}
+
 type FromGame = Pick<AdminView,
-  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'tie'>;
+  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'skipTo' | 'canWithdraw' | 'canExtend' | 'results' | 'noResults' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'tie'>;
 
 /** The quizmaster sees everything, including the correct answer and what players have just picked. */
 export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, ping: (id: string) => number | null): FromGame {
@@ -713,6 +854,11 @@ export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, 
     maxPoints: maxPoints(g),
     canBack: canBack(g),
     canSkip: canSkip(g),
+    skipTo: skipTarget(g),
+    canWithdraw: canWithdraw(g),
+    canExtend: canExtend(g),
+    results: g.results,
+    noResults: noResults(g),
     walk: hidden.some((i) => i !== g.index || g.settings.reveal !== 'now'),
     unseen: hidden.some((i) => i !== g.index || g.phase === 'locked'),
     reviewing: reviewing(g),
@@ -735,10 +881,10 @@ function tieView(g: Game, quiz: Quiz): AdminView['tie'] {
   return ids.length ? { names: ids.map((id) => nameOf(g, id)), done: false, left: tiePool(g, quiz).length } : undefined;
 }
 
-export interface Look { qr: boolean; motion: boolean; lang: string; theme: Theme; mode: Mode }
+export interface Look { qr: boolean; /** Name the last players without an answer. */ waiting?: boolean; motion: boolean; lang: string; theme: Theme; mode: Mode }
 
 /** Everything the audience may see. Notes and file names, which could give the answer away, stay out. */
-export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: string) => boolean, look: Look): TvView {
+export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: string) => boolean, { waiting, ...look }: Look): TvView {
   const s = stage(g);
   const inLobby = g.phase === 'lobby';
   const rounds = quiz.rounds.filter((r) => settings.roundIds.includes(r.id));
@@ -752,27 +898,22 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
     place: placeNow(g, s),
     clock: clock(g), ...look,
   };
+  if (g.results) return { ...view, phase: 'score', place: undefined, results: true, wide: true, ranking: ranking(g, knownNow(g)) };
   if (s) {
     const { q } = s.item;
     const early = g.phase === 'preview';
-    view.question = { key: q.id, text: q.text, options: early ? [] : q.options, image: !!q.image, audio: !!q.audio };
+    if (waiting) view.waiting = waitingFor(g, voters, s.given);
+    view.question = { key: q.id, text: q.text, options: early ? [] : q.options, slots: q.options.length, image: !!q.image, audio: !!q.audio, worth: view.place?.worth };
     if (s.shown) {
       view.question.correct = q.correct;
       view.question.explain = q.explain;
       view.question.votes = q.options.map((_, i) => voters.filter((p) => s.given[p.id]?.i === i).map((p) => p.name));
       view.question.missing = voters.filter((p) => !s.given[p.id]).map((p) => p.name);
-      if (g.settings.standings === 'answer' && s.index >= 0 && !isLast(g, s.index)) {
-        view.ranking = ranking(g, known(g, s.index));
-        view.previous = rankingBefore(g, s.index, (_, i) => i === s.index);
-      }
     }
   }
-  if (g.phase === 'score') {
-    if (g.settings.standings !== 'never' && !isLast(g, position(g))) {
-      const round = g.items[position(g)]?.roundId;
-      view.ranking = ranking(g, known(g, position(g)));
-      view.previous = rankingBefore(g, position(g), (it) => it.roundId === round);
-    }
+  if (g.settings.standings) {
+    view.wide = g.phase === 'score' && boardOf(g.settings) === 'full';
+    Object.assign(view, standingsNow(g));
   }
   if (g.phase === 'final') {
     view.ranking = ranking(g);
@@ -785,7 +926,7 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
 
 /** The question on stage and whether it is being asked right now, even before its options are shown. */
 export function onStage(g: Game): { q: Question; asking: boolean } | null {
-  const s = stage(g);
+  const s = g.results ? null : stage(g);
   return s && { q: s.item.q, asking: ['preview', 'question'].includes(g.phase) || (g.phase === 'tiebreak' && !s.shown) };
 }
 
@@ -793,6 +934,8 @@ export function onStage(g: Game): { q: Question; asking: boolean } | null {
 export function phoneView(g: Game, playerId: string): PhoneView {
   const s = stage(g);
   const view: PhoneView = { phase: g.phase, name: nameOf(g, playerId), players: g.players.length };
+  if (g.phase !== 'lobby') view.points = pointsOf(g, playerId, knownNow(g));
+  if (g.results) return { ...view, phase: 'score' };
   if (['round', 'ready', 'reviewIntro'].includes(g.phase)) view.place = placeNow(g, null);
   if (g.phase === 'ready') view.clock = clock(g);
   if (g.phase === 'score') {
@@ -810,21 +953,17 @@ export function phoneView(g: Game, playerId: string): PhoneView {
     view.key = q.id;
     view.place = s.index >= 0 ? placeOf(g, s.index) : undefined;
     view.question = {
-      text: q.text, options: g.phase === 'preview' ? [] : q.options,
+      text: q.text, options: g.phase === 'preview' ? [] : q.options, slots: q.options.length,
       media: q.image && q.audio ? 'both' : q.image ? 'image' : q.audio ? 'audio' : undefined,
     };
     view.mine = s.given[playerId]?.i;
     view.open = g.phase === 'question' || (g.phase === 'tiebreak' && !s.shown && !!view.tie?.playing);
+    if (g.phase === 'preview') view.timed = !isTie && limitOf(g.settings) > 0;
     view.canChange = !isTie && canChange(g);
-    view.speed = !isTie && g.settings.scoring === 'speed';
     view.clock = clock(g);
     if (s.shown) {
       view.question.correct = q.correct;
       view.question.explain = q.explain;
-      if (!isTie) {
-        view.gained = pointsFor(g, s.item, s.given[playerId]);
-        if (!isLast(g, s.index)) view.points = ranking(g, known(g, s.index)).find((r) => r.id === playerId)?.points;
-      }
     }
   }
   if (g.phase === 'final') {
@@ -833,7 +972,6 @@ export function phoneView(g: Game, playerId: string): PhoneView {
     const row = rows[at];
     // Without the ids, which are what a phone proves itself with.
     if (row && rows.length > 1) view.near = rows.slice(Math.max(0, at - 1), at + 2).map((r) => ({ name: r.name, points: r.points, rank: r.rank, ...(r === row && { me: true }) }));
-    view.points = row?.points;
     view.rank = row?.rank;
     view.maxPoints = maxPoints(g);
   }

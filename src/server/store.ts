@@ -39,7 +39,7 @@ const readJson = (file: string): unknown =>
   (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : undefined);
 
 export const DEFAULT_CONFIG: Config = {
-  file: '', rules: {}, rounds: {}, qr: 'button', motion: true, theme: 'forest', show: 'dark', panel: 'light', lang: DEFAULT_LANG, volume: 100, url: '',
+  file: '', rules: {}, rounds: {}, qr: 'button', waiting: true, motion: true, theme: 'forest', show: 'dark', panel: 'light', lang: DEFAULT_LANG, volume: 100, url: '',
 };
 
 /** A quiz exported to one file together with its pictures and sounds. */
@@ -70,6 +70,11 @@ export class Store {
       // It used to be a plain switch.
       if (this.config.qr !== 'always' && this.config.qr !== 'toggle') this.config.qr = 'button';
       if (!saved.rules && saved.file && reveal) this.config.rules = { [saved.file]: cleanRules({ reveal, scoring, limit, shuffle }) };
+      // Older versions kept when the standings show and where in one setting.
+      for (const rules of Object.values(this.config.rules)) {
+        const { standings, board } = cleanRules(rules);
+        if (typeof rules.standings === 'string') Object.assign(rules, { standings }, !rules.board && board === 'full' && { board });
+      }
     } catch {
       console.warn(t.server.configUnreadable);
     }

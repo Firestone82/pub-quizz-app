@@ -1,4 +1,4 @@
-import type { AdminCommand, AdminPlayer, AdminView, Config, Rules, ToAdmin } from '../shared/types';
+import type { AdminCommand, AdminPlayer, AdminView, Config, RoundInfo, Rules, ToAdmin } from '../shared/types';
 import { cleanName, LETTERS, limitOf, MAX_NAME } from '../shared/quiz';
 import { LANGUAGES, lang, t } from '../shared/i18n';
 import { THEMES, type Mode } from '../shared/look';
@@ -12,8 +12,6 @@ let view: AdminView | null = null;
 let stageKey = '';
 let settingsKey = '';
 let lastNext = 0;
-let hidden = false;
-try { hidden = localStorage.getItem('quiz-hide') === '1'; } catch { /* storage is off */ }
 
 // ---------- commands ----------
 let sent = 0;
@@ -67,11 +65,57 @@ const clock = new Countdown((left, share, paused) => {
   (document.querySelector('.bar i') as HTMLElement).style.transform = `scaleX(${share})`;
 });
 
-/** A quizmaster who also plays can hide what the others do not see yet. */
-const secret = (v: AdminView): boolean => hidden && !v.shown && v.phase !== 'final';
-
 // ---------- before the game ----------
 const inSettings = (): boolean => location.hash === '#settings';
+
+/** Rounds whose questions are unfolded. */
+const unfolded = new Set<string>();
+
+/** Rounds to pick from. Each unfolds into its questions with their correct answers. */
+function roundList(rounds: RoundInfo[], prefix: string, chosen: (r: RoundInfo) => boolean, pick: (r: RoundInfo, on: boolean) => void): Node[] {
+  return rounds.map((r) => {
+    const title = r.title || t.untitledRound;
+    const inside = h('ol', { class: 'inside', id: `${prefix}q-${r.id}`, hidden: !unfolded.has(r.id) }, r.questions?.map((q) => h('li', { class: q.broken ? 'broken' : '' },
+      h('span', {}, q.text || t.editor.noText), h('b', {}, q.broken ? t.editor.unfinished : q.answer))));
+    const fold = h('button', {
+      type: 'button', class: 'fold', id: `${prefix}f-${r.id}`, hidden: !r.questions?.length, 'aria-label': t.admin.showQuestions(title), 'aria-controls': inside.id, 'aria-expanded': String(unfolded.has(r.id)),
+      onclick: () => {
+        if (!unfolded.delete(r.id)) unfolded.add(r.id);
+        inside.hidden = !unfolded.has(r.id);
+        fold.setAttribute('aria-expanded', String(!inside.hidden));
+      },
+    }, icon('chevron'));
+    return h('div', { class: 'round' }, h('div', { class: 'top' },
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', id: `${prefix}-${r.id}`, disabled: !r.count, checked: chosen(r), onchange: (e: Event) => pick(r, (e.target as HTMLInputElement).checked) }),
+        h('span', {}, title),
+        h('small', {}, [t.questions(r.count), t.admin.kinds[r.kind], r.broken ? t.admin.broken(r.broken) : ''].filter(Boolean).join(', '))), fold), inside);
+  });
+}
+
+/** Rounds ticked by hand for going on after the main part. Extra ones are ticked to begin with. */
+const ticked = new Map<string, boolean>();
+const isTicked = (r: RoundInfo): boolean => ticked.get(r.id) ?? r.kind === 'extra';
+
+/** After the main part: more rounds to go on with, all of them or only some. */
+function extension(v: AdminView): Node[] {
+  const free = v.canExtend ? v.rounds.filter((r) => r.count && !r.played && r.kind !== 'tiebreak') : [];
+  if (!free.length) return [];
+  const picked = free.filter(isTicked);
+  const redraw = (): void => { stageKey = ''; if (view) draw(view); };
+  const all = (on: boolean, id: string, label: string): Node => h('button', {
+    type: 'button', class: 'btn', id, ...blocked(!free.every((r) => isTicked(r) === on) ? '' : on ? t.admin.why.allPicked : t.admin.why.nonePicked),
+    onclick: () => { for (const r of free) ticked.set(r.id, on); redraw(); },
+  }, label);
+  const go = h('button', {
+    type: 'button', class: 'btn gold', id: 'extend', ...blocked(picked.length ? '' : t.admin.needRound),
+    onclick: async () => { if (await send({ t: 'addRounds', ids: picked.map((r) => r.id) }, go, t.admin.roundsAdded(picked.length))) ticked.clear(); },
+  }, t.admin.extendYes(picked.length));
+  return [h('div', { class: 'set rounds extend', role: 'group', 'aria-labelledby': 'extendTitle' },
+    h('div', { class: 'bulk' }, h('span', { class: 'label', id: 'extendTitle' }, t.admin.extend), all(true, 'extendAll', t.admin.pickRounds), all(false, 'extendNone', t.admin.dropRounds)),
+    roundList(free, 'x', isTicked, (r, on) => { ticked.set(r.id, on); redraw(); }),
+    h('div', { class: 'row' }, go))];
+}
 
 function lobby(v: AdminView): Node {
   const c = v.config;
@@ -93,10 +137,7 @@ function lobby(v: AdminView): Node {
     h('div', { class: 'rounds', role: 'group', 'aria-labelledby': 'roundsTitle' },
       h('div', { class: 'bulk' }, h('span', { class: 'label', id: 'roundsTitle' }, t.admin.rounds(count)),
         all(true, 'roundsAll', t.admin.pickRounds), all(false, 'roundsNone', t.admin.dropRounds)),
-      v.rounds.length ? v.rounds.map((r) => h('label', { class: 'check' },
-        h('input', { type: 'checkbox', id: `r-${r.id}`, disabled: !r.count, checked: r.chosen, onchange: (e: Event) => void send({ t: 'round', id: r.id, on: (e.target as HTMLInputElement).checked }) }),
-        h('span', {}, r.title || t.untitledRound),
-        h('small', {}, [t.questions(r.count), t.admin.kinds[r.kind], r.broken ? t.admin.broken(r.broken) : ''].filter(Boolean).join(', '))))
+      v.rounds.length ? roundList(v.rounds, 'r', (r) => r.chosen, (r, on) => void send({ t: 'round', id: r.id, on }))
         : h('p', {}, t.admin.noRounds)));
 }
 
@@ -138,7 +179,7 @@ function origin(v: AdminView): Node {
 // ---------- settings ----------
 function settings(v: AdminView): Node {
   const c = v.config;
-  const check = (key: 'motion', label: string, help: string): Node => h('label', { class: 'check' },
+  const check = (key: 'motion' | 'waiting', label: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'checkbox', id: `set-${key}`, checked: c[key], onchange: (e: Event) => config({ [key]: (e.target as HTMLInputElement).checked }) }),
     h('span', {}, label, h('small', {}, help)));
   const qrMode = (value: Config['qr'], label: string, help: string): Node => h('label', { class: 'check' },
@@ -170,6 +211,7 @@ function settings(v: AdminView): Node {
         qrMode('button', t.admin.qrButton, t.admin.qrButtonHelp),
         qrMode('toggle', t.admin.qrToggle, t.admin.qrToggleHelp),
         qrMode('always', t.admin.qrAlways, t.admin.qrAlwaysHelp)),
+      h('fieldset', {}, h('legend', {}, t.admin.waiting), check('waiting', t.admin.showWaiting, t.admin.showWaitingHelp)),
       h('fieldset', {}, h('legend', {}, t.admin.look),
         check('motion', t.admin.motion, t.admin.motionHelp),
         h('label', { class: 'volume', htmlFor: 'volume' }, t.admin.volume),
@@ -196,21 +238,6 @@ function soundBar(v: AdminView): Node {
       : v.tv.blocked ? t.admin.soundBlocked : v.playing ? t.admin.soundOn : ''));
 }
 
-/**
- * The same rule as in the settings, at hand above the players. Switched on, it goes by the quiz.
- * No toast here: the box itself shows the change, and the toast would cover it.
- */
-function drawToggles(v: AdminView): void {
-  $<HTMLInputElement>('standings').checked = v.rules.standings !== 'never';
-  $<HTMLInputElement>('standings').disabled = v.frozen.includes('standings');
-}
-$('standings').onchange = () => {
-  const on = $<HTMLInputElement>('standings').checked;
-  $('standings').blur();
-  const usual = view?.defaults.standings ?? 'never';
-  setRules({ standings: !on ? 'never' : usual === 'never' ? 'answer' : usual }, '');
-};
-
 /** The picture is kept between redraws, otherwise it would blink with every answer. */
 let thumb: HTMLImageElement | null = null;
 function picture(name: string): HTMLImageElement {
@@ -222,33 +249,29 @@ function picture(name: string): HTMLImageElement {
 function question(v: AdminView): Node[] {
   const q = v.question;
   if (!q) return [];
-  const quiet = secret(v);
   const counts = q.options.map((_, i) => v.players.filter((p) => p.answer === i).length);
   const all = Math.max(1, v.players.length);
   return [
-    h('p', { class: 'muted' }, v.tie ? t.admin.tieFor(t.list(v.tie?.names ?? []))
+    h('div', { class: 'about' }, h('p', { class: 'muted' }, v.tie ? t.admin.tieFor(t.list(v.tie?.names ?? []))
       : v.place ? [t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf), v.place.worth ? `, ${t.points(v.place.worth)}` : ''] : ''),
+      v.canWithdraw && !v.results && h('button', { type: 'button', class: 'btn', id: 'withdraw', onclick: () => void withdraw(q.id) }, icon('undo'), t.admin.withdraw)),
     h('h2', {}, q.text),
-    h('div', { class: 'opts' }, q.options.map((o, i) => h('div', { class: `opt c${i}${!quiet && q.correct === i ? ' right' : ''}` },
+    h('div', { class: 'opts' }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}` },
       h('i', { style: `width:${(100 * (counts[i] ?? 0)) / all}%` }), h('b', {}, LETTERS[i]), h('span', { 'data-text': t.admin.correct }, o), h('strong', {}, counts[i])))),
-    ...(q.note && !quiet ? [h('p', { class: 'note' }, h('b', {}, t.admin.note), q.note)] : []),
+    ...(q.note ? [h('p', { class: 'note' }, h('b', {}, t.admin.note), q.note)] : []),
     ...(q.audio ? [soundBar(v)] : []),
     ...(v.tie?.done ? [h('p', { class: 'ok' }, v.tie.winner ? t.tieWinner(v.tie.winner) : t.nobodyRight)] : []),
-    ...(!quiet && (q.explain || q.sources?.length) ? [h('p', {}, q.explain ?? '', ' ', q.sources?.map((s, i) => [i ? ', ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label || t.admin.source)]).flat() ?? [])] : []),
+    ...(q.explain || q.sources?.length ? [h('p', {}, q.explain ?? '', ' ', q.sources?.map((s, i) => [i ? ', ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label || t.admin.source)]).flat() ?? [])] : []),
     ...(q.image ? [picture(q.image)] : []),
-    ...(quiet ? [h('p', { class: 'muted' }, t.admin.hidden)] : []),
   ];
 }
 
 function final(v: AdminView): Node[] {
   const best = v.players.filter((p) => p.rank === 1 && p.points > 0);
-  const free = v.rounds.filter((r) => r.count && !r.played && r.kind !== 'tiebreak');
-  const select = h('select', { id: 'moreRounds', 'aria-label': t.admin.extraRound, style: 'width:auto' }, free.map((r) => h('option', { value: r.id }, `${r.title} (${r.count})`)));
   return [
     h('p', { class: 'muted' }, best.length > 1 ? t.admin.sharedWin : t.admin.winner),
     h('h2', {}, best.length ? t.list(best.map((p) => p.name)) : t.admin.noPoints),
     ...(v.tie ? [h('div', { class: 'row' }, v.tie.left ? h('button', { type: 'button', class: 'btn gold', onclick: (e: Event) => void send({ t: 'tiebreak' }, e.currentTarget as HTMLElement) }, t.admin.playTie) : t.admin.noTie)] : []),
-    ...(free.length ? [h('div', { class: 'row' }, select, h('button', { type: 'button', class: 'btn', onclick: (e: Event) => void send({ t: 'addRound', id: select.value }, e.currentTarget as HTMLElement, t.admin.roundAdded) }, t.admin.addRound))] : []),
     h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/results', download: '' }, t.admin.export.button), h('span', { class: 'muted' }, t.admin.export.help)),
   ];
 }
@@ -260,7 +283,7 @@ function stage(v: AdminView): Node[] {
       h('h2', {}, v.place?.round ?? ''), h('p', {}, t.questions(v.place?.of ?? 0))];
     case 'ready': return [h('p', { class: 'muted' }, t.admin.readyOnTv),
       h('h2', {}, v.place ? t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf) : t.admin.tieFor(t.list(v.tie?.names ?? [])))];
-    case 'score': return [h('p', { class: 'muted' }, t.admin.scoreOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)), h('h2', {}, v.place?.round ?? '')];
+    case 'score': return [h('p', { class: 'muted' }, v.place && v.place.no < v.place.of ? t.admin.standingsOnTv : t.admin.scoreOnTv(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)), h('h2', {}, v.place?.round ?? '')];
     case 'reviewIntro': return v.place ? [h('p', { class: 'muted' }, t.admin.roundEnd(v.place.roundNo, v.place.roundOf)), h('h2', {}, v.place.round), h('p', {}, t.admin.roundReview)] : [h('h2', {}, t.admin.allDone), h('p', {}, t.admin.review)];
     case 'final': return final(v);
     default: return question(v);
@@ -269,8 +292,9 @@ function stage(v: AdminView): Node[] {
 
 function nextLabel(v: AdminView): string {
   const text = t.admin.next;
-  if (v.scoreNext) return text.score;
   const p = v.place;
+  if (v.results) return t.admin.hideResults;
+  if (v.scoreNext) return p && p.no < p.of ? text.standings : text.score;
   const lastInRound = !!p && p.no === p.of;
   const lastAll = !!p && p.total === p.totalOf;
   const onward = v.after === 'answers' ? text.roundAnswers : lastAll ? (v.walk ? text.endQuestions : text.results) : lastInRound ? text.round : text.question;
@@ -282,7 +306,7 @@ function nextLabel(v: AdminView): string {
     case 'question': return limitOf(v.settings) && !(v.settings.auto < 0 && v.settings.reveal === 'now') ? text.lock : v.settings.reveal === 'now' ? text.reveal : onward;
     case 'locked': return v.settings.reveal === 'now' ? text.reveal : onward;
     case 'reveal': return onward;
-    case 'score': return v.last ? text.results : v.after === 'rest' ? text.rest : v.reviewing || !lastAll ? text.round : onward;
+    case 'score': return p && !lastInRound ? text.question : v.last ? text.results : v.after === 'rest' ? text.rest : v.reviewing || !lastAll ? text.round : onward;
     case 'reviewIntro': return text.walk;
     case 'review': return !v.shown ? text.reveal : v.last ? text.results : v.after === 'round' ? text.round : v.after === 'rest' ? text.rest : text.question;
     case 'tiebreak': return !v.tie?.done ? text.closeTie : v.tie.winner || !v.tie.left ? text.results : text.tie;
@@ -296,8 +320,7 @@ const rows = new Map<string, Row>();
 
 /** Rows are updated in place, so a click on a button never lands on a row that was just redrawn. */
 function drawPlayers(v: AdminView): void {
-  const quiet = hidden && v.phase !== 'final';
-  const list = quiet ? [...v.players].sort((a, b) => a.name.localeCompare(b.name, t.locale)) : v.players;
+  const list = v.players;
   for (const [id, row] of rows) if (!list.some((p) => p.id === id)) {
     if (editing === id) editing = null;
     row.tr.remove();
@@ -305,13 +328,13 @@ function drawPlayers(v: AdminView): void {
   }
   const known = list.filter((p) => rows.has(p.id)).map((p) => rows.get(p.id)?.tr);
   const moved = [...$('rows').children].some((tr, i) => tr !== known[i]);
-  if (moved) glide(() => [...$('rows').children] as HTMLElement[], () => fillRows(list, v, quiet), undefined, 350);
-  else fillRows(list, v, quiet);
+  if (moved) glide(() => [...$('rows').children] as HTMLElement[], () => fillRows(list, v), undefined, 350);
+  else fillRows(list, v);
   block($<HTMLButtonElement>('removeAll'), v.players.length ? '' : t.admin.nobody);
   $('nobody').hidden = list.length > 0;
 }
 
-function fillRows(list: AdminPlayer[], v: AdminView, quiet: boolean): void {
+function fillRows(list: AdminPlayer[], v: AdminView): void {
   list.forEach((p, at) => {
     let row = rows.get(p.id);
     if (!row) {
@@ -324,23 +347,23 @@ function fillRows(list: AdminPlayer[], v: AdminView, quiet: boolean): void {
     const body = $('rows');
     // Moving the row would take the cursor out of the name being written.
     if (body.children[at] !== row.tr && !(editing && row.tr.isConnected)) body.insertBefore(row.tr, body.children[at] ?? null);
-    const shown = JSON.stringify([p, quiet, secret(v), v.question?.correct, v.question?.id, v.phase]);
-    if (shown !== row.shown) { row.shown = shown; fillRow(row, p, v, quiet); }
+    const shown = JSON.stringify([p, v.question?.correct, v.question?.id, v.phase]);
+    if (shown !== row.shown) { row.shown = shown; fillRow(row, p, v); }
   });
 }
 
-function fillRow({ tr, cells, name, bin }: Row, p: AdminPlayer, v: AdminView, quiet: boolean): void {
+function fillRow({ tr, cells, name, bin }: Row, p: AdminPlayer, v: AdminView): void {
   const [rank, , answer, score, ping] = cells as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement];
   const right = p.answer === v.question?.correct;
   tr.className = p.online ? '' : 'away';
-  rank.textContent = quiet || v.phase === 'lobby' ? '' : `${p.rank}.`;
+  rank.textContent = v.phase === 'lobby' ? '' : `${p.rank}.`;
   name.textContent = p.name;
   name.setAttribute('aria-label', t.admin.renameTitle(p.name));
   bin.setAttribute('aria-label', t.admin.removeTitle(p.name));
   answer.replaceChildren(...(p.answer === undefined ? [v.question ? h('span', { class: 'muted' }, t.admin.noneYet) : '']
-    : [h('span', { class: `pick c${p.answer}` }, LETTERS[p.answer]), secret(v) ? '' : h('span', { class: right ? 'ok' : 'no' }, right ? t.admin.right : t.admin.wrong)]));
+    : [h('span', { class: `pick c${p.answer}` }, LETTERS[p.answer]), h('span', { class: right ? 'ok' : 'no' }, right ? t.admin.right : t.admin.wrong)]));
   score.className = 'num';
-  score.textContent = quiet ? t.admin.hiddenScore : p.points.toLocaleString(t.locale);
+  score.textContent = p.points.toLocaleString(t.locale);
   ping.className = `num ping${!p.online ? ' off' : (p.ping ?? 0) > 250 ? ' slow' : ''}`;
   ping.textContent = !p.online ? t.admin.offline : p.ping === null ? t.admin.measuring : `${p.ping} ms`;
 }
@@ -408,11 +431,11 @@ function draw(v: AdminView): void {
   const { players, tv, qrShown, ...rest } = v;
   const key = JSON.stringify(v.phase === 'lobby'
     ? [v.config, v.quizzes, v.rounds]
-    : [{ ...rest, clock: 0, auto: 0, addresses: 0 }, tv, hidden, players.map((p) => [p.name, p.answer, p.rank])]);
+    : [{ ...rest, clock: 0, auto: 0, addresses: 0 }, tv, players.map((p) => [p.name, p.answer, p.rank])]);
   if (key !== stageKey) {
     const focus = document.activeElement?.id;
     const step = `${v.phase}|${v.place?.total}|${v.question?.id}`;
-    $('stage').replaceChildren(...stage(v), ...(v.upcoming && !hidden ? [h('p', { class: 'next' }, h('b', {}, t.admin.upcoming), v.upcoming)] : []));
+    $('stage').replaceChildren(...stage(v), ...extension(v), ...(v.upcoming ? [h('p', { class: 'next' }, h('b', {}, t.admin.upcoming), v.upcoming)] : []));
     const fresh = step !== $('stage').dataset.step;
     if (fresh) $('stage').scrollTop = 0;
     $('stage').classList.toggle('fresh', fresh);
@@ -421,19 +444,20 @@ function draw(v: AdminView): void {
     stageKey = key;
   }
   $('title').textContent = v.title;
-  // Before the game the quiz is named in the choice below, and the settings name it right above its rules.
-  $('title').hidden = inSettings() || v.phase === 'lobby';
+  $('title').hidden = v.phase === 'lobby' && !v.quizzes.length;
   drawPause((v.clock ?? v.auto)?.left !== undefined);
   // The code is there all the time anyway.
   block($<HTMLButtonElement>('showQr'), v.phase === 'lobby' ? t.admin.why.qrLobby : v.config.qr === 'always' ? t.admin.why.qrAlways : '');
   $('showQr').textContent = qrShown ? t.admin.hideQr : t.admin.showQr;
+  const why = t.admin.why;
+  block($<HTMLButtonElement>('showResults'), v.results || !v.noResults ? '' : v.phase === 'lobby' ? why.resultsLobby : v.phase === 'final' ? why.resultsFinal : v.noResults === 'asking' ? why.resultsAsking : why.resultsEarly);
+  $('showResults').textContent = v.results ? t.admin.hideResults : t.admin.showResults;
   $('tvState').textContent = v.tv.blocked ? t.admin.tvMuted : '';
   drawFar?.();
   $('tvState').className = v.tv.blocked ? 'alarm' : '';
   $('openTv').className = v.tv.count ? '' : 'gold';
 
   drawPlayers(v);
-  drawToggles(v);
   const asked = v.question && v.tie ? v.tie.names.length : players.length;
   const done = players.filter((p) => p.answer !== undefined).length;
   $('answered').textContent = v.question ? t.admin.answered(done, asked) : players.length ? t.players(players.length) : '';
@@ -444,15 +468,18 @@ function draw(v: AdminView): void {
   block($<HTMLButtonElement>('next'), missing);
   const idle = v.phase === 'lobby' || v.phase === 'final';
   $('back').hidden = $('finish').hidden = idle;
-  $('skip').hidden = !v.canSkip;
+  $('skip').hidden = !v.canSkip || v.results;
   block($<HTMLButtonElement>('back'), idle || v.canBack ? '' : whyNoBack(v));
-  $('hint').textContent = v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
+  $('skipAnswers').hidden = !v.skipTo || v.results;
+  $('hint').textContent = v.results ? t.admin.resultsOn : v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
     : missing;
+  $('hint').hidden = !$('hint').textContent;
 }
 
 /** Follows canBack() on the server. */
 function whyNoBack(v: AdminView): string {
   const why = t.admin.why;
+  if (v.results) return why.backResults;
   if (v.tie) return why.backTie;
   const first = v.place?.total === 1 && ['round', 'ready', 'preview', 'question'].includes(v.phase);
   if (first || v.phase === 'review') return why.backFirst;
@@ -485,6 +512,15 @@ async function skipRound(): Promise<void> {
   if (await sure(t.admin.skipTitle(place.round), t.admin.skipText, t.admin.skip)) await send({ t: 'skipRound' }, $('skip'), t.admin.skipped(place.round));
 }
 
+async function skipAnswers(): Promise<void> {
+  if (!view?.skipTo) return;
+  if (await sure(t.admin.skipAnswersTitle, t.admin.skipAnswersText[view.skipTo], t.admin.skipAnswers)) await send({ t: 'skipAnswers' }, $('skipAnswers'));
+}
+
+async function withdraw(id: string): Promise<void> {
+  if (await sure(t.admin.withdrawTitle, t.admin.withdrawText, t.admin.withdraw)) await send({ t: 'withdraw', id }, null, t.admin.withdrawn);
+}
+
 async function finish(): Promise<void> {
   if (!view) return;
   const asking = view.canSkip || view.roundWalk;
@@ -500,8 +536,11 @@ async function finish(): Promise<void> {
 $('next').onclick = () => void next();
 $('back').onclick = () => void send({ t: 'back' }, $('back'));
 $('skip').onclick = () => void skipRound();
+$('skipAnswers').onclick = () => void skipAnswers();
+$('finish').append(icon('stop'), t.admin.finish);
 $('finish').onclick = () => void finish();
 $('pause').onclick = () => void send({ t: 'pause' }, $('pause'), (view?.clock ?? view?.auto)?.left === undefined ? t.admin.clockStopped : t.admin.clockRunning);
+$('showResults').onclick = () => void send({ t: 'results', on: !view?.results }, $('showResults'));
 $('showQr').onclick = () => void send({ t: 'qr', on: !view?.qrShown }, $('showQr'));
 $('more').onclick = () => void send({ t: 'extend', seconds: 10 }, $('more'), t.admin.added);
 /** Redraws the open dialog about another device. */
@@ -542,14 +581,6 @@ $('openTv').onclick = async () => {
   else if (where === 'far') farDialog();
 };
 $('nobody').prepend(icon('people'));
-$<HTMLInputElement>('hide').checked = hidden;
-$('hide').onchange = () => {
-  hidden = $<HTMLInputElement>('hide').checked;
-  // Give the keyboard back to the game, otherwise the slide clicker would stop working.
-  $('hide').blur();
-  try { localStorage.setItem('quiz-hide', hidden ? '1' : ''); } catch { /* storage is off */ }
-  if (view) draw(view);
-};
 document.addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;
   if (inSettings() || document.querySelector('dialog[open]') || el.closest('input, select, textarea') || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;

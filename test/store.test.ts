@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { cleanRules } from '../src/shared/quiz';
+import type { Rules } from '../src/shared/types';
 import { Store } from '../src/server/store';
 
 const temp = (): string => fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-'));
@@ -64,14 +66,19 @@ test('rules belong to the quiz and the settings of older versions are taken over
   const dir = temp();
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ file: 'a.json', reveal: 'now', scoring: 'correct', limit: 0, shuffle: true, url: 'x', rounds: {} }));
   const store = new Store(dir);
-  assert.deepEqual(store.config.rules, { 'a.json': { auto: 0, ready: 0, lead: 0, reveal: 'now', scoring: 'correct', timed: false, limit: 20, change: true, shuffle: true, standings: 'answer', lang: '' } });
+  assert.deepEqual(store.config.rules, { 'a.json': { auto: 0, ready: 0, lead: 0, reveal: 'now', scoring: 'correct', timed: false, limit: 20, change: true, shuffle: true, standings: true, board: 'side', lang: '' } });
   assert.equal(store.config.url, 'x');
-  const defaults = { auto: 7, ready: 5, lead: -1, reveal: 'now', scoring: 'speed', timed: true, limit: 45, change: false, shuffle: false, standings: 'round', lang: 'cs' };
+  const defaults = { auto: 7, ready: 5, lead: -1, reveal: 'now', scoring: 'speed', timed: true, limit: 45, change: false, shuffle: false, standings: true, board: 'side', lang: 'cs' };
   const file = store.importQuiz({ ...sample, defaults });
   assert.deepEqual(file && store.get(file)?.defaults, defaults);
   const odd = store.importQuiz({ ...sample, defaults: { ...defaults, lang: 'xx', average: 'round' } });
   assert.deepEqual(odd && store.get(odd)?.defaults, { ...defaults, lang: '' }, 'an unknown language and a removed setting are dropped');
   assert.deepEqual(file && store.exportQuiz(file)?.quiz.defaults, defaults);
+  const place = (rules: object): string => { const { standings, board } = cleanRules(rules as Partial<Rules>); return `${standings} ${board}`; };
+  assert.deepEqual([{ standings: 'full' }, { standings: 'round' }, { standings: 'answer' }, {}, { standings: 'never' }, { standings: false, board: 'full' }].map(place), ['true full', 'true full', 'true side', 'true side', 'false side', 'false full'], 'the place used to be a part of the setting');
+  const kept = temp();
+  fs.writeFileSync(path.join(kept, 'config.json'), JSON.stringify({ file: 'a.json', rules: { 'a.json': { standings: 'round' }, 'b.json': { standings: 'never' } } }));
+  assert.deepEqual(new Store(kept).config.rules, { 'a.json': { standings: true, board: 'full' }, 'b.json': { standings: false } });
 });
 
 test('the QR code switch of older versions becomes the button', () => {

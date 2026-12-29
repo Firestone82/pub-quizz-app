@@ -23,8 +23,12 @@ button:disabled { cursor: default; opacity: .45; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; } }
 .c0 { --c1: var(--a); } .c1 { --c1: var(--b); } .c2 { --c1: var(--c); } .c3 { --c1: var(--d); } .c4 { --c1: var(--e); } .c5 { --c1: var(--f); }
-/* The clock before the options appear, see dial() in dom.ts. */
-.dial { display: grid; justify-items: center; gap: .15em; text-align: center; font-weight: 700; color: var(--soft); }
+/* The boxes wait for the options empty, with a small clock over them, see dial() in dom.ts. */
+.opts { position: relative; }
+.empty { background: color-mix(in srgb, var(--c1) 26%, transparent) !important; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c1) 70%, var(--text)); }
+.dial { position: absolute; inset: 0; z-index: 1; margin: auto; width: max-content; height: max-content; max-width: 100%; display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 .7em; padding: .55em 1.1em; border-radius: 99px; font-weight: 700; color: var(--soft); background: var(--fir); box-shadow: 0 0 0 2px var(--moss), 0 8px 28px rgb(0 0 0 / .35); pointer-events: none; }
+.dial > p:only-child { grid-column: 1 / -1; }
+.dial svg { grid-row: 1 / 3; }
 .dial svg { width: var(--dial); height: var(--dial); }
 .dial circle, .dial line { fill: none; stroke-linecap: round; }
 .dial .rim { fill: var(--fir); stroke: var(--moss); stroke-width: 8; }
@@ -33,8 +37,9 @@ button:disabled { cursor: default; opacity: .45; }
 .dial .hand { stroke: var(--text); stroke-width: 3.4; }
 .dial .hub { fill: var(--text); }
 .dial b { font-family: "Barlow Condensed", sans-serif; line-height: 1.1; color: var(--glow); font-variant-numeric: tabular-nums; }
-.dial .held { visibility: hidden; }
-.dial.stopped .held { visibility: visible; }
+.dial .held { display: none; }
+.dial.stopped .held { display: block; }
+.dial.stopped p:first-child { display: none; }
 .dial.stopped svg { opacity: .55; }
 /* Animations switched off in the settings. */
 body.still *, body.still *::before, body.still *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; }

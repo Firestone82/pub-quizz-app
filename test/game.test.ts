@@ -15,7 +15,7 @@ const quiz: Quiz = {
     { id: 'rx', title: 'Extra', kind: 'extra', questions: [q('x1', 1)] },
   ],
 };
-const settings: Settings = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '', roundIds: ['r1', 'r2'] };
+const settings: Settings = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '', roundIds: ['r1', 'r2'] };
 const look = { qr: true, motion: true, lang: 'en', theme: 'forest', mode: 'dark' } as const;
 const all = (): boolean => true;
 const none = (): boolean => false;
@@ -45,7 +45,7 @@ test('plays through and reveals answers only in the final walkthrough', () => {
     if (game.phase === 'question') {
       const item = g.current(game);
       assert.ok(item);
-      assert.ok(!phone.includes('"points"'));
+      assert.equal(g.phoneView(game, 'Ann').points, 0, 'the points wait for the answers');
       g.answer(game, 'Ann', item.q.id, item.q.correct, 5);
       g.answer(game, 'Bob', item.q.id, 0, 5);
     }
@@ -194,7 +194,7 @@ test('running standings can be hidden from the presentation', () => {
   const game = begin({ reveal: 'now' });
   step(game, 2);
   assert.ok(g.tvView(game, quiz, settings, all, look).ranking);
-  g.setRules(game, { ...game.settings, standings: 'never' }, 0);
+  g.setRules(game, { ...game.settings, standings: false }, 0);
   assert.equal(g.tvView(game, quiz, settings, all, look).ranking, undefined);
 });
 
@@ -227,8 +227,8 @@ test('a round added after the final keeps the points and reviews only new questi
   step(game);
   g.answer(game, 'Ann', 'q1', 0, 1);
   finish(game);
-  assert.ok(g.addRound(game, quiz, 'rx'));
-  assert.equal(g.addRound(game, quiz, 'r1'), false);
+  assert.ok(g.addRounds(game, quiz, ['rx']));
+  assert.equal(g.addRounds(game, quiz, ['r1']), false);
   step(game);
   g.answer(game, 'Ann', 'x1', 1, 1);
   step(game, 2);
@@ -409,8 +409,8 @@ test('a paused countdown stands still, for the answers too', () => {
 });
 
 test('the score of a round is shown after its last answer', () => {
-  for (const reveal of ['now', 'end'] as const) {
-    const game = begin({ reveal, standings: 'round' });
+  for (const reveal of ['round'] as const) {
+    const game = begin({ reveal });
     const tv = (): ReturnType<typeof g.tvView> => g.tvView(game, quiz, settings, all, look);
     const scores: string[] = [];
     for (let i = 0; i < 99 && game.phase !== 'final'; i++) {
@@ -422,7 +422,7 @@ test('the score of a round is shown after its last answer', () => {
         scores.push(v.place?.round ?? '');
         assert.ok(v.ranking);
         const phone = g.phoneView(game, 'Ann');
-        assert.deepEqual([phone.place?.round, phone.gained, phone.points], [v.place?.round, undefined, undefined], 'phones show no points between rounds');
+        assert.deepEqual([phone.place?.round, phone.points], [v.place?.round, v.ranking.find((r) => r.id === 'Ann')?.points], 'phones know the points of the round');
         // Back returns to the answer and forward to the score again.
         g.back(game, 0);
         assert.ok(['reveal', 'review'].includes(game.phase));
@@ -433,12 +433,14 @@ test('the score of a round is shown after its last answer', () => {
     }
     assert.equal(scores.length, 1, `${reveal}: the last round goes straight to the results`);
   }
-  const quietly = begin({ reveal: 'now', standings: 'answer' });
-  while (quietly.phase !== 'final') { assert.notEqual(quietly.phase, 'score'); step(quietly); }
+  for (const over of [{ reveal: 'now' }, { reveal: 'end', board: 'full' }, { reveal: 'now', standings: false, board: 'full' }] as const) {
+    const quietly = begin(over);
+    while (quietly.phase !== 'final') { assert.notEqual(quietly.phase, 'score'); step(quietly); }
+  }
 });
 
 test('the game can be ended from the score of a round', () => {
-  const game = begin({ reveal: 'now', standings: 'round' });
+  const game = begin({ reveal: 'round' });
   while (game.phase !== 'score') step(game);
   const played = g.adminView(game, quiz, all, () => 1).place?.of;
   assert.ok(g.finish(game, 'results'));
@@ -462,7 +464,7 @@ test('rules that cannot matter any more are reported as frozen', () => {
   assert.equal(game.phase, 'reviewIntro');
   assert.equal(list(), 'timed,limit,change,shuffle,reveal');
   finish(game);
-  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings,ready,lead');
+  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings,board,ready,lead');
   assert.deepEqual(g.frozen(g.newGame()), []);
 });
 
@@ -473,7 +475,7 @@ test('extra and tie-break rounds follow the ordinary ones', () => {
 });
 
 test('answers can be gone through after every round', () => {
-  const game = begin({ reveal: 'round' });
+  const game = begin({ reveal: 'round', standings: false });
   const tv = (): ReturnType<typeof g.tvView> => g.tvView(game, quiz, settings, all, look);
   const seen: string[] = [];
   for (let i = 0; i < 40 && game.phase !== 'final'; i++) {
@@ -495,7 +497,7 @@ test('answers can be gone through after every round', () => {
 
 test('a walkthrough of a round can be undone, scored, skipped into and ended early', () => {
   // An accidental click at the end of the round opens its last question again.
-  const undo = begin({ reveal: 'round' });
+  const undo = begin({ reveal: 'round', standings: false });
   step(undo, 3);
   assert.equal(undo.phase, 'reviewIntro');
   g.back(undo, 0);
@@ -507,7 +509,7 @@ test('a walkthrough of a round can be undone, scored, skipped into and ended ear
   step(undo);
   assert.equal(g.canBack(undo), false);
 
-  const scored = begin({ reveal: 'round', standings: 'round' });
+  const scored = begin({ reveal: 'round' });
   while (scored.phase !== 'score') step(scored);
   assert.equal(scored.index, 1);
   assert.equal(view(scored).after, 'round');
@@ -515,7 +517,7 @@ test('a walkthrough of a round can be undone, scored, skipped into and ended ear
   assert.equal(scored.phase, 'round');
 
   // Answers given before the round was skipped are still gone through.
-  const skipped = begin({ reveal: 'round' });
+  const skipped = begin({ reveal: 'round', standings: false });
   step(skipped);
   g.answer(skipped, 'Ann', 'q1', 0, 1);
   step(skipped);
@@ -535,7 +537,7 @@ test('a walkthrough of a round can be undone, scored, skipped into and ended ear
 test('a round walked through after a change leaves the earlier answers for the end', () => {
   const game = begin();
   while (game.index < 2) step(game);
-  g.setRules(game, { ...settings, reveal: 'round' }, 0);
+  g.setRules(game, { ...settings, reveal: 'round', standings: false }, 0);
   step(game, 2);
   assert.deepEqual([game.phase, game.review.roundId], ['reviewIntro', 'r2']);
   step(game, 2);
@@ -614,8 +616,8 @@ test('the quizmaster can rename a player, even one whose phone is away', () => {
 });
 
 test('the phone ends with the place, not with the whole table', () => {
-  for (const standings of ['answer', 'round'] as const) {
-    const game = begin({ reveal: 'now', standings });
+  for (const board of ['side', 'full'] as const) {
+    const game = begin({ reveal: 'now', board });
     while (game.phase !== 'final') {
       const item = game.phase === 'question' ? g.current(game) : undefined;
       // Bob knows only the very first question, Ann all the others.
@@ -801,7 +803,7 @@ test('points by question use what the question has set, one when nothing is', ()
   assert.equal(g.phoneView(game, 'Ann').place?.worth, 5);
   g.answer(game, 'Ann', 'q1', 0, 1);
   step(game);
-  assert.equal(g.phoneView(game, 'Ann').gained, 5);
+  assert.equal(g.phoneView(game, 'Ann').points, 5);
   step(game);
   assert.equal(g.tvView(game, valued, settings, all, look).place?.worth, 1);
   for (const n of ['Ann', 'Bob']) g.answer(game, n, 'q2', 1, 1);
@@ -819,7 +821,7 @@ test('points by difficulty grow when fewer players are right', () => {
   ask('q1', [0, 1, 2, 3]);
   assert.deepEqual(points(), [1000, 0, 0, 0], 'the only one');
   step(game);
-  assert.equal(g.phoneView(game, 'Ann').gained, 1000);
+  assert.equal(g.phoneView(game, 'Ann').points, 1000);
   step(game);
   ask('q2', [1, 1, 1, 1]);
   assert.deepEqual(points(), [1100, 100, 100, 100], 'everybody');
@@ -870,4 +872,255 @@ test('the results are exported as a table with what everybody answered', () => {
     '',
   ]);
   assert.deepEqual([separatorFor('cs-CZ,cs;q=0.9'), separatorFor('en-US,en;q=0.9'), separatorFor(), separatorFor('*')], [';', ',', ',', ',']);
+});
+
+test('points on the phones change only when the answer is shown', () => {
+  for (const reveal of ['now', 'round', 'end'] as const) {
+    const game = begin({ reveal, timed: true });
+    let before = 0;
+    for (let i = 0; i < 60 && game.phase !== 'final'; i++) {
+      const item = g.current(game);
+      if (game.phase === 'question' && item) g.answer(game, 'Ann', item.q.id, item.q.correct, 0);
+      const v = g.phoneView(game, 'Ann');
+      const shown = v.question?.correct !== undefined;
+      assert.equal(v.points, before + (shown ? 1 : 0), `${reveal}, ${game.phase}`);
+      if (shown) before++;
+      step(game);
+    }
+    assert.equal(g.phoneView(game, 'Ann').points, 3);
+  }
+});
+
+test('the standings stay on the presentation and never tell the points in advance', () => {
+  const game = begin({ reveal: 'now', timed: true });
+  const tv = (): ReturnType<typeof g.tvView> => g.tvView(game, quiz, settings, all, look);
+  step(game);
+  g.answer(game, 'Bob', 'q1', 0, 1);
+  assert.equal(tv().ranking, undefined, 'nobody knows any points yet');
+  step(game, 3);
+  assert.equal(game.phase, 'question');
+  g.answer(game, 'Ann', 'q2', 1, 1);
+  for (const phase of ['question', 'locked']) {
+    assert.equal(game.phase, phase);
+    assert.deepEqual(tv().ranking?.map((r) => [r.name, r.points]), [['Bob', 1], ['Ann', 0]]);
+    step(game);
+  }
+  assert.deepEqual(tv().ranking?.map((r) => r.points), [1, 1]);
+});
+
+test('the standings can come over the whole screen after every answer', () => {
+  for (const reveal of ['now'] as const) {
+    const game = begin({ reveal, board: 'full' });
+    const tv = (): ReturnType<typeof g.tvView> => g.tvView(game, quiz, settings, all, look);
+    const scores: [number | undefined, number | undefined, number | undefined][] = [];
+    for (let i = 0; i < 60 && game.phase !== 'final'; i++) {
+      const item = game.phase === 'question' ? g.current(game) : undefined;
+      if (item) g.answer(game, 'Ann', item.q.id, item.q.correct, 0);
+      const v = tv();
+      assert.equal(v.wide, game.phase === 'score');
+      if ((game.phase as string) === 'score') {
+        scores.push([v.place?.total, v.ranking?.[0]?.points, v.previous?.[0]?.points]);
+        g.back(game, 0);
+        assert.equal(tv().ranking, undefined, 'they are only on the whole screen');
+        step(game);
+      }
+      step(game);
+    }
+    assert.deepEqual(scores, [[1, 1, undefined], [2, 2, 1]], `${reveal}: the last answer goes straight to the results`);
+  }
+});
+
+test('the last players without an answer are named once most of the others have one', () => {
+  const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const game = begin({}, names);
+  const waiting = (on = true): string[] | undefined => g.tvView(game, quiz, settings, all, { ...look, waiting: on }).waiting;
+  step(game);
+  g.answer(game, 'A', 'q1', 0, 1);
+  g.answer(game, 'B', 'q1', 0, 1);
+  assert.equal(waiting(), undefined);
+  g.answer(game, 'C', 'q1', 0, 1);
+  assert.deepEqual(waiting(), ['D', 'E', 'F']);
+  assert.equal(waiting(false), undefined);
+  for (const n of ['D', 'E', 'F']) g.answer(game, n, 'q1', 0, 1);
+  assert.equal(waiting(), undefined);
+});
+
+test('a withdrawn question leaves with its points and the game goes on', () => {
+  const asked = begin();
+  step(asked);
+  g.answer(asked, 'Ann', 'q1', 0, 1);
+  assert.ok(g.withdraw(asked, quiz, 5));
+  assert.deepEqual([asked.phase, g.current(asked)?.q.id, g.current(asked)?.no, g.current(asked)?.of], ['question', 'q2', 1, 1]);
+  assert.equal(g.ranking(asked)[0]?.points, 0);
+  assert.ok(g.withdraw(asked, quiz, 5));
+  assert.deepEqual([asked.phase, g.current(asked)?.q.id], ['round', 'q3']);
+  assert.equal(g.withdraw(asked, quiz, 5), false, 'nothing is on the screens');
+  step(asked);
+  assert.ok(g.withdraw(asked, quiz, 5));
+  assert.equal(asked.phase, 'lobby', 'nothing is left to play');
+
+  const shown = begin({ reveal: 'now', board: 'full' });
+  step(shown);
+  g.answer(shown, 'Ann', 'q1', 0, 1);
+  step(shown, 3);
+  g.answer(shown, 'Ann', 'q2', 1, 1);
+  step(shown);
+  assert.equal(shown.phase, 'reveal');
+  assert.equal(g.phoneView(shown, 'Ann').points, 2);
+  assert.ok(g.withdraw(shown, quiz, 5));
+  assert.equal(shown.phase, 'score', 'the score of the round is not lost');
+  assert.equal(g.phoneView(shown, 'Ann').points, 1);
+  step(shown);
+  assert.deepEqual([shown.phase, g.current(shown)?.q.id], ['round', 'q3']);
+});
+
+test('a question can be withdrawn from the walkthrough and from a tiebreak', () => {
+  const game = begin();
+  step(game, 5);
+  assert.equal(game.phase, 'reviewIntro');
+  step(game);
+  assert.ok(g.withdraw(game, quiz, 0));
+  assert.deepEqual([game.phase, g.onStage(game)?.q.id, game.review.shown], ['review', 'q2', false]);
+  step(game, 2);
+  assert.ok(g.withdraw(game, quiz, 0));
+  assert.equal(game.phase, 'final');
+  assert.deepEqual(game.items.map((it) => it.q.id), ['q2']);
+
+  const round = begin({ reveal: 'round' });
+  step(round, 4);
+  assert.deepEqual([round.phase, g.onStage(round)?.q.id], ['review', 'q1']);
+  g.withdraw(round, quiz, 0);
+  g.withdraw(round, quiz, 0);
+  assert.deepEqual([round.phase, g.current(round)?.q.id], ['round', 'q3']);
+  finish(round);
+  assert.equal(round.items.length, 1);
+
+  const tie = begin({ roundIds: ['r1'] });
+  step(tie);
+  for (const n of ['Ann', 'Bob']) g.answer(tie, n, 'q1', 0, 1);
+  finish(tie);
+  assert.ok(g.startTie(tie, quiz, 0));
+  assert.ok(g.withdraw(tie, quiz, 0));
+  assert.deepEqual([tie.phase, tie.tie?.item.q.id], ['tiebreak', 't2']);
+  assert.ok(g.withdraw(tie, quiz, 0));
+  assert.deepEqual([tie.phase, tie.tie], ['final', null], 'no question for a tiebreak is left');
+});
+
+test('going through the answers can be skipped to the standings', () => {
+  const end = begin();
+  step(end);
+  g.answer(end, 'Ann', 'q1', 0, 1);
+  assert.equal(g.skipAnswers(end, 0), false);
+  step(end, 4);
+  assert.deepEqual([end.phase, view(end).skipTo], ['reviewIntro', 'results']);
+  assert.ok(g.skipAnswers(end, 0));
+  assert.equal(end.phase, 'final');
+  assert.equal(g.ranking(end)[0]?.points, 1);
+
+  const round = begin({ reveal: 'round' });
+  step(round);
+  g.answer(round, 'Ann', 'q1', 0, 1);
+  step(round, 2);
+  assert.deepEqual([round.phase, view(round).skipTo], ['reviewIntro', 'score']);
+  assert.ok(g.skipAnswers(round, 0));
+  assert.equal(round.phase, 'score');
+  assert.equal(g.tvView(round, quiz, settings, all, look).ranking?.[0]?.points, 1);
+  assert.equal(g.phoneView(round, 'Ann').points, 1);
+  step(round);
+  assert.deepEqual([round.phase, g.current(round)?.q.id], ['round', 'q3']);
+  step(round, 2);
+  assert.deepEqual([round.phase, view(round).skipTo], ['reviewIntro', 'results']);
+  assert.ok(g.skipAnswers(round, 0));
+  assert.equal(round.phase, 'final');
+
+  const off = begin({ reveal: 'round', standings: false });
+  step(off, 3);
+  assert.equal(view(off).skipTo, 'on');
+  assert.ok(g.skipAnswers(off, 0));
+  assert.deepEqual([off.phase, g.current(off)?.q.id], ['round', 'q3']);
+});
+
+test('the right panel has the standings only when answers are shown right after every question', () => {
+  for (const reveal of ['round', 'end'] as const) {
+    const game = begin({ reveal, board: 'side' });
+    for (let i = 0; i < 60 && game.phase !== 'final'; i++) {
+      const item = game.phase === 'question' ? g.current(game) : undefined;
+      if (item) g.answer(game, 'Ann', item.q.id, item.q.correct, 0);
+      const v = g.tvView(game, quiz, settings, all, look);
+      assert.deepEqual([!!v.ranking, !!v.wide], [game.phase === 'score', game.phase === 'score'], `${reveal} ${game.phase}`);
+      step(game);
+    }
+    assert.equal(game.phase, 'final');
+  }
+});
+
+test('the results so far can be shown for a break and the game waits', () => {
+  const game = begin({ reveal: 'now', auto: 5, timed: true });
+  const tv = (): ReturnType<typeof g.tvView> => g.tvView(game, quiz, settings, all, look);
+  assert.equal(view(game).noResults, 'early');
+  assert.equal(g.showResults(game, true, 0), false, 'nobody has any points yet');
+  step(game);
+  g.answer(game, 'Ann', 'q1', 0, 1);
+  assert.equal(view(game).noResults, 'asking');
+  step(game, 2);
+  step(game);
+  g.answer(game, 'Ann', 'q2', 1, 1);
+  step(game);
+  assert.equal(game.phase, 'locked');
+  g.tick(game, all, 1000);
+  assert.ok(g.showResults(game, true, 2000));
+  assert.deepEqual([tv().phase, tv().wide, tv().results, tv().question, tv().ranking?.[0]?.points], ['score', true, true, undefined, 1], 'the answer still to come gives nothing away');
+  assert.equal(g.phoneView(game, 'Ann').question, undefined);
+  assert.equal(g.onStage(game), null);
+  assert.equal(g.tick(game, all, 60_000), false);
+  assert.equal(view(game).canBack, false);
+  step(game, 1, 60_000);
+  assert.deepEqual([game.results, game.phase], [false, 'locked'], 'the next step only hides them');
+  assert.equal(g.tick(game, all, 64_000), false, 'the wait for the answer starts over');
+  assert.ok(g.tick(game, all, 65_000));
+  assert.equal(game.phase, 'reveal');
+  assert.ok(g.showResults(game, true, 66_000));
+  g.finish(game, 'results');
+  assert.equal(game.results, false);
+});
+
+test('more rounds can follow as soon as the main part is over', () => {
+  const after = (reveal: Settings['reveal'], steps: number): g.Game => {
+    const game = begin({ reveal, roundIds: ['r1'] });
+    step(game);
+    g.answer(game, 'Ann', 'q1', 0, 1);
+    assert.equal(g.addRounds(game, quiz, ['rx']), false, 'the main part is still on');
+    step(game, steps);
+    assert.ok(view(game).canExtend, reveal);
+    assert.equal(g.addRounds(game, quiz, ['rt', 'r1']), false, 'neither a tiebreak nor a round already played');
+    assert.ok(g.addRounds(game, quiz, ['r2', 'rx']));
+    assert.equal(view(game).canExtend, false);
+    return game;
+  };
+  const end = after('end', 2);
+  assert.deepEqual([end.phase, g.current(end)?.q.id], ['round', 'q3']);
+  finish(end);
+  assert.ok(end.items.every((it) => it.roundId !== 'rt'));
+  assert.equal(g.ranking(end)[0]?.points, 1);
+
+  const now = after('now', 3);
+  assert.equal(now.phase, 'reveal', 'the answer stays on the screens');
+  step(now);
+  assert.deepEqual([now.phase, g.current(now)?.q.id], ['round', 'q3']);
+
+  const round = after('round', 6);
+  assert.equal(round.phase, 'review');
+  while ((round.phase as string) !== 'round') step(round);
+  assert.equal(g.current(round)?.q.id, 'q3');
+  finish(round);
+  assert.deepEqual([...new Set(round.items.map((it) => it.roundId))], ['r1', 'r2', 'rx']);
+});
+
+test('a question shows its points when the game scores by question', () => {
+  const worth = (scoring: Settings['scoring']): (number | undefined)[] => {
+    const game = begin({ scoring });
+    step(game);
+    return [g.tvView(game, quiz, settings, all, look).question?.worth, g.phoneView(game, 'Ann').place?.worth];
+  };
+  assert.deepEqual([worth('question'), worth('correct')], [[1, 1], [undefined, undefined]]);
 });

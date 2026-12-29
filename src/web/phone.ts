@@ -1,7 +1,7 @@
 import type { FromPhone, PhoneView, ToPhone } from '../shared/types';
 import { LETTERS } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, dial, h, paint, pop, showDial, useLang } from './dom';
+import { $, calm, Countdown, dial, fadeDial, h, paint, pop, showDial, useLang } from './dom';
 import { icon } from './icons';
 
 const store = {
@@ -30,9 +30,46 @@ let qr = { url: '', svg: '' };
 
 const send = (m: FromPhone): void => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 
-function status(ok: boolean, text: string): void {
-  document.body.classList.toggle('off', !ok);
-  $('state').textContent = text;
+let lineTimer = 0;
+/** The line below the bar: it stays while the phone is cut off, and says for a moment that it is back. */
+function offline(off: boolean): void {
+  const was = document.body.classList.contains('off');
+  if (off === was) return;
+  document.body.classList.toggle('off', off);
+  clearTimeout(lineTimer);
+  $('line').hidden = false;
+  $('line').textContent = off ? t.phone.lost : t.phone.back;
+  if (!off) lineTimer = window.setTimeout(() => { $('line').hidden = true; }, 2500);
+}
+
+/** The points on the screen. They run up or down to a new total instead of jumping to it. */
+let points: number | null = null;
+let running = 0;
+function showPoints(n: number): void {
+  $('state').textContent = t.points(n);
+  const total = document.getElementById('total');
+  if (total) total.textContent = n.toLocaleString(t.locale);
+}
+function setPoints(next: number | null): void {
+  const from = points;
+  if (next === from) {
+    if (next !== null && !running) showPoints(next);
+    return;
+  }
+  points = next;
+  cancelAnimationFrame(running);
+  running = 0;
+  if (next === null) return;
+  if (from === null || calm()) { showPoints(next); return; }
+  const began = performance.now();
+  const frame = (now: number): void => {
+    const share = Math.min(1, Math.max(0, (now - began - 350) / 900));
+    showPoints(Math.round(from + (next - from) * (1 - (1 - share) ** 3)));
+    running = share < 1 ? requestAnimationFrame(frame) : 0;
+    if (share === 1) for (const el of [$('state'), document.getElementById('total')]) if (el) pop(el);
+  };
+  showPoints(from);
+  running = requestAnimationFrame(frame);
 }
 /** The last number of the countdown, because the screen is redrawn with every message. */
 let readyShown = '';
@@ -41,7 +78,11 @@ const clock = new Countdown((left, share, paused) => {
   const ready = view?.phase === 'ready' ? document.getElementById('ready') : null;
   box.hidden = left === null || joining || !!ready;
   if (view?.phase === 'preview' && !joining) {
-    box.hidden = true;
+    // Its place is kept free, so that the boxes do not move when the time for answering starts.
+    box.hidden = !view.timed;
+    box.classList.remove('low', 'held');
+    (box.firstElementChild as HTMLElement).style.transform = 'scaleX(0)';
+    (box.lastElementChild as HTMLElement).textContent = '';
     showDial(left, share, paused);
     return;
   }
@@ -74,7 +115,7 @@ function connect(): void {
       takeOver = false;
       view = m.view;
       if (view.lang && view.lang !== lang) useLang(view.lang);
-      status(true, t.phone.connected);
+      offline(false);
       document.body.classList.toggle('still', view.motion === false);
       if (view.theme && view.mode) paint(view.theme, view.mode);
       tint();
@@ -94,7 +135,7 @@ function connect(): void {
   sock.onclose = (e) => {
     if (sock !== ws || joining) return;
     if (e.code === 4000) { leave(t.phone.elsewhere(name)); return; }
-    status(false, t.phone.reconnecting);
+    offline(true);
     timer = window.setTimeout(connect, wait);
     wait = Math.min(wait * 1.6, 3000);
   };
@@ -111,7 +152,6 @@ function invite(): void {
   const d = h('dialog', { 'aria-labelledby': 'inviteTitle' },
     h('h1', { id: 'inviteTitle' }, t.phone.inviteTitle), code,
     h('b', {}, qr.url.replace(/^http:\/\/|\/$/g, '')),
-    h('p', {}, t.phone.inviteHelp),
     h('button', { type: 'button', class: 'go', onclick: () => d.close() }, t.ui.close));
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   d.addEventListener('close', () => { d.remove(); if (invitation === d) invitation = null; });
@@ -151,7 +191,7 @@ addEventListener('pageshow', wake);
 addEventListener('online', wake);
 setInterval(() => {
   if (!joining && ws && document.visibilityState === 'visible' && Date.now() - lastSeen > 7000) {
-    status(false, t.phone.reconnecting);
+    offline(true);
     reconnect();
   }
 }, 1000);
@@ -163,7 +203,6 @@ function enter(value: string, force: boolean): void {
   takeOver = force;
   joining = false;
   store.set('quiz-name', name);
-  status(false, t.phone.connecting);
   draw();
   connect();
 }
@@ -185,17 +224,14 @@ function joinForm(): Node {
 const wrong = (q: NonNullable<PhoneView['question']>, i: number, mine?: number): boolean => q.correct !== undefined && mine === i && q.correct !== i;
 
 function placeLine(v: PhoneView): Node | false {
-  return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of), v.place.worth ? `, ${t.points(v.place.worth)}` : ''));
+  return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of)));
 }
 
 /** A picture for a moment with nothing to read or to pick. */
 const cheers = (): Node => $<HTMLTemplateElement>('cheers').content.cloneNode(true);
 
-/** The total on the left, what has just been earned on the right. The total is left out when it would give the winner away. */
-function tally(v: PhoneView): Node {
-  const part = (label: string, n: number): Node => h('div', {}, h('span', {}, label), h('b', {}, n.toLocaleString(t.locale)));
-  return h('div', { class: 'tally' }, v.points !== undefined && part(t.phone.total, v.points), part(t.phone.gained, v.gained ?? 0));
-}
+/** The number is filled in by showPoints(), which also lets it run to the new total. */
+const tally = (): Node => h('div', { class: 'tally' }, h('span', {}, t.phone.total), h('b', { id: 'total' }));
 
 function questionScreen(v: PhoneView): Node[] {
   const q = v.question;
@@ -204,22 +240,14 @@ function questionScreen(v: PhoneView): Node[] {
   const shown = q.correct !== undefined;
   const right = shown && mine === q.correct;
   const watching = v.tie && !v.tie.playing;
-  const text = shown
-    ? (watching ? '' : mine === undefined ? t.phone.noAnswer : right ? t.phone.right : t.phone.wrong)
-    : watching ? t.phone.tiePlayers(t.list(v.tie?.names ?? []))
-      : v.phase === 'review' ? t.phone.answerSoon
-        : v.phase === 'locked' ? (mine === undefined ? t.phone.lockedNone : t.phone.lockedMine)
-        : !v.open ? t.phone.closed
-          : mine === undefined ? [v.speed ? t.phone.pickFast : t.phone.pick, v.tie || v.canChange ? '' : t.phone.final].join(' ').trim()
-            : v.canChange ? t.phone.canChange(!!v.clock, !!v.speed) : t.phone.saved;
   const early = v.phase === 'preview';
   const fixed = !v.open || (mine !== undefined && !v.canChange);
   return [
-    v.tie ? h('p', { class: 'place' }, h('span', {}, t.phone.tiebreak), h('span', {}, t.phone.tieRule)) : placeLine(v) || h('span'),
-    h('h2', { class: 'q' }, q.text),
+    v.tie ? h('p', { class: 'place' }, h('span', {}, t.phone.tiebreak), h('span', {}, watching ? t.phone.tiePlayers(t.list(v.tie.names)) : t.phone.tieRule)) : placeLine(v) || h('span'),
+    h('h2', { class: 'q' }, q.text, v.place?.worth ? [' ', h('span', { class: 'worth' }, t.points(v.place.worth))] : ''),
     ...(q.media && !shown ? [h('p', { class: 'media' }, t.phone.media[q.media])] : []),
-    ...(early ? [dial(!!v.clock)] : []),
-    h('div', { class: `opts${fixed ? ' closed' : ''}${shown ? ' shown' : ''}` }, q.options.map((o, i) => h('button', {
+    early ? h('div', { class: 'opts' }, Array.from({ length: q.slots }, (_, i) => h('button', { type: 'button', disabled: true, class: `empty c${i}`, 'aria-label': LETTERS[i] })), dial(!!v.clock))
+    : h('div', { class: `opts${fixed ? ' closed' : ''}${shown ? ' shown' : ''}` }, q.options.map((o, i) => h('button', {
       type: 'button', disabled: fixed, class: `c${i}${mine === i ? ' mine' : ''}${wrong(q, i, mine) ? ' wrong' : ''}${q.correct === i ? ' right' : ''}`, 'aria-pressed': String(mine === i),
       onclick: () => {
         if (!v.key) return;
@@ -228,8 +256,8 @@ function questionScreen(v: PhoneView): Node[] {
         draw();
       },
     }, h('b', {}, LETTERS[i]), h('span', {}, o), h('small', {}, shown && q.correct === i ? t.phone.markRight : wrong(q, i, mine) ? t.phone.markWrong : mine === i ? t.phone.markMine : '')))),
-    h('p', { class: shown ? `verdict ${right ? 'good' : mine === undefined ? '' : 'poor'}` : '', role: 'status' }, early && !watching ? '' : text),
-    ...(shown && v.gained !== undefined ? [tally(v)] : []),
+    ...(shown && !watching ? [h('p', { class: `verdict ${right ? 'good' : mine === undefined ? '' : 'poor'}`, role: 'status' }, mine === undefined ? t.phone.noAnswer : right ? t.phone.right : t.phone.wrong)] : []),
+    ...(shown && !v.tie ? [tally()] : []),
     ...(shown && q.explain ? [h('p', {}, q.explain)] : []),
     ...(v.tie?.done ? [h('p', {}, v.tie.winner ? t.tieWinner(v.tie.winner) : t.phone.tieAgain)] : []),
   ];
@@ -243,7 +271,6 @@ function screen(v: PhoneView): Node[] {
       h('h1', {}, t.phone.inGame(v.name)),
       h('p', {}, t.phone.lobby(v.players)),
       h('p', {}, t.phone.sleep),
-      !!qr.svg && h('button', { type: 'button', class: 'go', onclick: invite }, t.phone.invite),
       h('button', { type: 'button', class: 'link', onclick: () => leave('') }, t.phone.rename),
     );
     case 'round': return [h('div', { class: 'mid center' },
@@ -256,7 +283,8 @@ function screen(v: PhoneView): Node[] {
       h('h1', {}, v.tie ? t.phone.tiebreak : t.phone.questionOf(v.place?.no ?? 1, v.place?.of ?? 1)),
       h('div', { class: 'badge', id: 'ready', role: 'timer' }),
       h('p', { id: 'readyText' }, t.phone.ready))];
-    case 'score': return [h('div', { class: 'mid center' },
+    case 'score': if (!v.place || v.place.no < v.place.of) return [h('div', { class: 'mid center' }, h('h1', {}, t.phone.standings), cheers())];
+      return [h('div', { class: 'mid center' },
       h('p', {}, t.phone.roundEnd),
       h('h1', {}, v.place?.round ?? ''),
       cheers())];
@@ -285,13 +313,21 @@ let drawnShown = false;
 let drawnEarly = false;
 function draw(): void {
   $('who').textContent = joining ? t.quiz : name;
-  if (joining) { $('state').textContent = ''; document.body.classList.remove('off'); }
+  if (joining) { document.body.classList.remove('off'); $('line').hidden = true; }
+  if (joining || !view) $('state').textContent = joining ? '' : t.phone.connecting;
+  else if (view.points === undefined) $('state').textContent = t.phone.connected;
   const place = view?.phase === 'review' ? 'review' : view?.key ? 'question' : view?.phase;
   const key = joining ? 'join' : `${place}|${view?.key}`;
   const shown = view?.question?.correct !== undefined;
   const mood = key !== drawnKey ? ' fresh' : shown && !drawnShown ? ' revealed' : drawnEarly && view?.phase !== 'preview' ? ' opened' : '';
+  const clockBefore = document.getElementById('dial');
   $('main').replaceChildren(h('div', { class: `screen${mood}` }, joining ? joinForm() : view ? screen(view) : mid(h('h1', {}, t.phone.connecting))));
-  $('invite').hidden = joining || !qr.svg;
+  if (mood === ' opened') fadeDial(clockBefore, document.querySelector('.opts'));
+  setPoints(joining ? null : view?.points ?? null);
+  const canInvite = !joining && !!qr.svg && !!view?.qr;
+  $('invite').hidden = !canInvite;
+  document.body.classList.toggle('invites', canInvite);
+  if (!canInvite) invitation?.close();
   $('invite').setAttribute('aria-label', t.phone.invite);
   if (key !== drawnKey) {
     scrollTo(0, 0);

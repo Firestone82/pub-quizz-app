@@ -1,12 +1,13 @@
 // The form with the rules of a game: in the settings for one game, in the editor for the defaults of a quiz.
 import type { Rules } from '../shared/types';
 import { LANGUAGES, lang, t } from '../shared/i18n';
-import { cleanRules, limitOf } from '../shared/quiz';
+import { boardOf, cleanRules, limitOf } from '../shared/quiz';
 import { h } from './dom';
+import { blocked } from './ui';
 
 /** Zero switches these off, so the time to switch them on with is kept here. It can be chosen beforehand. */
 type Wait = 'auto' | 'ready' | 'lead';
-const waits: Record<Wait, number> = { auto: 5, ready: 5, lead: -1 };
+const waits: Record<Wait, number> = { auto: 5, ready: 5, lead: 5 };
 /** Those chosen by hand, which the value saved in the quiz does not replace. */
 const picked = new Set<string>();
 try {
@@ -29,12 +30,12 @@ const LINES = {
   scoring: { keys: ['scoring'], say: (r) => (t.rules.say[r.scoring]) },
   time: { keys: ['timed', 'limit'], say: (r) => `${r.timed ? t.rules.say.timed : t.rules.say.untimed}, ${t.seconds(r.limit)}` },
   ready: { keys: ['ready'], say: (r) => (r.ready ? t.seconds(r.ready) : t.rules.say.off) },
-  lead: { keys: ['lead'], say: (r) => (!r.lead ? t.rules.say.off : r.lead < 0 ? t.rules.leadClick : t.rules.autoAfter(r.lead)) },
+  lead: { keys: ['lead'], say: (r) => (!r.lead ? t.rules.say.off : r.lead < 0 ? t.rules.leadClick : t.seconds(r.lead)) },
   change: { keys: ['change'], say: (r) => (r.change ? t.rules.say.allowed : t.rules.say.forbidden) },
   shuffle: { keys: ['shuffle'], say: (r) => (r.shuffle ? t.rules.say.on : t.rules.say.off) },
   reveal: { keys: ['reveal'], say: (r) => t.rules.say.reveal[r.reveal] },
   auto: { keys: ['auto'], say: (r) => t.rules.say.auto(r.auto) },
-  standings: { keys: ['standings'], say: (r) => t.rules.standings[r.standings].toLocaleLowerCase(t.locale) },
+  standings: { keys: ['standings', 'board'], say: (r) => (r.standings ? t.rules.board[boardOf(r)].toLocaleLowerCase(t.locale) : t.rules.say.off) },
   lang: { keys: ['lang'], say: (r) => langName(r.lang) },
 } satisfies Record<string, Line>;
 
@@ -89,7 +90,7 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
       h('label', { class: 'check' },
         h('input', { type: 'checkbox', id: 'set-leadOn', disabled: off('lead'), checked: !!r.lead, onchange: (e: Event) => set({ lead: (e.target as HTMLInputElement).checked ? waits.lead : 0 }) }),
         h('span', {}, t.rules.lead, h('small', {}, t.rules.leadHelp))),
-      wait('lead', t.rules.leadWhen, [-1, 3, 5, 10, 15, 20, 30, 60], (s) => (s < 0 ? t.rules.leadClick : t.rules.autoAfter(s)))))),
+      wait('lead', t.rules.leadWhen, [-1, 3, 5, 10, 15, 20, 30, 60], (s) => (s < 0 ? t.rules.leadClick : t.forSeconds(s)))))),
     h('fieldset', {}, h('legend', {}, t.rules.answers),
       line('change', check('change', t.rules.change, speed ? t.rules.changeSpeedHelp : t.rules.changeHelp)),
       line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp)),
@@ -103,8 +104,14 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
       radio('reveal', 'round', t.rules.round, t.rules.roundHelp),
       radio('reveal', 'now', t.rules.now, t.rules.nowHelp))),
     h('fieldset', {}, h('legend', {}, t.rules.score), line('standings',
-      select('set-standings', t.rules.score, off('standings'), Object.entries(t.rules.standings), r.standings, (v) => set({ standings: v as Rules['standings'] })),
-      h('p', { class: 'why' }, t.rules.scoreHelp))),
+      h('div', { class: 'with' },
+        h('label', { class: 'check' },
+          h('input', { type: 'checkbox', id: 'set-standings', disabled: off('standings'), checked: r.standings, onchange: (e: Event) => set({ standings: (e.target as HTMLInputElement).checked }) }),
+          h('span', {}, t.rules.standings, h('small', {}, t.rules.standingsHelp[r.reveal]))),
+        h('select', {
+          id: 'set-board', 'aria-label': t.rules.standingsWhere, ...blocked(r.reveal === 'now' ? '' : t.rules.boardLocked), ...(off('board') && { disabled: true }),
+          onchange: (e: Event) => set({ board: (e.target as HTMLSelectElement).value as Rules['board'] }),
+        }, (['side', 'full'] as const).map((place) => h('option', { value: place, selected: place === boardOf(r) }, t.rules.board[place])))))),
     h('fieldset', {}, h('legend', {}, t.rules.language), line('lang',
       select('set-lang', t.rules.language, off('lang'), ['', ...Object.keys(LANGUAGES)].map((code) => [code, langName(code)]), r.lang, (v) => set({ lang: v })),
       h('p', { class: 'why' }, t.rules.languageHelp))));

@@ -11,6 +11,7 @@
   <h1 id="title" hidden></h1>
   <div id="tabs" role="navigation" data-t-aria-label="ui.parts"></div>
   <span id="tvState" role="status"></span>
+  <button type="button" id="showResults"></button>
   <button type="button" id="showQr"></button>
   <button type="button" id="openTv" data-t="admin.open"></button>
 </header>
@@ -18,6 +19,8 @@
 <div id="cols">
   <main>
     <div id="stage"></div>
+    <div id="foot">
+    <p id="hint" role="status" hidden></p>
     <div id="controls">
       <div id="clock" hidden>
         <div class="bar"><i></i></div>
@@ -27,18 +30,15 @@
       </div>
       <button type="button" id="back" class="btn" data-t="admin.back"></button>
       <button type="button" id="skip" class="btn" data-t="admin.skip"></button>
-      <button type="button" id="finish" class="btn red" data-t="admin.finish"></button>
-      <span id="hint" role="status"></span>
+      <button type="button" id="skipAnswers" class="btn" data-t="admin.skipAnswers"></button>
+      <button type="button" id="finish" class="btn red"></button>
       <button type="button" id="next"></button>
+    </div>
     </div>
   </main>
   <section id="people" aria-labelledby="ph">
     <div class="head"><h2 id="ph" data-t="admin.players"></h2><span id="answered"></span>
       <button type="button" id="removeAll" class="btn" data-t="admin.removeAll"></button></div>
-    <div class="toggles">
-      <label class="check"><input type="checkbox" id="standings"> <span data-t="admin.showStandings"></span></label>
-      <label class="check"><input type="checkbox" id="hide"> <span data-t="admin.hide"></span></label>
-    </div>
     <div class="scroll"><table>
       <thead><tr><th></th><th data-t="admin.player"></th><th data-t="admin.answer"></th><th class="num" data-t="admin.points"></th><th class="num" data-t="admin.ping"></th><th><span class="sr" data-t="admin.actions"></span></th></tr></thead>
       <tbody id="rows"></tbody>
