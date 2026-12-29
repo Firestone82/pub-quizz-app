@@ -59,13 +59,16 @@ function quiz(): Quiz {
 /** Ordinary rounds are played unless switched off, the others only when switched on. */
 function roundInfos(): RoundInfo[] {
   const switched = store.config.rounds[store.config.file] ?? [];
+  const choosing = game.phase === 'lobby' || engine.canExtend(game);
   return quiz().rounds.map((r) => {
-    const broken = r.questions.filter((q) => problems(q).length).length;
+    const questions = r.questions.map((q) => ({ text: q.text, answer: q.options[q.correct] ?? '', broken: problems(q).length > 0 }));
+    const broken = questions.filter((q) => q.broken).length;
     const count = r.questions.length - broken;
     return {
       id: r.id, title: r.title, kind: r.kind, count, broken,
       played: game.items.some((it) => it.roundId === r.id),
       chosen: count > 0 && (r.kind === 'main') !== switched.includes(r.id),
+      ...(choosing && { questions }),
     };
   });
 }
@@ -147,7 +150,7 @@ function broadcast(): void {
     }
   }
   if (tvs.size) {
-    const text = JSON.stringify(engine.tvView(game, quiz(), planned(), online, { qr: store.config.qr === 'always' || qrShown(), motion: store.config.motion, lang: quizLang(), theme: store.config.theme, mode: store.config.show }));
+    const text = JSON.stringify(engine.tvView(game, quiz(), planned(), online, { qr: store.config.qr === 'always' || qrShown(), waiting: store.config.waiting, motion: store.config.motion, lang: quizLang(), theme: store.config.theme, mode: store.config.show }));
     for (const [sock, tv] of tvs) {
       if (tv.sent === text) continue;
       tv.sent = text;
@@ -156,7 +159,7 @@ function broadcast(): void {
   }
   const lang = quizLang();
   for (const [id, phone] of phones) {
-    const view = JSON.stringify({ ...engine.phoneView(game, id), motion: store.config.motion, lang, theme: store.config.theme, mode: store.config.show });
+    const view = JSON.stringify({ ...engine.phoneView(game, id), qr: store.config.qr === 'always' || game.phase === 'lobby', motion: store.config.motion, lang, theme: store.config.theme, mode: store.config.show });
     if (phone.sent === view) continue;
     phone.sent = view;
     raw(phone.sock, `{"t":"view","now":${now},"view":${view}}`);
@@ -266,6 +269,7 @@ function configure(patch: Partial<Config>): void {
   if (typeof patch.file === 'string' && game.phase === 'lobby' && store.get(patch.file)) c.file = patch.file;
   if (typeof patch.volume === 'number') c.volume = Math.min(100, Math.max(0, Math.round(patch.volume) || 0));
   if (isLang(patch.lang)) c.lang = patch.lang;
+  if (typeof patch.waiting === 'boolean') c.waiting = patch.waiting;
   if (typeof patch.motion === 'boolean') c.motion = patch.motion;
   if (isTheme(patch.theme)) c.theme = patch.theme;
   if (isMode(patch.show)) c.show = patch.show;
@@ -280,6 +284,8 @@ function configure(patch: Partial<Config>): void {
 /** Carries out one command and tells whether anything came of it. */
 function obey(m: AdminCommand): boolean {
   const now = Date.now();
+  // The game waits behind the results so far.
+  if (game.results && ['skipRound', 'skipAnswers', 'withdraw', 'extend', 'pause'].includes(m.t)) return false;
   switch (m.t) {
     case 'config': configure(m.patch ?? {}); return true;
     case 'rules': setRules(cleanRules({ ...currentRules(), ...m.patch })); changed(); return true;
@@ -318,9 +324,9 @@ function obey(m: AdminCommand): boolean {
       return true;
     case 'next': case 'back': {
       if (m.t === 'next' && late()) return true;
-      const before = JSON.stringify([game.phase, game.index, game.review, game.tie]);
+      const before = JSON.stringify([game.phase, game.index, game.review, game.tie, game.results]);
       step(m.t);
-      return JSON.stringify([game.phase, game.index, game.review, game.tie]) !== before;
+      return JSON.stringify([game.phase, game.index, game.review, game.tie, game.results]) !== before;
     }
     default:
   }
@@ -330,9 +336,13 @@ function obey(m: AdminCommand): boolean {
       case 'extend': return engine.extend(game, Number(m.seconds));
       case 'pause': return engine.pause(game, now);
       case 'skipRound': return engine.skipRound(game);
+      case 'skipAnswers': return engine.skipAnswers(game, now);
+      // The game may have moved on while the quizmaster was deciding.
+      case 'withdraw': return engine.onStage(game)?.q.id === String(m.id) && engine.withdraw(game, quiz(), now);
       case 'finish': return engine.finish(game, m.to === 'results' ? 'results' : 'answers');
       case 'tiebreak': return engine.startTie(game, quiz(), now);
-      case 'addRound': return engine.addRound(game, quiz(), String(m.id));
+      case 'addRounds': return Array.isArray(m.ids) && engine.addRounds(game, quiz(), m.ids.map(String));
+      case 'results': return engine.showResults(game, m.on === true, now);
       case 'newGame': qrUntil = 0; game = engine.newGame(game.players, game.settings); return true;
       case 'rename': return engine.renamePlayer(game, String(m.id), cleanName(m.name), online);
       case 'remove': {

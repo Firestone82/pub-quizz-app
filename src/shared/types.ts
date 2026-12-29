@@ -50,8 +50,10 @@ export interface Rules {
   change: boolean;
   /** Shuffles the options of every question that does not opt out. */
   shuffle: boolean;
-  /** When the presentation shows the running standings: next to every revealed answer, or after a round. */
-  standings: 'never' | 'answer' | 'round';
+  /** Whether the presentation shows the running standings. They follow the correct answers, see `reveal`. */
+  standings: boolean;
+  /** Where they are: in the side panel all the time, or over the whole screen after the answers. Only for `now`, see boardOf(). */
+  board: 'side' | 'full';
   /** Language of the presentation and the phones, a key of LANGUAGES. Empty = the one of the app. */
   lang: string;
 }
@@ -78,6 +80,8 @@ export interface Config {
    * for a while after a click (`button`), or from one click to another (`toggle`).
    */
   qr: 'always' | 'button' | 'toggle';
+  /** The presentation names the last players without an answer. */
+  waiting: boolean;
   motion: boolean;
   theme: Theme;
   /** Light or dark: `show` for the presentation and the phones, `panel` for the game page and the editor. */
@@ -99,7 +103,11 @@ export type Phase =
 
 export interface RankRow { id: string; name: string; points: number; rank: number }
 
-export interface RoundInfo { id: string; title: string; kind: RoundKind; count: number; broken: number; played: boolean; chosen: boolean }
+export interface RoundInfo {
+  id: string; title: string; kind: RoundKind; count: number; broken: number; played: boolean; chosen: boolean;
+  /** Only while rounds are being chosen. `answer` is the correct one, `broken` an unfinished question that will be skipped. */
+  questions?: { text: string; answer: string; broken: boolean }[];
+}
 
 /** Position of the current question, ready to be printed. */
 export interface Place {
@@ -151,6 +159,16 @@ export interface AdminView {
   canBack: boolean;
   /** Rounds may be skipped and the game ended early. */
   canSkip: boolean;
+  /** Where leaving out the rest of the walkthrough leads: to the score of the round, on with the game, or to the results. */
+  skipTo?: 'score' | 'on' | 'results';
+  /** The main part is over, so more rounds can be added to the game. */
+  canExtend: boolean;
+  /** The presentation shows the results so far and the game waits until they are hidden. */
+  results: boolean;
+  /** Why the results so far cannot be shown now: nobody has any points everybody knows, or a question is on. */
+  noResults?: 'early' | 'asking';
+  /** There is a question on the screens that can be taken out of the game. */
+  canWithdraw: boolean;
   /** A walkthrough of the answers follows after the last question. */
   walk: boolean;
   /** Answers are being gone through, not asked. */
@@ -181,12 +199,18 @@ export interface TvView {
   place?: Place;
   answered: number;
   answering: number;
+  /** Names of the last players without an answer, once most of the others have one. */
+  waiting?: string[];
   question?: {
+    /** Points for the correct answer, only when the game scores by question. */
+    worth?: number;
     /** Changes with every question, so the page knows when to load new media. */
     key: string;
     text: string;
     /** Empty until they are to be seen. */
     options: string[];
+    /** How many options there are, known before the options themselves. */
+    slots: number;
     image: boolean;
     audio: boolean;
     correct?: number;
@@ -199,6 +223,10 @@ export interface TvView {
   ranking?: RankRow[];
   /** The ranking before the last shown answer or round, so the change can be animated. */
   previous?: RankRow[];
+  /** The ranking takes the place of the side panel too. */
+  wide?: boolean;
+  /** The results so far, which the quizmaster has put up for a break. */
+  results?: boolean;
   maxPoints?: number;
   tie?: { names: string[]; done: boolean; winner?: string };
   qr: boolean;
@@ -221,6 +249,8 @@ export interface PhoneView {
   question?: {
     text: string;
     options: string[];
+    /** How many options there are, known before the options themselves. */
+    slots: number;
     media?: 'image' | 'audio' | 'both';
     correct?: number;
     explain?: string;
@@ -228,19 +258,21 @@ export interface PhoneView {
   mine?: number;
   open?: boolean;
   canChange?: boolean;
-  /** Faster answers score more. */
-  speed?: boolean;
   clock?: Clock;
+  /** The question on its way will be answered against the clock. */
+  timed?: boolean;
   motion?: boolean;
   lang?: string;
   theme?: Theme;
   mode?: Mode;
+  /** Points for the questions whose answers have been shown, so they never tell in advance who is right. */
   points?: number;
+  /** The code may be shown to others, which is while the presentation shows it all the time too. */
+  qr?: boolean;
   maxPoints?: number;
   rank?: number;
   /** The final ranking around this player: the one ahead, the player and the one behind. */
   near?: { name: string; points: number; rank: number; me?: boolean }[];
-  gained?: number;
   tie?: { playing: boolean; names: string[]; done: boolean; winner?: string };
 }
 
@@ -286,12 +318,19 @@ export type AdminCommand =
   /** Stops the countdown, or lets it go on. */
   | { t: 'pause' }
   | { t: 'skipRound' }
+  /** Leaves out the rest of the walkthrough of the answers. */
+  | { t: 'skipAnswers' }
+  /** Takes the question on stage out of the game. */
+  | { t: 'withdraw'; id: string }
   /** `answers`: stop asking and go through what has been answered. `results`: straight to the ranking. */
   | { t: 'finish'; to: 'answers' | 'results' }
   | { t: 'tiebreak' }
   /** Shows the QR code on the presentation, or takes it away. */
   | { t: 'qr'; on: boolean }
-  | { t: 'addRound'; id: string }
+  /** Goes on with more rounds after the main part. */
+  | { t: 'addRounds'; ids: string[] }
+  /** Shows the results so far on the presentation, or hides them and lets the game go on. */
+  | { t: 'results'; on: boolean }
   | { t: 'newGame' }
   | { t: 'remove'; ids: string[] }
   | { t: 'rename'; id: string; name: string }

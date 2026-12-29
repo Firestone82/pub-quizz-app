@@ -17,6 +17,8 @@
 body { background: var(--page); color: var(--text); display: flex; flex-direction: column; font-size: 16px; }
 header { view-transition-name: header; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 20px; min-height: 60px; background: var(--fir2); color: #fff; }
 header > button, header > a { min-height: 40px; padding: 0 14px; background: var(--moss); color: #fff; border-radius: 10px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+/* The name gives way, so that the buttons stay on one row. */
+header h1 { font-size: 24px; max-width: clamp(70px, 100vw - 930px, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header .gold { background: var(--accent); color: var(--ink); font-weight: 700; }
 #tabs { display: flex; gap: 4px; align-self: stretch; }
 #tabs a { display: flex; align-items: center; padding: 0 16px; min-height: 60px; color: hsl(var(--h) var(--sm) 90%); text-decoration: none; font: 700 21px/1 "Barlow Condensed", sans-serif; border-bottom: 4px solid transparent; border-top: 4px solid transparent; transition: background .15s; }

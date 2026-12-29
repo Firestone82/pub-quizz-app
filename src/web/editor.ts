@@ -527,6 +527,12 @@ function drawProblems(): void {
 }
 
 // ---------- header ----------
+/** The quiz being edited, at the left end of the header as on the game page. */
+function nameQuiz(): void {
+  $('quizName').textContent = quiz.title;
+  $('quizName').hidden = !quiz.title;
+}
+
 /** Moves one step along the history: `from` gives the state to go to, `to` takes the present one. */
 function travel(from: Step[], to: Step[]): void {
   const step = from.pop();
@@ -535,6 +541,7 @@ function travel(from: Step[], to: Step[]): void {
   to.push(now());
   quiz = { ...(JSON.parse(step.quiz) as Quiz), rev: quiz.rev };
   $<HTMLInputElement>('title').value = quiz.title;
+  nameQuiz();
   burst = '';
   select(step.selected);
   changed();
@@ -553,7 +560,7 @@ document.addEventListener('keydown', (e) => {
   if (key === 'y' || e.shiftKey) travel(future, past); else travel(past, future);
 });
 $('undo').onclick = undoLast;
-$('title').addEventListener('input', () => change(() => { quiz.title = $<HTMLInputElement>('title').value; }, 'title'));
+$('title').addEventListener('input', () => change(() => { quiz.title = $<HTMLInputElement>('title').value; nameQuiz(); }, 'title'));
 $('search').addEventListener('input', drawTree);
 $('quizRules').onclick = () => select(QUIZ);
 $('addRound').onclick = () => {
@@ -619,6 +626,7 @@ async function open(wanted = ''): Promise<void> {
   dirty = false;
   stuck = false;
   $<HTMLInputElement>('title').value = quiz.title;
+  nameQuiz();
   $<HTMLInputElement>('title').disabled = !file;
   for (const id of ['addRound', 'quizRules']) block($<HTMLButtonElement>(id), file ? '' : t.editor.needQuiz);
   drawHistory();

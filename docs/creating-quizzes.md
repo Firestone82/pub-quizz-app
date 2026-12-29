@@ -65,7 +65,7 @@ The running game lists a new file by itself, no restart or build is needed.
 | --- | --- |
 | `id` | Unique in the whole quiz, letters without accents, digits, `-`, `_`, up to 40 characters |
 | `title` | Shown before the round starts |
-| `kind` | `main` is played, `extra` only when switched on before the game, `tiebreak` holds questions for a tie at first place |
+| `kind` | `main` is played, `extra` only when switched on before the game or added after the main part, `tiebreak` holds questions for a tie at first place |
 | `questions` | List of questions |
 
 Put `main` rounds first, then `extra`, then `tiebreak`.
@@ -102,5 +102,6 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | `lead` | Shows the question before its options: seconds until they follow (up to 60), `-1` = on click, `0` = both at once |
 | `change` | Whether an answer can be changed while the question is open |
 | `shuffle` | Whether options are shuffled |
-| `standings` | Show the standings `never`, after every `answer` or every `round` |
+| `standings` | Whether the standings are shown, always together with the correct answers |
+| `board` | Where they are: at the `side` or over the `full` screen. Only with `reveal` set to `now`, otherwise always over the full screen |
 | `lang` | Language of the presentation and the phones: `en`, `cs`, or empty for the language of the app |

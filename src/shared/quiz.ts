@@ -6,7 +6,7 @@ export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
 export const MAX_POINTS = 1000;
 
-export const BASE_RULES: Rules = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: 'answer', lang: '' };
+export const BASE_RULES: Rules = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '' };
 
 /** Rounds are kept, listed and played in this order; within one kind the author decides. */
 const KINDS: RoundKind[] = ['main', 'extra', 'tiebreak'];
@@ -29,10 +29,15 @@ export function cleanRules(raw: Partial<Rules> | undefined): Rules {
     change: typeof raw?.change === 'boolean' ? raw.change : raw?.scoring !== 'speed',
     shuffle: raw?.shuffle === true,
     // It used to be a plain switch.
-    standings: (raw?.standings as unknown) === false ? 'never' : oneOf(raw?.standings, ['never', 'answer', 'round'], 'answer'),
+    // It used to say when they show and where at once.
+    standings: raw?.standings !== false && (raw?.standings as unknown) !== 'never',
+    board: (raw?.standings as unknown) === 'full' ? 'full' : oneOf(raw?.board, ['side', 'full'], (raw?.standings as unknown) === 'round' ? 'full' : 'side'),
     lang: isLang(raw?.lang) ? raw.lang : '',
   };
 }
+
+/** Where the standings really are. Answers shown all at once, after a round or at the end, are followed by the whole screen. */
+export const boardOf = (r: Rules): Rules['board'] => (r.reveal === 'now' ? r.board : 'full');
 
 export const MAX_NAME = 24;
 /** Name of a player as it is kept. */

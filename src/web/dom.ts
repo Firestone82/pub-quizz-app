@@ -66,9 +66,9 @@ function shape(tag: string, props: Record<string, string | number>, ...children:
   return el;
 }
 
-/** The clock that runs down until the options appear, with the time below it. Without `timed` it only says they are coming. */
+/** The small clock over the empty boxes that runs down until the options appear. Without `timed` it only says they are coming. */
 export function dial(timed: boolean): HTMLElement {
-  if (!timed) return h('p', { class: 'dial' }, t.optionsSoon);
+  if (!timed) return h('div', { class: 'dial', id: 'dial' }, h('p', {}, t.optionsSoon));
   const ticks = Array.from({ length: 12 }, (_, i) => shape('line', { x1: 50, y1: 13, x2: 50, y2: i % 3 ? 17 : 20, class: 'tick', transform: `rotate(${i * 30} 50 50)` }));
   return h('div', { class: 'dial', id: 'dial', role: 'timer' }, h('p', {}, t.optionsIn),
     shape('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' },
@@ -81,13 +81,23 @@ export function dial(timed: boolean): HTMLElement {
 /** Moves the hand of the clock, if there is one on the page. */
 export function showDial(left: number | null, share: number, paused: boolean): void {
   const el = document.getElementById('dial');
-  if (!el) return;
+  const number = el?.querySelector('b');
+  if (!el || !number) return;
   el.querySelector('.rest')?.setAttribute('stroke-dasharray', `${share} 2`);
   // Both the hand and the ring go round clockwise and meet at the top.
   el.querySelector('.rest')?.setAttribute('transform', `rotate(${270 - 360 * share} 50 50)`);
   el.querySelector('.hand')?.setAttribute('transform', `rotate(${360 * (1 - share)} 50 50)`);
-  (el.querySelector('b') as HTMLElement).textContent = t.phone.secondsLeft(Math.max(1, left ?? 1));
+  number.textContent = t.phone.secondsLeft(Math.max(1, left ?? 1));
   el.classList.toggle('stopped', paused);
+}
+
+/** Lets the clock vanish over the options that have just appeared in the boxes. `old` is taken from the page before the redraw. */
+export function fadeDial(old: HTMLElement | null, host: Element | null): void {
+  if (!old || !host || calm()) return;
+  old.removeAttribute('id');
+  old.setAttribute('aria-hidden', 'true');
+  host.append(old);
+  old.animate([{ opacity: 1 }, { opacity: 0, scale: '.7' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
 }
 
 /** Puts the colours chosen in the settings on the page. */

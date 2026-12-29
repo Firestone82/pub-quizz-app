@@ -11,7 +11,6 @@
 <div id="cols">
   <main id="main"><div id="clock" hidden><i></i></div><p id="place"></p><div id="stage"></div><button type="button" id="wake" hidden></button></main>
   <aside id="side">
-    <div id="timer" data-t-data-text="tv.paused" role="timer" hidden></div>
     <div id="count" hidden>
       <svg viewBox="0 0 128 140" aria-hidden="true"><defs><clipPath id="glass"><path d="M18 26h74l-5 106H23z"/></clipPath></defs>
         <path d="M90 48h16a12 12 0 0 1 12 12v30a14 14 0 0 1-14 14H88" class="glass" fill="none" stroke-width="10"/>
@@ -20,6 +19,8 @@
         <path d="M18 26h74l-5 106H23z" class="glass" fill="none" stroke-width="6" stroke-linejoin="round"/></svg>
       <span id="countText"></span>
     </div>
+    <p id="waiting" hidden></p>
+    <div id="timer" data-t-data-text="tv.paused" role="timer" hidden></div>
     <div id="rank" hidden></div>
     <div id="verdict" hidden></div>
     <div id="join"><div id="qr"></div><strong id="joinTitle"></strong><span id="url"></span></div>

@@ -1,7 +1,7 @@
 import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
-import { LETTERS } from '../shared/quiz';
+import { LETTERS, limitOf } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
-import { $, Countdown, calm, dial, glide, h, paint, pop, showDial, useLang } from './dom';
+import { $, Countdown, calm, dial, fadeDial, glide, h, paint, pop, showDial, useLang } from './dom';
 
 let ws: WebSocket;
 let view: TvView | null = null;
@@ -172,10 +172,10 @@ function questionStage(v: TvView): Node {
   if (!q) return h('div');
   const shown = q.correct !== undefined;
   const winner = v.phase === 'tiebreak' && v.tie?.done ? (v.tie.winner ? t.tieWinner(v.tie.winner) : t.nobodyRight) : '';
-  return h('div', { class: `play${q.image ? ' pic' : ''}${shown ? ' shown' : ''}${v.phase === 'locked' ? ' shut' : ''}${v.phase === 'preview' ? ' early' : ''}` },
-    h('h1', { class: `q${q.text.length > 110 ? ' long' : ''}` }, q.text),
+  return h('div', { class: `play${q.image ? ' pic' : ''}${shown ? ' shown' : ''}${v.phase === 'locked' ? ' shut' : ''}` },
+    h('h1', { class: `q${q.text.length > 110 ? ' long' : ''}` }, q.text, q.worth ? [' ', h('span', { class: 'worth' }, t.points(q.worth))] : ''),
     q.image && picture(q.key),
-    v.phase === 'preview' ? dial(!!v.clock) : h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
+    v.phase === 'preview' ? h('div', { class: `opts n${q.slots}` }, Array.from({ length: q.slots }, (_, i) => h('div', { class: `opt empty c${i}`, style: `--i:${i}` })), dial(!!v.clock)) : h('div', { class: `opts n${q.options.length}` }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}`, style: `--i:${i}` },
       h('b', {}, LETTERS[i]), h('span', {}, o), shown && h('small', {}, q.votes?.[i]?.join(', ') || t.tv.nobody)))),
     shown && (q.explain || q.missing?.length || winner) && h('div', { class: 'foot' },
       winner && h('p', {}, winner), q.explain && h('p', {}, q.explain),
@@ -189,11 +189,13 @@ function board(kind: string, sub: string, title: string, rows: RankRow[], before
     sub && h('p', {}, sub), h('h1', {}, title), rankList(rows, 200, before));
 }
 
-/** After a round: the standings, or only its name when they have just been switched off. */
+/** After a round or an answer: the standings, or only the name of the round when they are in the side panel. */
 function scoreStage(v: TvView): Node {
-  const { round = '', roundNo = 1, roundOf = 1 } = v.place ?? {};
+  if (v.results) return board('score', '', t.tv.soFar, v.ranking ?? []);
+  const { round = '', no = 1, of = 1, roundNo = 1, roundOf = 1 } = v.place ?? {};
+  if (v.wide && v.ranking && no < of) return board('score', `${round}${t.tv.questionOf(no, of)}`, t.tv.standings, v.ranking, v.previous);
   const sub = roundOf > 1 ? t.tv.roundEndOf(roundNo, roundOf) : t.tv.roundEnd;
-  return v.ranking ? board('score', sub, round, v.ranking, v.previous) : h('div', { class: 'title score' }, h('p', {}, sub), h('h1', {}, round));
+  return v.wide && v.ranking ? board('score', sub, round, v.ranking, v.previous) : h('div', { class: 'title score' }, h('p', {}, sub), h('h1', {}, round));
 }
 
 /** The winner, beside the final table and above the QR code. */
@@ -319,12 +321,12 @@ function slideJoin(on: boolean, inLobby: boolean): void {
 }
 
 function draw(v: TvView): void {
-  const { answered, answering, clock: _clock, ranking, previous, qr: _qr, motion: _motion, theme, mode, ...rest } = v;
+  const { answered, answering, waiting, clock: _clock, ranking, previous, qr: _qr, motion: _motion, theme, mode, ...rest } = v;
   const key = JSON.stringify([rest, !!v.clock, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
   document.body.classList.toggle('still', !v.motion);
   paint(theme, mode);
-  // Before the options there is nothing for the side panel, unless the QR code is to be seen.
-  document.body.classList.toggle('wide', v.phase === 'preview' && !v.qr);
+  // Only the standings over the whole screen take the place of the side panel.
+  document.body.classList.toggle('wide', !!v.wide);
   slideJoin(v.qr || v.phase === 'lobby', v.phase === 'lobby');
   document.body.classList.toggle('lobby', v.phase === 'lobby');
   $('joinTitle').textContent = v.phase === 'lobby' ? t.tv.scan : t.tv.join;
@@ -334,7 +336,7 @@ function draw(v: TvView): void {
     const step = `${v.phase === 'review' ? 'review' : v.question ? 'ask' : v.phase}|${v.place?.roundNo}|${v.question?.key}`;
     const node = stage(v) as HTMLElement;
     if (v.phase === 'score' || v.phase === 'final') clearTimeout(replaying);
-    if (v.phase === 'score' && ranking && previous && !calm() && step !== $('stage').dataset.step) replay(node, ranking, previous, 200, ranking.length * 160 + 900);
+    if (v.wide && ranking && previous && !calm() && step !== $('stage').dataset.step) replay(node, ranking, previous, 200, ranking.length * 160 + 900);
     if (step !== $('stage').dataset.step) mood = 'fresh';
     else if (shown && !lastShown) mood = 'revealed';
     else if (lastWaiting && v.phase !== 'preview') mood = 'opened';
@@ -342,7 +344,9 @@ function draw(v: TvView): void {
     if (v.phase === 'final' && step !== $('stage').dataset.step && v.ranking?.some((r) => r.points > 0)) party(v.ranking.length * 160 + 300);
     lastShown = shown;
     $('stage').dataset.step = step;
+    const clockBefore = document.getElementById('dial');
     $('stage').replaceChildren(node);
+    if (mood === 'opened') fadeDial(clockBefore, node.querySelector('.opts'));
     const beside = verdict(v).filter((n): n is Node | string => !!n);
     $('verdict').hidden = !beside.length;
     $('verdict').className = v.phase;
@@ -352,19 +356,27 @@ function draw(v: TvView): void {
     stageKey = key;
   }
   $('place').replaceChildren(...(v.question && v.tie ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
-    : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of), v.place.worth ? `, ${t.points(v.place.worth)}` : ''] : v.phase === 'lobby' ? [] : [v.title]));
+    : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
 
-  const asking = v.question?.correct === undefined && ['question', 'locked', 'tiebreak'].includes(v.phase);
-  $('count').hidden = !asking || !answering;
-  $('countText').textContent = answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
-  $('beer').style.transform = `translateY(${106 * (1 - (answering ? answered / answering : 0))}px)`;
+  const shown = v.question?.correct !== undefined;
+  const aside = v.phase !== 'final' && !v.wide;
+  const asking = !shown && ['question', 'locked', 'tiebreak'].includes(v.phase);
+  // At the top of the panel all the time, so nothing in it moves between the question and its answer.
+  const count = !!answering && !['lobby', 'final'].includes(v.phase);
+  const answers = asking || shown || v.phase === 'review';
+  $('count').hidden = !count;
+  $('countText').textContent = !answers ? t.tv.inGame(answering) : answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
+  $('beer').style.transform = `translateY(${106 * (1 - (!answers ? 0 : answering ? answered / answering : 0))}px)`;
+  $('waiting').hidden = !waiting;
+  $('waiting').textContent = waiting ? t.tv.waitingFor(t.list(waiting)) : '';
 
-  const aside = !['final', 'score'].includes(v.phase);
-  $('rank').hidden = !ranking || !aside;
+  // What is above the standings takes rows away from them. The room is kept for it even when it is not there, so their number does not change.
+  const above = v.qr ? 8 + (v.clock || v.phase === 'locked' ? 4 : 0) + (waiting ? 2 : 0) : 2 + (limitOf(v.settings) ? 4 : 0);
+  const limit = 12 - above;
+  $('rank').hidden = !ranking || !aside || limit < 2;
   if (ranking && aside) {
-    const limit = v.qr ? 7 : 15;
     const now = JSON.stringify([ranking, previous, limit]);
-    const at = `${v.phase}|${v.question?.key}`;
+    const at = `${v.phase}|${v.question?.key}|${shown}`;
     // Views come all the time, so the table is touched only when it changes and the animation can finish.
     if (now !== rankKey || at !== rankStep) {
       clearTimeout(replaying);
