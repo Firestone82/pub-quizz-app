@@ -219,7 +219,7 @@ const readyText = (c: Check): string => (c.ready === c.of ? t.tv.allReady : t.tv
 function stage(v: TvView): Node {
   switch (v.phase) {
     case 'lobby': return h('div', { class: 'crowd' }, h('h1', {}, v.title),
-      h('div', { class: 'chips' }, v.players.map((p) => h('span', { class: `${p.online ? '' : 'away'}${p.ready ? ' ready' : ''}` }, p.ready !== undefined && h('i'), p.name))),
+      h('div', { class: 'names' }, h('div', { class: 'roll' }, h('div', { class: 'chips' }, v.players.map((p) => h('span', { class: `${p.online ? '' : 'away'}${p.ready ? ' ready' : ''}` }, p.ready !== undefined && h('i'), p.name))))),
       h('p', {}, !v.players.length ? t.tv.waiting : v.check ? readyText(v.check) : t.tv.inGame(v.players.length)),
       h('p', {}, summary(v)));
     case 'round': {
@@ -240,14 +240,89 @@ function stage(v: TvView): Node {
   }
 }
 
+/** Makes everything on the stage smaller until it fits, but not below `least` percent. */
+function shrink(from: number, least: number): boolean {
+  const el = $('stage');
+  for (let scale = from; scale >= least; scale -= 5) {
+    el.style.setProperty('--fit', (scale / 100).toFixed(2));
+    if (el.scrollHeight <= el.clientHeight) return true;
+  }
+  return false;
+}
+
 /** Many players or a long question must not push anything off the screen. */
 function fit(): void {
-  const el = $('stage');
-  for (let scale = 1; scale >= 0.5; scale -= 0.05) {
-    el.style.setProperty('--fit', scale.toFixed(2));
-    if (el.scrollHeight <= el.clientHeight) return;
+  const crowd = document.querySelector<HTMLElement>('.crowd');
+  if (!crowd) { shrink(100, 50); return; }
+  crowd.classList.remove('many');
+  crowd.querySelector('.copy')?.remove();
+  // The names have to be readable from the last table, so from here on they roll instead of getting smaller.
+  if (!shrink(100, LEAST)) {
+    crowd.classList.add('many');
+    shrink(LEAST, 50);
   }
+  measureRoll(crowd);
 }
+
+// ---------- names rolling in the lobby ----------
+/** The smallest size of the lobby in percent. */
+const LEAST = 85;
+const SECONDS_PER_ROW = 1.8;
+/** How long the names stand still after a new one has come, and between the pages when animations are off. */
+const HOLD_MS = 3000;
+/** `at` is how far the names have moved up, `to` where they hurry to show a new one. It outlives the redraws, so they do not jump. */
+const roll = { on: false, at: 0, to: null as number | null, held: 0, loop: 0, end: 0, row: 1, view: 0, edge: 0, last: 0 };
+
+function measureRoll(crowd: HTMLElement): void {
+  const names = crowd.querySelector<HTMLElement>('.names');
+  const chips = crowd.querySelector<HTMLElement>('.chips');
+  const first = chips?.firstElementChild as HTMLElement | null;
+  const wasOn = roll.on;
+  roll.on = !!names && !!chips && !!first && crowd.classList.contains('many') && chips.offsetHeight > names.clientHeight;
+  if (!roll.on || !names || !chips || !first) { roll.at = 0; roll.to = null; return; }
+  const gap = parseFloat(getComputedStyle(chips).rowGap) || 0;
+  // The second copy follows the first one, so the names go round without an end.
+  const copy = chips.cloneNode(true) as HTMLElement;
+  copy.classList.add('copy');
+  copy.setAttribute('aria-hidden', 'true');
+  chips.after(copy);
+  roll.edge = parseFloat(getComputedStyle(names).getPropertyValue('--edge')) * first.offsetHeight;
+  roll.row = first.offsetHeight + gap;
+  roll.view = names.clientHeight;
+  roll.loop = chips.offsetHeight + gap;
+  roll.end = Math.max(0, chips.offsetHeight + 2 * roll.edge - roll.view);
+  if (roll.at >= roll.loop + roll.edge) roll.at = 0;
+  if (roll.to !== null) roll.to = roll.end;
+  placeRoll();
+  if (wasOn) return;
+  roll.held = performance.now() + HOLD_MS;
+  roll.last = performance.now();
+  requestAnimationFrame(turnRoll);
+}
+
+function placeRoll(): void {
+  const el = document.querySelector<HTMLElement>('.roll');
+  if (el) el.style.transform = `translateY(${(roll.edge - roll.at).toFixed(2)}px)`;
+}
+
+function turnRoll(now: number): void {
+  if (!roll.on) return;
+  const seconds = Math.min(0.1, (now - roll.last) / 1000);
+  roll.last = now;
+  if (roll.to !== null) {
+    roll.at = calm() ? roll.to : roll.at + (roll.to - roll.at) * Math.min(1, seconds * 6);
+    if (Math.abs(roll.to - roll.at) < 1) { roll.at = roll.to; roll.to = null; roll.held = now + HOLD_MS; }
+  } else if (now >= roll.held) {
+    if (calm()) {
+      roll.at += roll.row * Math.max(1, Math.floor((roll.view - 2 * roll.edge) / roll.row));
+      roll.held = now + HOLD_MS;
+    } else roll.at += (roll.row / SECONDS_PER_ROW) * seconds;
+    if (roll.at >= roll.loop + roll.edge) roll.at -= roll.loop;
+  }
+  placeRoll();
+  requestAnimationFrame(turnRoll);
+}
+
 addEventListener('resize', fit);
 void document.fonts.ready.then(fit);
 
@@ -259,20 +334,22 @@ let known = new Set<string>();
 
 /** Only the names that have just arrived pop up in the lobby. */
 function greet(v: TvView): void {
-  if (v.phase !== 'lobby') return;
+  if (v.phase !== 'lobby') { roll.on = false; return; }
   document.querySelectorAll('.chips span').forEach((el) => el.classList.toggle('in', !known.has(el.textContent ?? '')));
+  // New names are at the end, which may be out of sight. Everybody wants to see the own name arrive.
+  if (known.size && v.players.some((p) => !known.has(p.name))) roll.to = roll.end;
   known = new Set(v.players.map((p) => p.name));
 }
 
 /** A player who clinks the glasses on the phone sees the own name jump here. */
 function cheer(name: string): void {
-  const el = [...document.querySelectorAll<HTMLElement>('.chips span')].find((e) => e.textContent === name);
-  if (!el) return;
-  el.classList.remove('in', 'cheer');
-  void el.offsetWidth; // starts the animation again
-  el.classList.add('cheer');
+  const els = [...document.querySelectorAll<HTMLElement>('.chips span')].filter((e) => e.textContent === name);
+  if (!els[0]) return;
+  els.forEach((el) => el.classList.remove('in', 'cheer'));
+  void els[0].offsetWidth; // starts the animation again
+  els.forEach((el) => el.classList.add('cheer'));
   clearTimeout(cheering.get(name));
-  cheering.set(name, window.setTimeout(() => el.classList.remove('cheer'), 900));
+  cheering.set(name, window.setTimeout(() => els.forEach((el) => el.classList.remove('cheer')), 900));
 }
 const cheering = new Map<string, number>();
 
@@ -347,7 +424,8 @@ function draw(v: TvView): void {
   document.body.classList.toggle('lobby', v.phase === 'lobby');
   $('joinTitle').textContent = v.phase === 'lobby' ? t.tv.scan : t.tv.join;
   let mood = '';
-  if (key !== stageKey) {
+  const changed = key !== stageKey;
+  if (changed) {
     const shown = v.question?.correct !== undefined;
     const step = `${v.phase === 'review' ? 'review' : v.question ? 'ask' : v.phase}|${v.place?.roundNo}|${v.question?.key}`;
     const node = stage(v) as HTMLElement;
@@ -408,7 +486,7 @@ function draw(v: TvView): void {
     rankKey = rankStep = '';
   }
   // Animations start only after measuring, because moved elements would count as an overflow.
-  fit();
+  if (changed || v.phase !== 'lobby') fit();
   if (mood) $('stage').firstElementChild?.classList.add(mood);
   showWake();
 }

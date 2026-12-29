@@ -50,6 +50,12 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .crowd { display: grid; gap: calc(var(--u) * 2); }
 .crowd h1 { font-size: calc(var(--u) * 8); overflow-wrap: anywhere; }
 .crowd p { color: var(--soft); font-size: calc(var(--u) * 1.9); }
+/* More names than fit in a readable size roll in the room that is left, and fade out at its edges. */
+.names { --edge: .5; }
+.roll { display: grid; gap: calc(var(--u) * .8); }
+#stage > .many { margin: 0; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.many .names { min-height: calc(var(--u) * 15); overflow: hidden; mask-image: linear-gradient(transparent, #000 calc(var(--u) * 2), #000 calc(100% - var(--u) * 2), transparent); }
+.many .roll { will-change: transform; }
 .chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); }
 .chips span { background: var(--moss); border-radius: 10px; padding: .25em .7em; font-weight: 700; font-size: calc(var(--u) * 2.3); overflow-wrap: anywhere; }
 .chips .away { opacity: .5; }
