@@ -67,6 +67,8 @@ jobs:
         with:
           path: packed
           merge-multiple: true
+          # The zip for Windows would be unpacked.
+          skip-decompress: true
       # Without the version in their names, the links in the README always lead to the latest release.
       - name: Pack
         run: |
