@@ -56,6 +56,8 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .title { display: grid; justify-items: center; text-align: center; gap: calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.6); }
 .title h1 { font-size: calc(var(--u) * 9.5); text-wrap: balance; overflow-wrap: anywhere; }
 .badge { width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--ink); font: 700 calc(var(--u) * 9)/1 "Barlow Condensed", sans-serif; }
+/* What to do on the phone while the round waits for the players. */
+.ask { padding: .3em 1em .36em; border-radius: 99px; background: var(--accent); color: var(--ink); font-weight: 700; }
 .steps { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .7); margin-top: calc(var(--u) * 1); }
 .steps i { width: calc(var(--u) * 4.4); height: calc(var(--u) * .9); border-radius: 99px; background: var(--moss); }
 .steps .done { background: var(--done); } .steps .now { background: var(--fill); }

@@ -223,9 +223,10 @@ function stage(v: TvView): Node {
       const { round = '', of = 0, roundNo = 1, roundOf = 1 } = v.place ?? {};
       return h('div', { class: 'title' }, h('p', {}, roundOf > 1 ? t.tv.roundOf(roundNo, roundOf) : t.tv.starting),
         h('div', { class: 'badge', 'aria-hidden': 'true' }, roundNo),
-        h('h1', {}, round), h('p', {}, t.questions(of)),
+        h('h1', {}, round), h('p', {}, t.questions(of)), v.check && h('p', { class: 'ask' }, t.tv.checkHelp),
         roundOf > 1 && h('div', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: roundOf }, (_, i) => h('i', { class: i + 1 < roundNo ? 'done' : i + 1 === roundNo ? 'now' : '' }))));
     }
+    case 'check': return h('div', { class: 'title check' }, h('h1', {}, t.tv.check), h('p', { class: 'ask' }, t.tv.checkHelp));
     case 'ready': return h('div', { class: 'title' }, h('p', {}, v.tie ? t.list(v.tie.names) : v.place?.round),
       h('h1', {}, v.tie ? t.tv.tiebreak : t.tv.questionNo(v.place?.no ?? 1, v.place?.of ?? 1)),
       h('div', { class: 'badge', id: 'ready', role: 'timer' }), h('p', { id: 'readyText' }, t.tv.ready));
@@ -321,8 +322,8 @@ function slideJoin(on: boolean, inLobby: boolean): void {
 }
 
 function draw(v: TvView): void {
-  const { answered, answering, waiting, clock: _clock, ranking, previous, qr: _qr, motion: _motion, theme, mode, ...rest } = v;
-  const key = JSON.stringify([rest, !!v.clock, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
+  const { answered, answering, waiting, check, clock: _clock, ranking, previous, qr: _qr, motion: _motion, theme, mode, ...rest } = v;
+  const key = JSON.stringify([rest, !!v.clock, !!check, ['final', 'score'].includes(v.phase) ? [ranking, previous] : 0]);
   document.body.classList.toggle('still', !v.motion);
   paint(theme, mode);
   // Only the standings over the whole screen take the place of the side panel.
@@ -356,7 +357,7 @@ function draw(v: TvView): void {
     stageKey = key;
   }
   $('place').replaceChildren(...(v.question && v.tie ? [h('b', {}, t.tv.tiebreak), t.tv.forFirst(t.list(v.tie?.names ?? []))]
-    : v.place && !['round', 'ready', 'score', 'reviewIntro'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
+    : v.place && !['round', 'ready', 'score', 'reviewIntro', 'check'].includes(v.phase) ? [h('b', {}, v.place.round), t.tv.questionOf(v.place.no, v.place.of)] : v.phase === 'lobby' ? [] : [v.title]));
 
   const shown = v.question?.correct !== undefined;
   const aside = v.phase !== 'final' && !v.wide;
@@ -365,8 +366,8 @@ function draw(v: TvView): void {
   const count = !!answering && !['lobby', 'final'].includes(v.phase);
   const answers = asking || shown || v.phase === 'review';
   $('count').hidden = !count;
-  $('countText').textContent = !answers ? t.tv.inGame(answering) : answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
-  $('beer').style.transform = `translateY(${106 * (1 - (!answers ? 0 : answering ? answered / answering : 0))}px)`;
+  $('countText').textContent = check ? check.ready === check.of ? t.tv.allReady : t.tv.readyCount(check.ready, check.of) : !answers ? t.tv.inGame(answering) : answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
+  $('beer').style.transform = `translateY(${106 * (1 - (check ? check.ready / Math.max(1, check.of) : !answers ? 0 : answering ? answered / answering : 0))}px)`;
   $('waiting').hidden = !waiting;
   $('waiting').textContent = waiting ? t.tv.waitingFor(t.list(waiting)) : '';
 

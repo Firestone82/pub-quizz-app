@@ -29,6 +29,7 @@ interface Line { keys: (keyof Rules)[]; say: (r: Rules) => string }
 const LINES = {
   scoring: { keys: ['scoring'], say: (r) => (t.rules.say[r.scoring]) },
   time: { keys: ['timed', 'limit'], say: (r) => `${r.timed ? t.rules.say.timed : t.rules.say.untimed}, ${t.seconds(r.limit)}` },
+  readyCheck: { keys: ['readyCheck'], say: (r) => (r.readyCheck ? t.rules.say.on : t.rules.say.off) },
   ready: { keys: ['ready'], say: (r) => (r.ready ? t.seconds(r.ready) : t.rules.say.off) },
   lead: { keys: ['lead'], say: (r) => (!r.lead ? t.rules.say.off : r.lead < 0 ? t.rules.leadClick : t.seconds(r.lead)) },
   change: { keys: ['change'], say: (r) => (r.change ? t.rules.say.allowed : t.rules.say.forbidden) },
@@ -56,7 +57,7 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
   const radio = <K extends 'reveal' | 'scoring'>(key: K, value: Rules[K], text: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'radio', id: `${key}-${value}`, name: key, disabled: off(key), checked: r[key] === value, onchange: () => set({ [key]: value }) }),
     h('span', {}, text, h('small', {}, help)));
-  const check = (key: 'change' | 'shuffle', text: string, help: string): Node => h('label', { class: 'check' },
+  const check = (key: 'change' | 'shuffle' | 'readyCheck', text: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'checkbox', id: `set-${key}`, disabled: off(key), checked: r[key], onchange: (e: Event) => set({ [key]: (e.target as HTMLInputElement).checked }) }),
     h('span', {}, text, h('small', {}, help)));
   const select = (id: string, label: string, disabled: boolean, values: [string, string][], now: string, use: (value: string) => void): Node =>
@@ -91,6 +92,7 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
         h('input', { type: 'checkbox', id: 'set-leadOn', disabled: off('lead'), checked: !!r.lead, onchange: (e: Event) => set({ lead: (e.target as HTMLInputElement).checked ? waits.lead : 0 }) }),
         h('span', {}, t.rules.lead, h('small', {}, t.rules.leadHelp))),
       wait('lead', t.rules.leadWhen, [-1, 3, 5, 10, 15, 20, 30, 60], (s) => (s < 0 ? t.rules.leadClick : t.forSeconds(s)))))),
+    h('fieldset', {}, h('legend', {}, t.rules.roundStart), line('readyCheck', check('readyCheck', t.rules.readyCheck, t.rules.readyCheckHelp))),
     h('fieldset', {}, h('legend', {}, t.rules.answers),
       line('change', check('change', t.rules.change, speed ? t.rules.changeSpeedHelp : t.rules.changeHelp)),
       line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp)),

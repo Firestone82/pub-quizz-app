@@ -1,6 +1,6 @@
 import type { Mode, Theme } from '../shared/look';
 import type {
-  AdminView, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
+  AdminView, Check, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
 } from '../shared/types';
 import { t, type Messages } from '../shared/i18n';
 import type { Report } from '../shared/report';
@@ -59,6 +59,8 @@ export interface Game {
   tie: Tie | null;
   /** The presentation shows the results so far and the game waits until they are hidden. */
   results: boolean;
+  /** Players are asked whether they are ready. `since`: when the last of them confirmed. `paused`: the countdown stood still even before. */
+  check: { ready: string[]; since: number | null; paused: boolean } | null;
   /** Tiebreak questions already asked and questions that were withdrawn: none of them may come again. */
   usedTie: string[];
   champion: string | null;
@@ -73,7 +75,7 @@ export const DEFAULT_SETTINGS: Settings = { ...BASE_RULES, roundIds: [] };
 export function newGame(players: Player[] = [], settings: Settings = DEFAULT_SETTINGS): Game {
   return {
     phase: 'lobby', settings, players, items: [], index: 0, answers: {}, openedAt: 0, extra: 0, pausedAt: null, auto: null, summary: null,
-    review: { from: 0, index: 0, shown: false }, tie: null, results: false, usedTie: [], champion: null, ties: [], startedAt: 0,
+    review: { from: 0, index: 0, shown: false }, tie: null, results: false, check: null, usedTie: [], champion: null, ties: [], startedAt: 0,
   };
 }
 
@@ -105,12 +107,21 @@ function itemsOf(quiz: Quiz, roundId: string, shuffle: boolean, random: Random =
   }));
 }
 
+const newCheck = (): NonNullable<Game['check']> => ({ ready: [], since: null, paused: false });
+
+/** Comes to the title of a round, where the players may have to confirm that they are ready. */
+function toRound(g: Game): void {
+  g.phase = 'round';
+  g.check = g.settings.readyCheck ? newCheck() : null;
+}
+
 export function start(g: Game, quiz: Quiz, raw: Settings, random: Random = Math.random, now = Date.now()): boolean {
   if (g.phase !== 'lobby') return false;
   const settings = cleanSettings(raw);
   const items = quiz.rounds.filter((r) => settings.roundIds.includes(r.id)).flatMap((r) => itemsOf(quiz, r.id, settings.shuffle, random));
   if (!items.length) return false;
-  Object.assign(g, newGame(g.players, settings), { items, phase: 'round', startedAt: now });
+  Object.assign(g, newGame(g.players, settings), { items, startedAt: now });
+  toRound(g);
   return true;
 }
 
@@ -133,11 +144,12 @@ export function addRounds(g: Game, quiz: Quiz, ids: string[]): boolean {
   g.items.push(...extra);
   g.champion = null;
   g.results = false;
+  g.check = null;
   // The answer on the screens stays there and the next step leads on. Answers not shown yet wait for the walkthrough at the end.
   if (g.phase === 'reveal' || g.phase === 'review') return true;
   if (g.phase === 'final') g.review = { from: at, index: at, shown: false };
   g.index = at;
-  g.phase = 'round';
+  toRound(g);
   return true;
 }
 
@@ -151,8 +163,69 @@ function noResults(g: Game): AdminView['noResults'] {
 export function showResults(g: Game, on: boolean, now: number): boolean {
   if (on === g.results || (on && noResults(g))) return false;
   g.results = on;
+  g.check = null;
+  if (!on && g.phase === 'round') toRound(g);
   // The answer that shows by itself starts waiting again.
   if (!on && g.auto) g.auto = { ...g.auto, from: now, pausedAt: null };
+  return true;
+}
+
+/** Phases in which time runs or answers are given, so the game goes on right where it stopped. */
+const HELD: Phase[] = ['ready', 'preview', 'question'];
+/** How long everybody can see that they are all ready before the game goes on. */
+const GO_MS = 1200;
+
+function noCheck(g: Game): AdminView['noCheck'] {
+  return g.phase === 'lobby' || g.phase === 'final' ? g.phase : g.tie ? 'tie' : undefined;
+}
+/** On the title of a round the check is a part of it, anything else is covered by it. */
+const covered = (g: Game): boolean => !!g.check && (g.phase !== 'round' || g.results);
+
+/** Asks the players whether they are ready, or stops asking and returns to where the game was. */
+export function askReady(g: Game, on: boolean, now: number): boolean {
+  if (on === !!g.check || (on && noCheck(g))) return false;
+  if (!on) { endCheck(g, now); return true; }
+  g.check = { ...newCheck(), paused: g.pausedAt !== null };
+  if (HELD.includes(g.phase)) g.pausedAt ??= now;
+  return true;
+}
+
+export function confirmReady(g: Game, playerId: string): boolean {
+  if (!g.check || g.check.ready.includes(playerId) || !g.players.some((p) => p.id === playerId)) return false;
+  g.check.ready.push(playerId);
+  return true;
+}
+
+function endCheck(g: Game, now: number, resume = !g.check?.paused): void {
+  g.check = null;
+  if (!HELD.includes(g.phase)) {
+    // The answer that shows by itself starts waiting again.
+    if (g.auto) g.auto = { ...g.auto, from: now, pausedAt: null };
+  } else if (resume && g.pausedAt !== null) {
+    g.openedAt += now - g.pausedAt;
+    g.pausedAt = null;
+  }
+}
+
+/** Goes on after the check: with the question that was interrupted, or a step further. */
+function pass(g: Game, now: number, quiz?: Quiz): void {
+  const interrupted = HELD.includes(g.phase);
+  endCheck(g, now, true);
+  if (interrupted) return;
+  g.results = false;
+  forward(g, now, quiz);
+  // Nobody has to confirm twice when this led to the next round.
+  g.check = null;
+  instant(g);
+}
+
+function checkTick(g: Game, check: NonNullable<Game['check']>, now: number): boolean {
+  if (!g.players.length || g.players.some((p) => !check.ready.includes(p.id))) {
+    if (check.since === null) return false;
+    check.since = null;
+  } else if (check.since === null) check.since = now;
+  else if (now < check.since + GO_MS) return false;
+  else pass(g, now);
   return true;
 }
 
@@ -180,7 +253,7 @@ function autoKey(g: Game): string {
   return g.phase === 'review' && !g.review.shown ? `${auto}|review|${g.review.index}` : '';
 }
 const autoClock = (g: Game): Clock | undefined => {
-  if (g.results || !g.auto || g.auto.key !== autoKey(g)) return undefined;
+  if (g.results || g.check || !g.auto || g.auto.key !== autoKey(g)) return undefined;
   const { from, pausedAt } = g.auto;
   const end = from + g.settings.auto * 1000;
   return { end, span: g.settings.auto * 1000, ...(pausedAt === null ? {} : { left: end - pausedAt }) };
@@ -212,6 +285,7 @@ function autoTick(g: Game, now: number): boolean {
 
 /** Stops the countdown to the question, of the open one or of the waiting answer, or lets it go on. Answers are accepted meanwhile. */
 export function pause(g: Game, now: number): boolean {
+  if (g.check) return false;
   if (g.auto && autoClock(g)) {
     if (g.auto.pausedAt === null) g.auto.pausedAt = now;
     else { g.auto.from += now - g.auto.pausedAt; g.auto.pausedAt = null; }
@@ -265,7 +339,7 @@ export function frozen(g: Game): (keyof Rules)[] {
   const answering = ahead || g.phase === 'question';
   return [
     ...(answering ? [] : ['timed', 'limit', 'change'] as const),
-    ...(ahead ? [] : ['shuffle'] as const),
+    ...(ahead ? [] : ['shuffle', 'readyCheck'] as const),
     ...(answering || g.phase === 'locked' ? [] : ['reveal'] as const),
     ...(g.tie || g.phase === 'final' ? ['auto', 'standings', 'board'] as const : []),
     // A tiebreak may still follow.
@@ -289,6 +363,9 @@ export function setRules(g: Game, rules: Rules, now: number, random: Random = Ma
   if (g.phase === 'ready' && !g.settings.ready) launch(g, now);
   // The wait for the options starts over.
   else if (g.phase === 'preview' && g.settings.lead !== before.lead) launch(g, now);
+  if (g.phase === 'round' && !g.results && g.settings.readyCheck !== before.readyCheck) g.check = g.settings.readyCheck ? newCheck() : null;
+  // Time stands still for as long as the players are asked whether they are ready.
+  if (g.check && HELD.includes(g.phase)) g.pausedAt ??= now;
   if (g.settings.shuffle === before.shuffle || !(asking(g) || g.review.roundId)) return;
   for (const it of g.items.slice(from)) {
     // Answers are kept by position, so a question somebody has answered stays as it is.
@@ -358,14 +435,15 @@ const position = (g: Game): number => (reviewing(g) ? g.review.index : g.index);
 
 export function skipRound(g: Game): boolean {
   const roundId = current(g)?.roundId;
-  if (!canSkip(g) || !roundId) return false;
+  if (!canSkip(g) || !roundId || covered(g)) return false;
+  g.check = null;
   const from = dropUnasked(g, (it) => it.roundId === roundId);
   if (from > 0 && g.items[from - 1]?.roundId === roundId) {
     g.index = from - 1;
     if (walkNext(g)) { walkRound(g); return true; }
   }
   if (from >= g.items.length) endQuestions(g);
-  else { g.index = from; g.phase = 'round'; }
+  else { g.index = from; toRound(g); }
   return true;
 }
 
@@ -379,7 +457,7 @@ function skipTarget(g: Game): AdminView['skipTo'] {
 /** Leaves the rest of the walkthrough out: straight to the score of the round, or to the final ranking. */
 export function skipAnswers(g: Game, now: number): boolean {
   const to = skipTarget(g);
-  if (!to) return false;
+  if (!to || g.check) return false;
   if (g.review.roundId) closeRoundWalk(g);
   if (to === 'results') g.phase = 'final';
   else if (to === 'on') advance(g, now);
@@ -393,7 +471,7 @@ export const canWithdraw = (g: Game): boolean => !!stage(g);
 /** Takes the question on stage out of the game, with its answers and points, and goes on to the next one. */
 export function withdraw(g: Game, quiz: Quiz, now: number): boolean {
   const s = stage(g);
-  if (!s) return false;
+  if (!s || g.check) return false;
   const { id } = s.item.q;
   g.auto = null;
   g.pausedAt = null;
@@ -430,7 +508,7 @@ export function withdraw(g: Game, quiz: Quiz, now: number): boolean {
     if (before.seen && scoreNext(g)) { g.phase = 'score'; g.summary = 'ask'; }
     else advance(g, now);
   } else if (s.index < g.items.length) {
-    g.phase = 'round';
+    toRound(g);
   } else {
     endQuestions(g);
   }
@@ -440,6 +518,7 @@ export function withdraw(g: Game, quiz: Quiz, now: number): boolean {
 
 export function finish(g: Game, to: 'answers' | 'results'): boolean {
   if (g.phase === 'lobby' || g.phase === 'final') return false;
+  g.check = null;
   if (asking(g) || g.review.roundId) {
     dropUnasked(g, () => true);
     endQuestions(g);
@@ -452,7 +531,7 @@ export function finish(g: Game, to: 'answers' | 'results'): boolean {
 }
 
 export function extend(g: Game, seconds: number): boolean {
-  if (!(seconds > 0 && seconds <= 600)) return false;
+  if (g.check || !(seconds > 0 && seconds <= 600)) return false;
   if (g.auto && autoClock(g)) { g.auto.from += Math.round(seconds) * 1000; return true; }
   if (endOf(g) === undefined) return false;
   g.extra += Math.round(seconds);
@@ -464,7 +543,7 @@ function advance(g: Game, now: number): void {
   const before = current(g);
   if (g.index + 1 >= g.items.length) return endQuestions(g);
   g.index++;
-  if (current(g)?.roundId !== before?.roundId) g.phase = 'round';
+  if (current(g)?.roundId !== before?.roundId) toRound(g);
   else prepare(g, now);
 }
 
@@ -493,12 +572,13 @@ function scoreNext(g: Game): boolean {
 }
 
 export function next(g: Game, quiz: Quiz, now: number): void {
+  if (g.check) return pass(g, now, quiz);
   if (g.results) { showResults(g, false, now); return; }
-  forward(g, quiz, now);
+  forward(g, now, quiz);
   instant(g);
 }
 
-function forward(g: Game, quiz: Quiz, now: number): void {
+function forward(g: Game, now: number, quiz?: Quiz): void {
   switch (g.phase) {
     case 'round': return prepare(g, now);
     case 'ready': return launch(g, now);
@@ -532,7 +612,7 @@ function forward(g: Game, quiz: Quiz, now: number): void {
     case 'tiebreak':
       if (!g.tie) { g.phase = 'final'; return; }
       if (!g.tie.done) return finishTie(g);
-      if (g.tie.winner || !startTie(g, quiz, now)) { g.phase = 'final'; g.tie = null; }
+      if (g.tie.winner || !quiz || !startTie(g, quiz, now)) { g.phase = 'final'; g.tie = null; }
       return;
     default:
   }
@@ -542,6 +622,7 @@ function forward(g: Game, quiz: Quiz, now: number): void {
 const canHide = (g: Game): boolean => g.review.shown && g.settings.auto >= 0;
 
 export function canBack(g: Game): boolean {
+  if (covered(g)) return true;
   if (g.tie || g.results) return false;
   if (g.phase === 'score') return true;
   if (g.phase === 'review') return canHide(g) || unseenBefore(g, g.review.index) >= 0;
@@ -556,6 +637,8 @@ export function canBack(g: Game): boolean {
 /** Undo for an accidental click. Going back reopens the previous question with its answers kept. */
 export function back(g: Game, now: number): void {
   if (!canBack(g)) return;
+  if (covered(g)) return endCheck(g, now);
+  g.check = null;
   if (g.phase === 'score') { g.phase = g.summary === 'review' ? 'review' : 'reveal'; g.summary = null; return; }
   if (g.phase === 'review') {
     if (canHide(g)) g.review.shown = false;
@@ -568,13 +651,14 @@ export function back(g: Game, now: number): void {
   open(g, now);
 }
 
-/** Opens the question after its countdown. Closes it when time is up, or when everybody online has given an answer that is final. Shows the answer when it is set to come by itself. */
+/** Goes on when everybody is ready. Opens the question after its countdown. Closes it when time is up, or when everybody online has given an answer that is final. Shows the answer when it is set to come by itself. */
 export function tick(g: Game, online: (id: string) => boolean, now: number): boolean {
   if (g.phase === 'tiebreak' && g.tie && !g.tie.done) {
     const tie = g.tie;
     if (tie.ids.every((id) => tie.answers[id])) { finishTie(g); return true; }
     return false;
   }
+  if (g.check) return checkTick(g, g.check, now);
   if (g.results) return false;
   if (autoTick(g, now)) return true;
   const end = deadline(g);
@@ -599,7 +683,7 @@ export function answer(g: Game, playerId: string, questionId: string, i: number,
     return true;
   }
   const item = current(g);
-  if (g.phase !== 'question' || !item || item.q.id !== questionId) return false;
+  if (g.phase !== 'question' || g.check || !item || item.q.id !== questionId) return false;
   const end = deadline(g);
   if (end && now > end) return false;
   const given = (g.answers[questionId] ??= {});
@@ -733,6 +817,7 @@ export function join(
 
 function rename(g: Game, from: string, to: string): void {
   for (const p of g.players) if (p.id === from) p.id = to;
+  if (g.check) g.check.ready = g.check.ready.map((x) => (x === from ? to : x));
   // The open tiebreak shares its answers with the list of the decided ones.
   for (const given of new Set([...Object.values(g.answers), ...[g.tie, ...g.ties].flatMap((x) => (x ? [x.answers] : []))])) {
     const a = given[from];
@@ -757,6 +842,7 @@ export function renamePlayer(g: Game, id: string, name: string, online: (id: str
 
 export function removePlayer(g: Game, id: string): void {
   g.players = g.players.filter((p) => p.id !== id);
+  if (g.check) g.check.ready = g.check.ready.filter((x) => x !== id);
   for (const given of Object.values(g.answers)) delete given[id];
   if (g.tie) g.tie.ids = g.tie.ids.filter((x) => x !== id);
   for (const tie of g.ties) {
@@ -852,20 +938,25 @@ function standingsNow(g: Game): Pick<TvView, 'ranking' | 'previous'> | undefined
   return { ranking: ranking(g, counts), previous: s?.shown ? rankingBefore(g, at, (_, i) => i === at) : undefined };
 }
 
-/** Few enough players to name them, once at least half of the others have answered. */
+/** Few enough players to name them, once at least half of the others are done. */
 const LAST_ONES = 5;
-function waitingFor(g: Game, voters: Player[], given: Record<string, Answer>): string[] | undefined {
-  if (g.phase !== 'question' && !(g.phase === 'tiebreak' && !g.tie?.done)) return undefined;
-  const missing = voters.filter((p) => !given[p.id]);
+function lastOf(voters: Player[], done: (id: string) => boolean): string[] | undefined {
+  const missing = voters.filter((p) => !done(p.id));
   return missing.length && missing.length <= Math.min(LAST_ONES, Math.floor(voters.length / 2)) ? missing.map((p) => p.name) : undefined;
 }
+function waitingFor(g: Game, voters: Player[], given: Record<string, Answer>): string[] | undefined {
+  if (g.phase !== 'question' && !(g.phase === 'tiebreak' && !g.tie?.done)) return undefined;
+  return lastOf(voters, (id) => !!given[id]);
+}
+const checkView = (g: Game): Check | undefined => (g.check ? { ready: g.check.ready.length, of: g.players.length } : undefined);
 
 type FromGame = Pick<AdminView,
-  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'skipTo' | 'canWithdraw' | 'canExtend' | 'results' | 'noResults' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'tie'>;
+  'phase' | 'settings' | 'players' | 'place' | 'question' | 'shown' | 'last' | 'upcoming' | 'clock' | 'auto' | 'maxPoints' | 'canBack' | 'canSkip' | 'skipTo' | 'canWithdraw' | 'canExtend' | 'results' | 'noResults' | 'check' | 'noCheck' | 'walk' | 'unseen' | 'reviewing' | 'roundWalk' | 'after' | 'scoreNext' | 'frozen' | 'tie'>;
 
 /** The quizmaster sees everything, including the correct answer and what players have just picked. */
 export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, ping: (id: string) => number | null): FromGame {
   const s = stage(g);
+  const check = checkView(g);
   const rows = new Map(ranking(g).map((r) => [r.id, r]));
   const upcoming = g.phase === 'ready' && g.tie ? g.tie.item
     : ['round', 'ready'].includes(g.phase) ? g.items[g.index]
@@ -876,7 +967,7 @@ export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, 
   return {
     phase: g.phase, settings: g.settings,
     players: g.players.map((p) => ({
-      id: p.id, name: p.name, online: online(p.id), ping: ping(p.id), answer: s?.given[p.id]?.i,
+      id: p.id, name: p.name, online: online(p.id), ping: ping(p.id), answer: s?.given[p.id]?.i, ...(g.check && { ready: g.check.ready.includes(p.id) }),
       points: rows.get(p.id)?.points ?? 0, rank: rows.get(p.id)?.rank ?? 0,
     })).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, t.locale)),
     place: placeNow(g, s),
@@ -884,7 +975,7 @@ export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, 
     shown: !!s?.shown,
     last: g.phase === 'score' ? isLast(g, position(g)) : !!s && isLast(g, s.index),
     upcoming: upcoming?.q.text,
-    clock: clock(g),
+    clock: g.check ? undefined : clock(g),
     auto: autoClock(g),
     maxPoints: maxPoints(g),
     canBack: canBack(g),
@@ -894,6 +985,8 @@ export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, 
     canExtend: canExtend(g),
     results: g.results,
     noResults: noResults(g),
+    check: check && { ...check, over: covered(g) },
+    noCheck: noCheck(g),
     walk: hidden.some((i) => i !== g.index || g.settings.reveal !== 'now'),
     unseen: hidden.some((i) => i !== g.index || g.phase === 'locked'),
     reviewing: reviewing(g),
@@ -933,6 +1026,15 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
     place: placeNow(g, s),
     clock: clock(g), ...look,
   };
+  if (g.check) {
+    view.check = checkView(g);
+    if (waiting) view.waiting = lastOf(g.players, (id) => !!g.check?.ready.includes(id));
+  }
+  if (covered(g)) {
+    // The standings in the side panel stay where they are.
+    const ranking = g.settings.standings && boardOf(g.settings) === 'side' ? standingsNow(g)?.ranking : undefined;
+    return { ...view, phase: 'check', place: undefined, clock: undefined, ranking };
+  }
   if (g.results) return { ...view, phase: 'score', place: undefined, results: true, wide: true, ranking: ranking(g, knownNow(g)) };
   if (s) {
     const { q } = s.item;
@@ -961,7 +1063,7 @@ export function tvView(g: Game, quiz: Quiz, settings: Settings, online: (id: str
 
 /** The question on stage and whether it is being asked right now, even before its options are shown. */
 export function onStage(g: Game): { q: Question; asking: boolean } | null {
-  const s = g.results ? null : stage(g);
+  const s = g.results || g.check ? null : stage(g);
   return s && { q: s.item.q, asking: ['preview', 'question'].includes(g.phase) || (g.phase === 'tiebreak' && !s.shown) };
 }
 
@@ -970,6 +1072,8 @@ export function phoneView(g: Game, playerId: string): PhoneView {
   const s = stage(g);
   const view: PhoneView = { phase: g.phase, name: nameOf(g, playerId), players: g.players.length };
   if (g.phase !== 'lobby') view.points = pointsOf(g, playerId, knownNow(g));
+  if (g.check) view.ready = g.check.ready.includes(playerId);
+  if (covered(g)) return { ...view, phase: 'check' };
   if (g.results) return { ...view, phase: 'score' };
   if (['round', 'ready', 'reviewIntro'].includes(g.phase)) view.place = placeNow(g, null);
   if (g.phase === 'ready') view.clock = clock(g);

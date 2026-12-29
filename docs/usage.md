@@ -32,6 +32,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Waiting for the last ones:** with **Name the last ones who have not answered** ticked in **Settings**, the presentation names those it is waiting for. The names appear once at least half of the players have answered and at most five are left.
 - **Standings:** they follow the correct answers. When the answers are shown right after every question, **Settings** let the standings stay at the bottom of the right panel, or come as a table over the whole presentation after each answer, with room for long names. When the answers are shown after every round, the table comes after them. When they are shown at the end, the results follow.
 - **Break:** **Show results** at the top of the page puts the results so far on the presentation, and the game waits until you hide them. Only points everybody already knows are counted.
+- **Ready check:** **Ready check** at the top of the page asks the players to confirm on their phones that they are ready, for example after a break or in the middle of a question. The game waits meanwhile and goes on by itself once everybody has confirmed. The list of players shows who has. **Go on anyway** does not wait for the rest, **End check** returns to where the game was. **Settings** can ask before every round.
 - **Extra rounds:** when the main part is over, the game page offers the rounds that have not been played. Extra ones are ticked already. Pick all or only some and go on, the points carry over. The offer comes again every time the added rounds are over.
 - **Skipping the answers:** during the walkthrough **Skip answers** leaves the rest of the answers out and goes to the standings after a round, or to the results at the end.
 - **Skipping:** a round can be skipped and the game ended early. Unasked questions do not count.
@@ -76,6 +77,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | Time per question | No limit, or answers lock after a set time |
 | Countdown before the question | Off, or 3 to 60 seconds. The question stays hidden until it ends; **Open now** skips the rest |
 | Countdown before the answers | Off, or the question shows first with empty boxes and the answers fill in on a click or after 3 to 60 seconds. The time for answering starts with the options |
+| Start of a round | At once, or once every player has confirmed on the phone to be ready |
 | Answers | Allow changing the answer, shuffle options, show answers automatically at once or after 2 to 30 seconds |
 | Correct answers | At the end, after every round, or right after every question |
 | Standings on the presentation | Off, or shown with the correct answers: in the right panel or on full screen. After a round and at the end always on full screen |

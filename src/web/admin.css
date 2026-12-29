@@ -123,3 +123,10 @@ fieldset .check span, .rounds .check span { overflow-wrap: anywhere; }
 .swatch { flex: none; display: flex; width: 44px; height: 24px; border-radius: 6px; overflow: hidden; }
 .swatch i { flex: 1; } .swatch i:nth-child(1) { background: hsl(var(--h) var(--s) 17.5%); } .swatch i:nth-child(2) { background: hsl(var(--h) var(--s) 32%); } .swatch i:nth-child(3) { background: var(--accent); }
 .modes { display: grid; gap: 14px; }
+/* All buttons of the header stay in one line on a small laptop. */
+@media (min-width: 961px) and (max-width: 1360px) {
+  header { column-gap: 8px; padding: 0 12px; }
+  header > button { padding: 0 10px; font-size: 15px; }
+  #tabs a { padding: 0 9px; }
+  #tvState { flex-basis: 70px; font-size: 13px; }
+}

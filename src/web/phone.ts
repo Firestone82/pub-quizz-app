@@ -227,6 +227,16 @@ function placeLine(v: PhoneView): Node | false {
   return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of)));
 }
 
+/** Confirms that the player is ready. Its place and size stay the same afterwards. */
+function readyButton(v: PhoneView): Node | false {
+  if (v.ready === undefined) return false;
+  const button = h('button', {
+    type: 'button', class: `go ready${v.ready ? ' done' : ''}`, id: 'imReady', disabled: v.ready,
+    onclick: () => { button.disabled = true; send({ t: 'ready' }); },
+  }, ...(v.ready ? [icon('check'), t.phone.othersReady] : [t.phone.imReady]));
+  return button;
+}
+
 /** A picture for a moment with nothing to read or to pick. */
 const cheers = (): Node => $<HTMLTemplateElement>('cheers').content.cloneNode(true);
 
@@ -277,7 +287,8 @@ function screen(v: PhoneView): Node[] {
       h('p', {}, t.phone.roundOf(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)),
       h('div', { class: 'badge', 'aria-hidden': 'true' }, v.place?.roundNo),
       h('h1', {}, v.place?.round ?? ''),
-      h('p', {}, t.questions(v.place?.of ?? 0)))];
+      h('p', {}, t.questions(v.place?.of ?? 0)), readyButton(v))];
+    case 'check': return [h('div', { class: 'mid center' }, h('h1', {}, t.tv.check), readyButton(v))];
     case 'ready': return [h('div', { class: 'mid center' },
       h('p', {}, v.tie ? v.tie.playing ? t.phone.tieRule : t.phone.tiePlayers(t.list(v.tie.names)) : v.place?.round),
       h('h1', {}, v.tie ? t.phone.tiebreak : t.phone.questionOf(v.place?.no ?? 1, v.place?.of ?? 1)),
