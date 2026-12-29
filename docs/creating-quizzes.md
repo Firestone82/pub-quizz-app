@@ -1,6 +1,6 @@
 # Creating a quiz
 
-For people and AI agents. A quiz is one JSON file in `data/quizzes/`. [demo-quiz.json](../data/quizzes/demo-quiz.json) is a complete example.
+For people and AI agents. A quiz is one JSON file in `data/quizzes/`. [general-knowledge.json](../data/quizzes/general-knowledge.json) is a complete example.
 
 ## Steps
 

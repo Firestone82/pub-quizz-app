@@ -42,6 +42,18 @@ npm start
 4. Click **Start game**, then go on with the big button, `→` or a slide clicker. **Show results** puts the results so far on the presentation for a break.
 5. At the end every phone shows its place and who is just ahead and just behind. If there is time left, go on with extra rounds and the points carry over.
 
+### Quizzes to start with
+
+| Quiz | Language | Content |
+| --- | --- | --- |
+| General knowledge / Všeobecné znalosti | English, Czech | The world, food and drink, history, film, music and sport |
+| Science and nature / Věda a příroda | English, Czech | Animals, the human body, space, elements and discoveries |
+| Česko křížem krážem | Czech only | Czech places, history, culture, inventions and sport |
+| Český hospodský kvíz | Czech only | Beer, Czech films and songs, customs and words |
+| Test quiz | English | Easy questions for trying the app out: a picture, a sound, two to six options, an extra round |
+
+Each has 4 rounds of 5 questions and a tiebreak, with a source for every answer. The test quiz is shorter.
+
 ### Results
 
 The **Results** page keeps every finished game: the ranking, how each question went, and who answered what and how fast. Export it to PDF, Excel or CSV.
@@ -91,7 +103,7 @@ A quiz is one JSON file in `data/quizzes/`. The game picks it up without a resta
 }
 ```
 
-`npm run check-quiz -- data/quizzes/space-quiz.json` finds mistakes in it. A complete example is [demo-quiz.json](data/quizzes/demo-quiz.json).
+`npm run check-quiz -- data/quizzes/space-quiz.json` finds mistakes in it. A complete example is [general-knowledge.json](data/quizzes/general-knowledge.json).
 
 ## Develop
 

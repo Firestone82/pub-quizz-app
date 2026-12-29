@@ -1,0 +1,450 @@
+{
+  "title": "Věda a příroda",
+  "rev": 0,
+  "defaults": {
+    "reveal": "round",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 30,
+    "lang": "cs"
+  },
+  "rounds": [
+    {
+      "id": "animals",
+      "title": "Zvířata",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "animals-1",
+          "text": "Které zvíře je největší ze všech, která kdy žila?",
+          "options": [
+            "Megalodon",
+            "Mamut srstnatý",
+            "Plejtvák obrovský",
+            "Tyrannosaurus rex"
+          ],
+          "correct": 2,
+          "explain": "Měří až kolem 30 metrů a váží až 200 tun.",
+          "sources": [
+            {
+              "label": "Wikipedia: Blue whale",
+              "url": "https://en.wikipedia.org/wiki/Blue_whale"
+            }
+          ]
+        },
+        {
+          "id": "animals-2",
+          "text": "Kolik nohou má pavouk?",
+          "options": [
+            "6",
+            "8",
+            "10",
+            "12"
+          ],
+          "correct": 1,
+          "explain": "Pavouci nejsou hmyz. Většina z nich má i osm očí.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Spider",
+              "url": "https://en.wikipedia.org/wiki/Spider"
+            }
+          ]
+        },
+        {
+          "id": "animals-3",
+          "text": "Který žijící pták snáší největší vejce?",
+          "options": [
+            "Emu",
+            "Albatros",
+            "Tučňák císařský",
+            "Pštros"
+          ],
+          "correct": 3,
+          "explain": "Jedno váží kolem 1,4 kg, víc než dvacet slepičích.",
+          "sources": [
+            {
+              "label": "Wikipedia: Common ostrich",
+              "url": "https://en.wikipedia.org/wiki/Common_ostrich"
+            }
+          ]
+        },
+        {
+          "id": "animals-4",
+          "text": "Kteří savci jako jediní opravdu létají?",
+          "options": [
+            "Poletuchy",
+            "Letouni (např. netopýři)",
+            "Vakoveverky",
+            "Letuchy"
+          ],
+          "correct": 1,
+          "explain": "Ostatní jen plachtí. K letounům patří zhruba každý pátý druh savců.",
+          "sources": [
+            {
+              "label": "Wikipedia: Bat",
+              "url": "https://en.wikipedia.org/wiki/Bat"
+            }
+          ]
+        },
+        {
+          "id": "animals-5",
+          "text": "Jaký tvar má trus vombatů?",
+          "options": [
+            "Krychle",
+            "Kroužky",
+            "Hvězdičky",
+            "Spirály"
+          ],
+          "correct": 0,
+          "explain": "Vombati si jím značí území a krychle se tak snadno neodkutálí.",
+          "sources": [
+            {
+              "label": "Wikipedia: Wombat",
+              "url": "https://en.wikipedia.org/wiki/Wombat"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "title": "Lidské tělo",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "body-1",
+          "text": "Kolik zubů má úplný chrup dospělého i se zuby moudrosti?",
+          "options": [
+            "28",
+            "30",
+            "32",
+            "34"
+          ],
+          "correct": 2,
+          "explain": "Děti mají jen 20 mléčných zubů.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Human tooth",
+              "url": "https://en.wikipedia.org/wiki/Human_tooth"
+            }
+          ]
+        },
+        {
+          "id": "body-2",
+          "text": "Kde je nejmenší kost lidského těla?",
+          "options": [
+            "V nose",
+            "V uchu",
+            "V malíčku u nohy",
+            "V zápěstí"
+          ],
+          "correct": 1,
+          "explain": "Jmenuje se třmínek a měří asi 3 milimetry.",
+          "sources": [
+            {
+              "label": "Wikipedia: Stapes",
+              "url": "https://en.wikipedia.org/wiki/Stapes"
+            }
+          ]
+        },
+        {
+          "id": "body-3",
+          "text": "Který orgán vyrábí inzulin?",
+          "options": [
+            "Játra",
+            "Slezina",
+            "Žaludek",
+            "Slinivka břišní"
+          ],
+          "correct": 3,
+          "explain": "Inzulin snižuje hladinu cukru v krvi. Pacient s cukrovkou ho poprvé dostal v roce 1922.",
+          "sources": [
+            {
+              "label": "Wikipedia: Insulin",
+              "url": "https://en.wikipedia.org/wiki/Insulin"
+            }
+          ]
+        },
+        {
+          "id": "body-4",
+          "text": "Která bílkovina přenáší v krvi kyslík?",
+          "options": [
+            "Keratin",
+            "Hemoglobin",
+            "Kolagen",
+            "Albumin"
+          ],
+          "correct": 1,
+          "explain": "Je v červených krvinkách a obsahuje železo.",
+          "sources": [
+            {
+              "label": "Wikipedia: Hemoglobin",
+              "url": "https://en.wikipedia.org/wiki/Hemoglobin"
+            }
+          ]
+        },
+        {
+          "id": "body-5",
+          "text": "Kterou skupinu červených krvinek může dostat téměř každý?",
+          "options": [
+            "0 pozitivní",
+            "AB pozitivní",
+            "AB negativní",
+            "0 negativní"
+          ],
+          "correct": 3,
+          "explain": "Opakem je AB pozitivní, která může přijmout krvinky všech skupin.",
+          "sources": [
+            {
+              "label": "Wikipedia: Blood type",
+              "url": "https://en.wikipedia.org/wiki/Blood_type"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "space",
+      "title": "Vesmír",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "space-1",
+          "text": "Která skupina hvězd je na obrázku?",
+          "options": [
+            "Velký vůz",
+            "Orion",
+            "Kasiopeja",
+            "Jižní kříž"
+          ],
+          "correct": 0,
+          "explain": "Sedm jasných hvězd patří do Velké medvědice a pomáhá najít Polárku.",
+          "image": "demo-stars.png",
+          "sources": [
+            {
+              "label": "Wikipedia: Big Dipper",
+              "url": "https://en.wikipedia.org/wiki/Big_Dipper"
+            }
+          ]
+        },
+        {
+          "id": "space-2",
+          "text": "Jak dlouho letí světlo ze Slunce na Zemi?",
+          "options": [
+            "Asi 8 sekund",
+            "Asi 8 minut",
+            "Asi 8 hodin",
+            "Asi 8 dní"
+          ],
+          "correct": 1,
+          "explain": "Slunce tedy vidíme takové, jaké bylo před 8,3 minuty.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Sunlight",
+              "url": "https://en.wikipedia.org/wiki/Sunlight"
+            }
+          ]
+        },
+        {
+          "id": "space-3",
+          "text": "Jak se jmenovala první umělá družice Země?",
+          "options": [
+            "Explorer 1",
+            "Vostok 1",
+            "Apollo 1",
+            "Sputnik 1"
+          ],
+          "correct": 3,
+          "explain": "Sovětský svaz vypustil 58centimetrovou kouli 4. října 1957.",
+          "sources": [
+            {
+              "label": "Wikipedia: Sputnik 1",
+              "url": "https://en.wikipedia.org/wiki/Sputnik_1"
+            }
+          ]
+        },
+        {
+          "id": "space-4",
+          "text": "Ke které planetě patří měsíc Titan?",
+          "options": [
+            "K Jupiteru",
+            "K Saturnu",
+            "K Uranu",
+            "K Neptunu"
+          ],
+          "correct": 1,
+          "explain": "Má hustou atmosféru a jezera z tekutého metanu a etanu.",
+          "sources": [
+            {
+              "label": "Wikipedia: Titan (moon)",
+              "url": "https://en.wikipedia.org/wiki/Titan_(moon)"
+            }
+          ]
+        },
+        {
+          "id": "space-5",
+          "text": "Které planetě trvá jedno otočení déle než oběh kolem Slunce?",
+          "options": [
+            "Merkuru",
+            "Marsu",
+            "Venuši",
+            "Jupiteru"
+          ],
+          "correct": 2,
+          "explain": "Otočí se za 243 pozemských dní, Slunce oběhne asi za 225. Navíc se točí opačně.",
+          "sources": [
+            {
+              "label": "Wikipedia: Venus",
+              "url": "https://en.wikipedia.org/wiki/Venus"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discoveries",
+      "title": "Prvky a objevy",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "discoveries-1",
+          "text": "Který plyn berou rostliny ze vzduchu při fotosyntéze?",
+          "options": [
+            "Oxid uhličitý",
+            "Kyslík",
+            "Dusík",
+            "Vodík"
+          ],
+          "correct": 0,
+          "explain": "Vyrábějí z něj cukry a uvolňují kyslík.",
+          "sources": [
+            {
+              "label": "Wikipedia: Photosynthesis",
+              "url": "https://en.wikipedia.org/wiki/Photosynthesis"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-2",
+          "text": "Který kov je při pokojové teplotě kapalný?",
+          "options": [
+            "Olovo",
+            "Rtuť",
+            "Cín",
+            "Zinek"
+          ],
+          "correct": 1,
+          "explain": "Tuhne až při teplotě kolem −39 °C.",
+          "sources": [
+            {
+              "label": "Wikipedia: Mercury (element)",
+              "url": "https://en.wikipedia.org/wiki/Mercury_(element)"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-3",
+          "text": "Ze kterého prvku je diamant?",
+          "options": [
+            "Z křemíku",
+            "Z vápníku",
+            "Z uhlíku",
+            "Z titanu"
+          ],
+          "correct": 2,
+          "explain": "Ze stejného prvku je i grafit, měkká tuha v tužce.",
+          "sources": [
+            {
+              "label": "Wikipedia: Diamond",
+              "url": "https://en.wikipedia.org/wiki/Diamond"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-4",
+          "text": "Kdo objevil penicilin?",
+          "options": [
+            "Alexander Fleming",
+            "Louis Pasteur",
+            "Robert Koch",
+            "Edward Jenner"
+          ],
+          "correct": 0,
+          "explain": "V roce 1928 se vrátil z dovolené a našel v misce plíseň, která ničila bakterie.",
+          "sources": [
+            {
+              "label": "Wikipedia: Alexander Fleming",
+              "url": "https://en.wikipedia.org/wiki/Alexander_Fleming"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-5",
+          "text": "Který prvek je ve vesmíru nejhojnější?",
+          "options": [
+            "Helium",
+            "Kyslík",
+            "Železo",
+            "Vodík"
+          ],
+          "correct": 3,
+          "explain": "Tvoří asi 75 % hmotnosti veškeré běžné hmoty.",
+          "sources": [
+            {
+              "label": "Wikipedia: Hydrogen",
+              "url": "https://en.wikipedia.org/wiki/Hydrogen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Rozstřel",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "Kolik prvků má dnes periodická tabulka?",
+          "options": [
+            "108",
+            "112",
+            "118",
+            "124"
+          ],
+          "correct": 2,
+          "explain": "Mendělejev svou tabulku zveřejnil v roce 1869. Nejnovější prvky dostaly jména v roce 2016.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Periodic table",
+              "url": "https://en.wikipedia.org/wiki/Periodic_table"
+            }
+          ]
+        },
+        {
+          "id": "tie-2",
+          "text": "Ve kterém roce se narodila naklonovaná ovce Dolly?",
+          "options": [
+            "1990",
+            "1993",
+            "1996",
+            "1999"
+          ],
+          "correct": 2,
+          "explain": "Jméno dostala po zpěvačce Dolly Partonové.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Dolly (sheep)",
+              "url": "https://en.wikipedia.org/wiki/Dolly_(sheep)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+{
+  "title": "Science and nature",
+  "rev": 0,
+  "defaults": {
+    "reveal": "round",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 30,
+    "lang": "en"
+  },
+  "rounds": [
+    {
+      "id": "animals",
+      "title": "Animals",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "animals-1",
+          "text": "What is the largest animal known to have ever lived?",
+          "options": [
+            "Megalodon",
+            "Woolly mammoth",
+            "Blue whale",
+            "Tyrannosaurus rex"
+          ],
+          "correct": 2,
+          "explain": "It can be about 30 metres long and weigh up to 200 tonnes.",
+          "sources": [
+            {
+              "label": "Wikipedia: Blue whale",
+              "url": "https://en.wikipedia.org/wiki/Blue_whale"
+            }
+          ]
+        },
+        {
+          "id": "animals-2",
+          "text": "How many legs does a spider have?",
+          "options": [
+            "6",
+            "8",
+            "10",
+            "12"
+          ],
+          "correct": 1,
+          "explain": "Spiders are not insects. Most of them also have eight eyes.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Spider",
+              "url": "https://en.wikipedia.org/wiki/Spider"
+            }
+          ]
+        },
+        {
+          "id": "animals-3",
+          "text": "Which living bird lays the largest eggs?",
+          "options": [
+            "Emu",
+            "Albatross",
+            "Emperor penguin",
+            "Ostrich"
+          ],
+          "correct": 3,
+          "explain": "One egg weighs about 1.4 kg, over twenty times as much as a hen's egg.",
+          "sources": [
+            {
+              "label": "Wikipedia: Common ostrich",
+              "url": "https://en.wikipedia.org/wiki/Common_ostrich"
+            }
+          ]
+        },
+        {
+          "id": "animals-4",
+          "text": "Which are the only mammals that can truly fly?",
+          "options": [
+            "Flying squirrels",
+            "Bats",
+            "Sugar gliders",
+            "Colugos"
+          ],
+          "correct": 1,
+          "explain": "The others only glide. About one in five mammal species is a bat.",
+          "sources": [
+            {
+              "label": "Wikipedia: Bat",
+              "url": "https://en.wikipedia.org/wiki/Bat"
+            }
+          ]
+        },
+        {
+          "id": "animals-5",
+          "text": "What shape are wombat droppings?",
+          "options": [
+            "Cubes",
+            "Rings",
+            "Stars",
+            "Spirals"
+          ],
+          "correct": 0,
+          "explain": "Wombats mark their territory with them, and cubes do not roll away as easily.",
+          "sources": [
+            {
+              "label": "Wikipedia: Wombat",
+              "url": "https://en.wikipedia.org/wiki/Wombat"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "title": "Human body",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "body-1",
+          "text": "How many teeth does a full adult set have, including wisdom teeth?",
+          "options": [
+            "28",
+            "30",
+            "32",
+            "34"
+          ],
+          "correct": 2,
+          "explain": "Children have only 20 milk teeth.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Human tooth",
+              "url": "https://en.wikipedia.org/wiki/Human_tooth"
+            }
+          ]
+        },
+        {
+          "id": "body-2",
+          "text": "Where is the smallest bone of the human body?",
+          "options": [
+            "In the nose",
+            "In the ear",
+            "In the little toe",
+            "In the wrist"
+          ],
+          "correct": 1,
+          "explain": "It is called the stirrup and measures about 3 millimetres.",
+          "sources": [
+            {
+              "label": "Wikipedia: Stapes",
+              "url": "https://en.wikipedia.org/wiki/Stapes"
+            }
+          ]
+        },
+        {
+          "id": "body-3",
+          "text": "Which organ produces insulin?",
+          "options": [
+            "Liver",
+            "Spleen",
+            "Stomach",
+            "Pancreas"
+          ],
+          "correct": 3,
+          "explain": "Insulin lowers blood sugar. A patient with diabetes was first treated with it in 1922.",
+          "sources": [
+            {
+              "label": "Wikipedia: Insulin",
+              "url": "https://en.wikipedia.org/wiki/Insulin"
+            }
+          ]
+        },
+        {
+          "id": "body-4",
+          "text": "Which protein carries oxygen in the blood?",
+          "options": [
+            "Keratin",
+            "Haemoglobin",
+            "Collagen",
+            "Albumin"
+          ],
+          "correct": 1,
+          "explain": "It is packed in red blood cells and contains iron.",
+          "sources": [
+            {
+              "label": "Wikipedia: Hemoglobin",
+              "url": "https://en.wikipedia.org/wiki/Hemoglobin"
+            }
+          ]
+        },
+        {
+          "id": "body-5",
+          "text": "Whose red blood cells can be given to almost anybody?",
+          "options": [
+            "O positive",
+            "AB positive",
+            "AB negative",
+            "O negative"
+          ],
+          "correct": 3,
+          "explain": "The opposite is AB positive, which can receive red cells of any type.",
+          "sources": [
+            {
+              "label": "Wikipedia: Blood type",
+              "url": "https://en.wikipedia.org/wiki/Blood_type"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "space",
+      "title": "Space",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "space-1",
+          "text": "Which group of stars is in the picture?",
+          "options": [
+            "Big Dipper (the Plough)",
+            "Orion",
+            "Cassiopeia",
+            "Southern Cross"
+          ],
+          "correct": 0,
+          "explain": "Its seven bright stars belong to Ursa Major and help to find the North Star.",
+          "image": "demo-stars.png",
+          "sources": [
+            {
+              "label": "Wikipedia: Big Dipper",
+              "url": "https://en.wikipedia.org/wiki/Big_Dipper"
+            }
+          ]
+        },
+        {
+          "id": "space-2",
+          "text": "How long does sunlight take to reach the Earth?",
+          "options": [
+            "About 8 seconds",
+            "About 8 minutes",
+            "About 8 hours",
+            "About 8 days"
+          ],
+          "correct": 1,
+          "explain": "So we see the Sun as it was 8.3 minutes ago.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Sunlight",
+              "url": "https://en.wikipedia.org/wiki/Sunlight"
+            }
+          ]
+        },
+        {
+          "id": "space-3",
+          "text": "What was the first artificial satellite of the Earth called?",
+          "options": [
+            "Explorer 1",
+            "Vostok 1",
+            "Apollo 1",
+            "Sputnik 1"
+          ],
+          "correct": 3,
+          "explain": "The Soviet Union launched the 58 cm ball on 4 October 1957.",
+          "sources": [
+            {
+              "label": "Wikipedia: Sputnik 1",
+              "url": "https://en.wikipedia.org/wiki/Sputnik_1"
+            }
+          ]
+        },
+        {
+          "id": "space-4",
+          "text": "Which planet does the moon Titan belong to?",
+          "options": [
+            "Jupiter",
+            "Saturn",
+            "Uranus",
+            "Neptune"
+          ],
+          "correct": 1,
+          "explain": "It has a dense atmosphere and lakes of liquid methane and ethane.",
+          "sources": [
+            {
+              "label": "Wikipedia: Titan (moon)",
+              "url": "https://en.wikipedia.org/wiki/Titan_(moon)"
+            }
+          ]
+        },
+        {
+          "id": "space-5",
+          "text": "Which planet takes longer to spin once than to orbit the Sun?",
+          "options": [
+            "Mercury",
+            "Mars",
+            "Venus",
+            "Jupiter"
+          ],
+          "correct": 2,
+          "explain": "One spin takes 243 Earth days, one orbit only about 225. It also spins backwards.",
+          "sources": [
+            {
+              "label": "Wikipedia: Venus",
+              "url": "https://en.wikipedia.org/wiki/Venus"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discoveries",
+      "title": "Elements and discoveries",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "discoveries-1",
+          "text": "Which gas do plants take from the air for photosynthesis?",
+          "options": [
+            "Carbon dioxide",
+            "Oxygen",
+            "Nitrogen",
+            "Hydrogen"
+          ],
+          "correct": 0,
+          "explain": "They turn it into sugars and release oxygen.",
+          "sources": [
+            {
+              "label": "Wikipedia: Photosynthesis",
+              "url": "https://en.wikipedia.org/wiki/Photosynthesis"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-2",
+          "text": "Which metal is liquid at room temperature?",
+          "options": [
+            "Lead",
+            "Mercury",
+            "Tin",
+            "Zinc"
+          ],
+          "correct": 1,
+          "explain": "It freezes only at about −39 °C. It used to be called quicksilver.",
+          "sources": [
+            {
+              "label": "Wikipedia: Mercury (element)",
+              "url": "https://en.wikipedia.org/wiki/Mercury_(element)"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-3",
+          "text": "Which element is diamond made of?",
+          "options": [
+            "Silicon",
+            "Calcium",
+            "Carbon",
+            "Titanium"
+          ],
+          "correct": 2,
+          "explain": "So is graphite, the soft lead of a pencil.",
+          "sources": [
+            {
+              "label": "Wikipedia: Diamond",
+              "url": "https://en.wikipedia.org/wiki/Diamond"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-4",
+          "text": "Who discovered penicillin?",
+          "options": [
+            "Alexander Fleming",
+            "Louis Pasteur",
+            "Robert Koch",
+            "Edward Jenner"
+          ],
+          "correct": 0,
+          "explain": "In 1928 he came back from a holiday and found mould killing bacteria in a dish.",
+          "sources": [
+            {
+              "label": "Wikipedia: Alexander Fleming",
+              "url": "https://en.wikipedia.org/wiki/Alexander_Fleming"
+            }
+          ]
+        },
+        {
+          "id": "discoveries-5",
+          "text": "Which element is the most common in the universe?",
+          "options": [
+            "Helium",
+            "Oxygen",
+            "Iron",
+            "Hydrogen"
+          ],
+          "correct": 3,
+          "explain": "It makes up about 75% of all normal matter by mass.",
+          "sources": [
+            {
+              "label": "Wikipedia: Hydrogen",
+              "url": "https://en.wikipedia.org/wiki/Hydrogen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Tiebreak",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "How many elements are in the periodic table today?",
+          "options": [
+            "108",
+            "112",
+            "118",
+            "124"
+          ],
+          "correct": 2,
+          "explain": "Mendeleev published his table in 1869. The newest elements got their names in 2016.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Periodic table",
+              "url": "https://en.wikipedia.org/wiki/Periodic_table"
+            }
+          ]
+        },
+        {
+          "id": "tie-2",
+          "text": "In which year was Dolly the cloned sheep born?",
+          "options": [
+            "1990",
+            "1993",
+            "1996",
+            "1999"
+          ],
+          "correct": 2,
+          "explain": "She was named after the singer Dolly Parton.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Dolly (sheep)",
+              "url": "https://en.wikipedia.org/wiki/Dolly_(sheep)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "title": "Test quiz",
+  "rev": 0,
+  "defaults": {
+    "reveal": "now",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 20,
+    "lang": "en"
+  },
+  "rounds": [
+    {
+      "id": "options",
+      "title": "Two to six options",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "options-1",
+          "text": "Is snow white?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "correct": 0,
+          "note": "Two options. They keep their order even when shuffling is on.",
+          "keepOrder": true
+        },
+        {
+          "id": "options-2",
+          "text": "What is 2 + 3?",
+          "options": [
+            "4",
+            "5",
+            "6"
+          ],
+          "correct": 1,
+          "explain": "Five. A fun fact like this one appears together with the answer."
+        },
+        {
+          "id": "options-3",
+          "text": "Which animal barks?",
+          "options": [
+            "Cat",
+            "Cow",
+            "Dog",
+            "Horse"
+          ],
+          "correct": 2
+        },
+        {
+          "id": "options-4",
+          "text": "Which day comes right after Monday?",
+          "options": [
+            "Sunday",
+            "Wednesday",
+            "Friday",
+            "Tuesday",
+            "Saturday"
+          ],
+          "correct": 3
+        },
+        {
+          "id": "options-5",
+          "text": "What colour is a ripe banana?",
+          "options": [
+            "Blue",
+            "Purple",
+            "Pink",
+            "Grey",
+            "Yellow",
+            "Black"
+          ],
+          "correct": 4
+        }
+      ]
+    },
+    {
+      "id": "media",
+      "title": "Picture, sound and long text",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "media-1",
+          "text": "What is in the picture?",
+          "options": [
+            "Heart",
+            "Star",
+            "Moon",
+            "Tree"
+          ],
+          "correct": 1,
+          "image": "test-hvezda.png"
+        },
+        {
+          "id": "media-2",
+          "text": "How many dots are in the picture?",
+          "options": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7"
+          ],
+          "correct": 3,
+          "image": "test-kolecka.png",
+          "note": "A picture and six options at once.",
+          "keepOrder": true
+        },
+        {
+          "id": "media-3",
+          "text": "Which song is playing?",
+          "options": [
+            "Happy Birthday",
+            "Silent Night",
+            "Jingle Bells",
+            "Yankee Doodle"
+          ],
+          "correct": 2,
+          "audio": "test-rolnicky.mp3",
+          "note": "The presentation plays the sound. Try to pause it and to start it again."
+        },
+        {
+          "id": "media-4",
+          "text": "This question is long on purpose, to show how the presentation and the phones deal with text over several lines. How many legs does the ordinary chair have that you are probably sitting on right now?",
+          "options": [
+            "One, so you have to keep your balance all the time",
+            "Seven, so that it never wobbles on a crooked floor",
+            "None, it is held up by the good word of the landlord",
+            "Four, as is usual with ordinary chairs"
+          ],
+          "correct": 3
+        }
+      ]
+    },
+    {
+      "id": "points",
+      "title": "Different points",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "points-1",
+          "text": "How many wheels does a bicycle have?",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct": 1,
+          "points": 1,
+          "note": "Points of a question count when Points are set to the question. This one is for 1 point.",
+          "keepOrder": true
+        },
+        {
+          "id": "points-2",
+          "text": "What do you drink from a beer glass?",
+          "options": [
+            "Beer",
+            "Soup",
+            "Sand"
+          ],
+          "correct": 0,
+          "points": 2,
+          "note": "For 2 points."
+        },
+        {
+          "id": "points-3",
+          "text": "Is ice cold?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "correct": 0,
+          "points": 5,
+          "note": "For 5 points.",
+          "keepOrder": true
+        }
+      ]
+    },
+    {
+      "id": "extra",
+      "title": "Extra round",
+      "kind": "extra",
+      "questions": [
+        {
+          "id": "extra-1",
+          "text": "How many fingers are on one hand, with the thumb?",
+          "options": [
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "correct": 2,
+          "keepOrder": true
+        },
+        {
+          "id": "extra-2",
+          "text": "What shines in the sky during the day?",
+          "options": [
+            "Lamp",
+            "Submarine",
+            "Sun"
+          ],
+          "correct": 2
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Tiebreak",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "What is 10 − 3?",
+          "options": [
+            "6",
+            "7",
+            "8",
+            "9"
+          ],
+          "correct": 1,
+          "keepOrder": true
+        },
+        {
+          "id": "tie-2",
+          "text": "Which letter is the first in the alphabet?",
+          "options": [
+            "B",
+            "Z",
+            "A",
+            "M"
+          ],
+          "correct": 2
+        }
+      ]
+    }
+  ]
+}

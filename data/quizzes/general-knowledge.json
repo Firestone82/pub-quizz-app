@@ -1,0 +1,449 @@
+{
+  "title": "General knowledge",
+  "rev": 0,
+  "defaults": {
+    "reveal": "round",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 30,
+    "lang": "en"
+  },
+  "rounds": [
+    {
+      "id": "world",
+      "title": "Around the world",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "world-1",
+          "text": "In which country is Machu Picchu?",
+          "options": [
+            "Bolivia",
+            "Chile",
+            "Peru",
+            "Ecuador"
+          ],
+          "correct": 2,
+          "explain": "The Inca citadel stands on a ridge 2,430 metres above sea level.",
+          "sources": [
+            {
+              "label": "Wikipedia: Machu Picchu",
+              "url": "https://en.wikipedia.org/wiki/Machu_Picchu"
+            }
+          ]
+        },
+        {
+          "id": "world-2",
+          "text": "What is the largest island in the world?",
+          "options": [
+            "Greenland",
+            "Borneo",
+            "Madagascar",
+            "New Guinea"
+          ],
+          "correct": 0,
+          "explain": "About four fifths of it are covered by an ice sheet.",
+          "sources": [
+            {
+              "label": "Wikipedia: Greenland",
+              "url": "https://en.wikipedia.org/wiki/Greenland"
+            }
+          ]
+        },
+        {
+          "id": "world-3",
+          "text": "What is the capital of New Zealand?",
+          "options": [
+            "Auckland",
+            "Christchurch",
+            "Hamilton",
+            "Wellington"
+          ],
+          "correct": 3,
+          "explain": "It is the southernmost capital of a sovereign state. Until 1865 the capital was Auckland.",
+          "sources": [
+            {
+              "label": "Wikipedia: Wellington",
+              "url": "https://en.wikipedia.org/wiki/Wellington"
+            }
+          ]
+        },
+        {
+          "id": "world-4",
+          "text": "Which country has a national flag that is not a rectangle?",
+          "options": [
+            "Bhutan",
+            "Nepal",
+            "Sri Lanka",
+            "Mongolia"
+          ],
+          "correct": 1,
+          "explain": "It joins two pennants into one and is the only national flag taller than it is wide.",
+          "sources": [
+            {
+              "label": "Wikipedia: Flag of Nepal",
+              "url": "https://en.wikipedia.org/wiki/Flag_of_Nepal"
+            }
+          ]
+        },
+        {
+          "id": "world-5",
+          "text": "Which sea has no coastline?",
+          "options": [
+            "Sargasso Sea",
+            "Coral Sea",
+            "Arabian Sea",
+            "Tasman Sea"
+          ],
+          "correct": 0,
+          "explain": "It is bounded only by four ocean currents and is named after the seaweed floating in it.",
+          "sources": [
+            {
+              "label": "Wikipedia: Sargasso Sea",
+              "url": "https://en.wikipedia.org/wiki/Sargasso_Sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "title": "Food and drink",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "food-1",
+          "text": "What is the main ingredient of guacamole?",
+          "options": [
+            "Cucumber",
+            "Green peas",
+            "Avocado",
+            "Lime"
+          ],
+          "correct": 2,
+          "explain": "The name comes from the Aztec language and means avocado sauce.",
+          "sources": [
+            {
+              "label": "Wikipedia: Guacamole",
+              "url": "https://en.wikipedia.org/wiki/Guacamole"
+            }
+          ]
+        },
+        {
+          "id": "food-2",
+          "text": "Which nuts is marzipan traditionally made from?",
+          "options": [
+            "Hazelnuts",
+            "Almonds",
+            "Walnuts",
+            "Pistachios"
+          ],
+          "correct": 1,
+          "explain": "Persipan is its cheaper cousin, made from apricot or peach kernels.",
+          "sources": [
+            {
+              "label": "Wikipedia: Marzipan",
+              "url": "https://en.wikipedia.org/wiki/Marzipan"
+            }
+          ]
+        },
+        {
+          "id": "food-3",
+          "text": "Which country does Gouda cheese come from?",
+          "options": [
+            "Belgium",
+            "Denmark",
+            "Switzerland",
+            "Netherlands"
+          ],
+          "correct": 3,
+          "explain": "It is named after the city of Gouda, where farmers brought their cheeses to be sold.",
+          "sources": [
+            {
+              "label": "Wikipedia: Gouda cheese",
+              "url": "https://en.wikipedia.org/wiki/Gouda_cheese"
+            }
+          ]
+        },
+        {
+          "id": "food-4",
+          "text": "Which substance makes tonic water bitter?",
+          "options": [
+            "Caffeine",
+            "Quinine",
+            "Tannin",
+            "Menthol"
+          ],
+          "correct": 1,
+          "explain": "Tonic was first drunk as a protection against malaria. Under ultraviolet light it glows.",
+          "sources": [
+            {
+              "label": "Wikipedia: Tonic water",
+              "url": "https://en.wikipedia.org/wiki/Tonic_water"
+            }
+          ]
+        },
+        {
+          "id": "food-5",
+          "text": "Which spice comes from the flowers of a crocus?",
+          "options": [
+            "Turmeric",
+            "Cardamom",
+            "Cloves",
+            "Saffron"
+          ],
+          "correct": 3,
+          "explain": "One kilogram takes about 150,000 flowers, which makes it the most expensive spice in the world.",
+          "sources": [
+            {
+              "label": "Wikipedia: Saffron",
+              "url": "https://en.wikipedia.org/wiki/Saffron"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "title": "People and history",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "history-1",
+          "text": "Which ship sank in April 1912 after hitting an iceberg?",
+          "options": [
+            "Titanic",
+            "Lusitania",
+            "Britannic",
+            "Olympic"
+          ],
+          "correct": 0,
+          "explain": "She was on her maiden voyage from Southampton to New York.",
+          "sources": [
+            {
+              "label": "Wikipedia: Titanic",
+              "url": "https://en.wikipedia.org/wiki/Titanic"
+            }
+          ]
+        },
+        {
+          "id": "history-2",
+          "text": "Who was the first human in space?",
+          "options": [
+            "Neil Armstrong",
+            "Alan Shepard",
+            "Yuri Gagarin",
+            "John Glenn"
+          ],
+          "correct": 2,
+          "explain": "His flight on 12 April 1961 took 108 minutes and circled the Earth once.",
+          "sources": [
+            {
+              "label": "Wikipedia: Yuri Gagarin",
+              "url": "https://en.wikipedia.org/wiki/Yuri_Gagarin"
+            }
+          ]
+        },
+        {
+          "id": "history-3",
+          "text": "Which city was buried by the eruption of Vesuvius in 79 AD?",
+          "options": [
+            "Syracuse",
+            "Ravenna",
+            "Carthage",
+            "Pompeii"
+          ],
+          "correct": 3,
+          "explain": "Four to six metres of ash and pumice covered it. Herculaneum met the same fate.",
+          "sources": [
+            {
+              "label": "Wikipedia: Pompeii",
+              "url": "https://en.wikipedia.org/wiki/Pompeii"
+            }
+          ]
+        },
+        {
+          "id": "history-4",
+          "text": "In which year did the Berlin Wall fall?",
+          "options": [
+            "1985",
+            "1987",
+            "1989",
+            "1991"
+          ],
+          "correct": 2,
+          "explain": "It opened on the evening of 9 November, after 28 years.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Berlin Wall",
+              "url": "https://en.wikipedia.org/wiki/Berlin_Wall"
+            }
+          ]
+        },
+        {
+          "id": "history-5",
+          "text": "Who was the first woman to win a Nobel Prize?",
+          "options": [
+            "Mother Teresa",
+            "Bertha von Suttner",
+            "Marie Curie",
+            "Selma Lagerlöf"
+          ],
+          "correct": 2,
+          "explain": "She won for physics in 1903 and again for chemistry in 1911.",
+          "sources": [
+            {
+              "label": "Wikipedia: Marie Curie",
+              "url": "https://en.wikipedia.org/wiki/Marie_Curie"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fun",
+      "title": "Film, music and sport",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "fun-1",
+          "text": "Which band recorded Bohemian Rhapsody?",
+          "options": [
+            "Queen",
+            "The Beatles",
+            "Pink Floyd",
+            "ABBA"
+          ],
+          "correct": 0,
+          "explain": "Freddie Mercury wrote it. It came out in 1975 and has no chorus.",
+          "sources": [
+            {
+              "label": "Wikipedia: Bohemian Rhapsody",
+              "url": "https://en.wikipedia.org/wiki/Bohemian_Rhapsody"
+            }
+          ]
+        },
+        {
+          "id": "fun-2",
+          "text": "How many players of one team are on a basketball court at a time?",
+          "options": [
+            "4",
+            "5",
+            "6",
+            "7"
+          ],
+          "correct": 1,
+          "explain": "When the game was invented in 1891, the basket was a real peach basket.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Basketball",
+              "url": "https://en.wikipedia.org/wiki/Basketball"
+            }
+          ]
+        },
+        {
+          "id": "fun-3",
+          "text": "Who directed Jaws, E.T. and Jurassic Park?",
+          "options": [
+            "George Lucas",
+            "James Cameron",
+            "Steven Spielberg",
+            "Ridley Scott"
+          ],
+          "correct": 2,
+          "explain": "His two Oscars for directing are for Schindler's List and Saving Private Ryan.",
+          "sources": [
+            {
+              "label": "Wikipedia: Steven Spielberg filmography",
+              "url": "https://en.wikipedia.org/wiki/Steven_Spielberg_filmography"
+            }
+          ]
+        },
+        {
+          "id": "fun-4",
+          "text": "Who composed the violin concertos The Four Seasons?",
+          "options": [
+            "Antonio Vivaldi",
+            "Wolfgang Amadeus Mozart",
+            "Johann Sebastian Bach",
+            "Niccolò Paganini"
+          ],
+          "correct": 0,
+          "explain": "Each concerto was published with a sonnet that describes what the music is about.",
+          "sources": [
+            {
+              "label": "Wikipedia: The Four Seasons (Vivaldi)",
+              "url": "https://en.wikipedia.org/wiki/The_Four_Seasons_(Vivaldi)"
+            }
+          ]
+        },
+        {
+          "id": "fun-5",
+          "text": "How long is a marathon?",
+          "options": [
+            "40.195 km",
+            "41.195 km",
+            "42.195 km",
+            "43.195 km"
+          ],
+          "correct": 2,
+          "explain": "The distance was taken from the 1908 Olympics in London and became the standard in 1921.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Marathon",
+              "url": "https://en.wikipedia.org/wiki/Marathon"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Tiebreak",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "In which year was the first men's football World Cup played?",
+          "options": [
+            "1922",
+            "1926",
+            "1930",
+            "1934"
+          ],
+          "correct": 2,
+          "explain": "Uruguay hosted it and beat Argentina 4–2 in the final.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: 1930 FIFA World Cup",
+              "url": "https://en.wikipedia.org/wiki/1930_FIFA_World_Cup"
+            }
+          ]
+        },
+        {
+          "id": "tie-2",
+          "text": "In which year did the first iPhone go on sale?",
+          "options": [
+            "2005",
+            "2006",
+            "2007",
+            "2008"
+          ],
+          "correct": 2,
+          "explain": "The App Store came a year later.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: iPhone (1st generation)",
+              "url": "https://en.wikipedia.org/wiki/IPhone_(1st_generation)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
