@@ -235,7 +235,7 @@ function onPhone(sock: WebSocket): void {
       const ms = Date.now() - Number(m.at);
       if (ms >= 0 && ms < 60_000) phone.ping = ms;
     }
-    if (m.t === 'ready' && engine.confirmReady(game, id)) {
+    if (m.t === 'ready' && engine.setReady(game, id, m.on === true)) {
       tick();
       changed();
     }

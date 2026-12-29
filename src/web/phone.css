@@ -79,8 +79,10 @@ h1 { font-size: 32px; }
 form { display: grid; gap: 12px; }
 input { min-height: 56px; border: 1px solid var(--edge); border-radius: 10px; padding: 0 16px; font-size: 20px; background: #fff; color: var(--ink); width: 100%; }
 .go { min-height: 56px; background: var(--accent); color: var(--ink); font-weight: 700; }
-.ready { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 84px; margin-top: 14px; font-size: 24px; }
-.ready.done { background: var(--fir); color: var(--good); opacity: 1; }
+.ready { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; width: 100%; min-height: 84px; margin-top: 14px; font-size: 24px; }
+.ready.done { background: var(--fir); color: var(--good); }
+.ready span { display: flex; align-items: center; gap: 10px; }
+.ready small { font-size: 15px; font-weight: 500; color: var(--soft); }
 .take { min-height: 56px; border: 1px solid var(--edge); background: #fff; color: var(--ink); font-weight: 700; }
 dialog { width: min(420px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow: auto; border: 0; border-radius: 16px; padding: 20px; background: var(--fir); color: var(--text); text-align: center; }
 dialog[open] { display: grid; gap: 12px; animation: rise .25s ease-out; }

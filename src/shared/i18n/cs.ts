@@ -84,7 +84,7 @@ export const cs: Messages = {
     paused: ', pozastaveno',
     ready: 'Připrav se, otázka hned přijde.', readyPaused: 'Pozastaveno',
     secondsLeft: (n) => `${n} s`,
-    imReady: 'Připraveno', othersReady: 'Čekáme na ostatní',
+    imReady: 'Připraveno', othersReady: 'Čekáme na ostatní', undoReady: 'Klepnutím to vrátíš',
     nameLabel: 'Jméno hráče nebo týmu',
     nameTitle: 'Jak se jmenuješ?',
     nameHelp: 'Napiš svoje jméno nebo název týmu. Když už ve hře jsi, stejným jménem se do ní vrátíš.',

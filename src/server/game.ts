@@ -190,9 +190,11 @@ export function askReady(g: Game, on: boolean, now: number): boolean {
   return true;
 }
 
-export function confirmReady(g: Game, playerId: string): boolean {
-  if (!g.check || g.check.ready.includes(playerId) || !g.players.some((p) => p.id === playerId)) return false;
-  g.check.ready.push(playerId);
+/** Confirms that the player is ready, or takes it back while the game still waits. */
+export function setReady(g: Game, playerId: string, on: boolean): boolean {
+  if (!g.check || g.check.ready.includes(playerId) === on || !g.players.some((p) => p.id === playerId)) return false;
+  if (on) g.check.ready.push(playerId);
+  else g.check.ready = g.check.ready.filter((id) => id !== playerId);
   return true;
 }
 

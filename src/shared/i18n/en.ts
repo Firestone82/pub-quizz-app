@@ -85,7 +85,7 @@ export const en = {
     paused: ', paused',
     ready: 'Get ready, the question is coming.', readyPaused: 'Paused',
     secondsLeft: (n: number): string => `${n} s`,
-    imReady: 'I am ready', othersReady: 'Waiting for the others',
+    imReady: 'I am ready', othersReady: 'Waiting for the others', undoReady: 'Tap to undo',
     nameLabel: 'Name of the player or team',
     nameTitle: 'What is your name?',
     nameHelp: 'Enter your name or the name of your team. If you are already in the game, the same name brings you back.',

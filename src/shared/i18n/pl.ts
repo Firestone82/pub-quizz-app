@@ -85,7 +85,7 @@ export const pl: Messages = {
     paused: ', pauza',
     ready: 'Przygotuj się, zaraz pojawi się pytanie.', readyPaused: 'Pauza',
     secondsLeft: (n) => `${n} s`,
-    imReady: 'Potwierdzam gotowość', othersReady: 'Czekamy na pozostałych',
+    imReady: 'Potwierdzam gotowość', othersReady: 'Czekamy na pozostałych', undoReady: 'Dotknij, aby cofnąć',
     nameLabel: 'Nazwa gracza lub drużyny',
     nameTitle: 'Jak się nazywasz?',
     nameHelp: 'Wpisz swoje imię lub nazwę drużyny. Jeśli już jesteś w grze, ta sama nazwa pozwoli do niej wrócić.',
