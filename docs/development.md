@@ -4,6 +4,7 @@
 npm install
 npm test              # builds the pages, then runs the tests
 npm run typecheck
+npm run language      # shows what is left to translate
 npm run build         # writes dist/quiz.cjs
 npm run app           # makes the app that runs without Node, in dist/app/QuizApp
 npm run test-app      # starts a copy of that app and checks it
@@ -49,6 +50,7 @@ The app keeps its data in `data` next to itself. `npm run app` puts the quizzes 
 | `src/shared/` | Types, checks and texts used by both sides. `report.ts` has the statistics, `pdf.ts` the PDF, which the browser makes |
 | `scripts/build.mjs` | Puts each page into one HTML file and all of it into `dist/quiz.cjs` |
 | `scripts/app.mjs`, `scripts/app-test.mjs` | Makes the app that runs without Node, and checks it |
+| `scripts/language.mjs` | Adds a language and shows what is left to translate |
 | `scripts/check-quiz.mjs` | Checks quiz files |
 | `test/` | Tests of the game, the storage, the results and the languages |
 
@@ -58,9 +60,15 @@ The game page, the editor and the results answer only on `localhost`. Phones and
 
 ## Adding a language
 
-1. Copy `src/shared/i18n/en.ts` to `<code>.ts` and translate it. Type it as `Messages` like `cs.ts`, so a missing text fails the typecheck. Functions take care of plurals and word order.
-2. Set `locale` to the language code and `name` to the name of the language in that language.
-3. Add it to `LANGUAGES` in `src/shared/i18n/index.ts`. The settings offer it by themselves.
-4. Run `npm run typecheck`, `npm test` and `npm run build`.
+1. Run `npm run language -- de` with the two-letter code of the language. It makes `src/shared/i18n/de.ts` with the English texts and adds the language to the settings.
+2. Translate the texts in quotes. Leave the names before the colons and the `${...}` parts as they are, but put the parts where the language needs them.
+3. Run the same command again to see what is still in English. A few texts may stay the same, such as the name of a format.
+4. Run `npm run typecheck`, `npm test` and `npm start`, and choose the language in **Settings**.
+
+Words with numbers are in `count(n, 'player', 'players')`. Every language has as many of them as it needs, and the command says which numbers they are for: Polish has `count(n, 'gracz', 'gracze', 'graczy')` for 1, 2 and 5.
+
+### Adding or changing a text
+
+Put it into every file in `src/shared/i18n/`. `npm run typecheck` and `npm test` fail while a language lacks a text, and `npm run language` lists texts that are only copied from English.
 
 The bundled fonts cover Latin scripts. For others add a subset in `scripts/build.mjs`.
