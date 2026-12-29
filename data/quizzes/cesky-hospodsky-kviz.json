@@ -1,0 +1,456 @@
+{
+  "title": "Český hospodský kvíz",
+  "rev": 0,
+  "defaults": {
+    "reveal": "round",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 30,
+    "lang": "cs"
+  },
+  "rounds": [
+    {
+      "id": "pivo",
+      "title": "Pivo a něco k němu",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "pivo-1",
+          "text": "Ve kterém městě vznikla Becherovka?",
+          "options": [
+            "V Mariánských Lázních",
+            "V Poděbradech",
+            "V Karlových Varech",
+            "V Luhačovicích"
+          ],
+          "correct": 2,
+          "explain": "Prodává se od roku 1807. Celý postup výroby prý znají jen dva lidé.",
+          "sources": [
+            {
+              "label": "Wikipedia: Becherovka",
+              "url": "https://en.wikipedia.org/wiki/Becherovka"
+            }
+          ]
+        },
+        {
+          "id": "pivo-2",
+          "text": "Odkud pochází pivo Kozel?",
+          "options": [
+            "Z Velkých Popovic",
+            "Z Krušovic",
+            "Z Nošovic",
+            "Z Protivína"
+          ],
+          "correct": 0,
+          "explain": "V pivovaru chovají živého kozla. Každý se jmenuje Olda.",
+          "sources": [
+            {
+              "label": "Wikipedia: Velkopopovický Kozel",
+              "url": "https://en.wikipedia.org/wiki/Velkopopovick%C3%BD_Kozel"
+            }
+          ]
+        },
+        {
+          "id": "pivo-3",
+          "text": "Které město se v roce 2023 dostalo do UNESCO díky chmelu?",
+          "options": [
+            "Rakovník",
+            "Úštěk",
+            "Louny",
+            "Žatec"
+          ],
+          "correct": 3,
+          "explain": "Chmel se tu pěstuje přes 700 let. Německy se město i chmel jmenují Saaz.",
+          "sources": [
+            {
+              "label": "Wikipedia: Žatec",
+              "url": "https://en.wikipedia.org/wiki/%C5%BDatec"
+            }
+          ]
+        },
+        {
+          "id": "pivo-4",
+          "text": "Ve kterém roce se v Plzni uvařila první várka Pilsner Urquell?",
+          "options": [
+            "1742",
+            "1795",
+            "1842",
+            "1895"
+          ],
+          "correct": 2,
+          "explain": "Uvařil ji bavorský sládek Josef Groll. Byl to první světlý ležák na světě.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Pilsner Urquell",
+              "url": "https://en.wikipedia.org/wiki/Pilsner_Urquell"
+            }
+          ]
+        },
+        {
+          "id": "pivo-5",
+          "text": "Kde se dnes vyrábějí Olomoucké tvarůžky?",
+          "options": [
+            "V Lošticích",
+            "V Olomouci",
+            "V Přerově",
+            "V Prostějově"
+          ],
+          "correct": 0,
+          "explain": "Tvarůžky mají jen kolem jednoho procenta tuku a ve městě i vlastní muzeum.",
+          "sources": [
+            {
+              "label": "Wikipedia: Olomoucké syrečky",
+              "url": "https://en.wikipedia.org/wiki/Olomouck%C3%A9_syre%C4%8Dky"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "film",
+      "title": "České filmy",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "film-1",
+          "text": "Kdo vymyslel a nakreslil Krtečka?",
+          "options": [
+            "Jiří Trnka",
+            "Josef Lada",
+            "Zdeněk Miler",
+            "Adolf Born"
+          ],
+          "correct": 2,
+          "explain": "Napadl ho, když na procházce zakopl o krtinec. První film je z roku 1957.",
+          "sources": [
+            {
+              "label": "Wikipedia: Zdeněk Miler",
+              "url": "https://en.wikipedia.org/wiki/Zden%C4%9Bk_Miler"
+            }
+          ]
+        },
+        {
+          "id": "film-2",
+          "text": "Kdo hrál prince ve filmu Tři oříšky pro Popelku?",
+          "options": [
+            "Vítězslav Jandák",
+            "Pavel Trávníček",
+            "Jaromír Hanzlík",
+            "Jan Čenský"
+          ],
+          "correct": 1,
+          "explain": "Natáčelo se i na saském zámku Moritzburg a na Švihově.",
+          "sources": [
+            {
+              "label": "Wikipedia: Three Wishes for Cinderella (1973 film)",
+              "url": "https://en.wikipedia.org/wiki/Three_Wishes_for_Cinderella_(1973_film)"
+            }
+          ]
+        },
+        {
+          "id": "film-3",
+          "text": "Který film Jana Svěráka získal Oscara?",
+          "options": [
+            "Obecná škola",
+            "Vratné lahve",
+            "Tmavomodrý svět",
+            "Kolja"
+          ],
+          "correct": 3,
+          "explain": "Hlavní roli hrál a scénář napsal režisérův otec Zdeněk Svěrák.",
+          "sources": [
+            {
+              "label": "Wikipedia: Kolya (film)",
+              "url": "https://en.wikipedia.org/wiki/Kolya_(film)"
+            }
+          ]
+        },
+        {
+          "id": "film-4",
+          "text": "Kdo režíroval Přelet nad kukaččím hnízdem?",
+          "options": [
+            "Jiří Menzel",
+            "Miloš Forman",
+            "Ivan Passer",
+            "Roman Polański"
+          ],
+          "correct": 1,
+          "explain": "Dostal za něj Oscara. Druhého přidal za Amadea.",
+          "sources": [
+            {
+              "label": "Wikipedia: Miloš Forman",
+              "url": "https://en.wikipedia.org/wiki/Milo%C5%A1_Forman"
+            }
+          ]
+        },
+        {
+          "id": "film-5",
+          "text": "Podle čí knihy vznikl film Ostře sledované vlaky?",
+          "options": [
+            "Josefa Škvoreckého",
+            "Vladimíra Párala",
+            "Oty Pavla",
+            "Bohumila Hrabala"
+          ],
+          "correct": 3,
+          "explain": "Natočil ho Jiří Menzel, kterému bylo 28 let, a získal Oscara.",
+          "sources": [
+            {
+              "label": "Wikipedia: Closely Watched Trains",
+              "url": "https://en.wikipedia.org/wiki/Closely_Watched_Trains"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hudba",
+      "title": "České písničky",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "hudba-1",
+          "text": "Která kapela proslavila píseň Želva?",
+          "options": [
+            "Olympic",
+            "Katapult",
+            "Pražský výběr",
+            "Kabát"
+          ],
+          "correct": 0,
+          "explain": "Je z roku 1967 a jmenuje se po ní i první album kapely.",
+          "sources": [
+            {
+              "label": "Radio Prague: 1967, Turtle",
+              "url": "https://english.radio.cz/node/8166086"
+            },
+            {
+              "label": "Wikipedia: Olympic (band)",
+              "url": "https://en.wikipedia.org/wiki/Olympic_(band)"
+            }
+          ]
+        },
+        {
+          "id": "hudba-2",
+          "text": "Kdo zpívá hit Lady Carneval?",
+          "options": [
+            "Waldemar Matuška",
+            "Václav Neckář",
+            "Karel Gott",
+            "Jiří Korn"
+          ],
+          "correct": 2,
+          "explain": "Hudbu složil Karel Svoboda a píseň uspěla na festivalu v Riu de Janeiru.",
+          "sources": [
+            {
+              "label": "Radio Prague: Lady Carnival",
+              "url": "https://english.radio.cz/node/8165780"
+            },
+            {
+              "label": "Czech Through Song: Lady Carneval",
+              "url": "https://czechthroughsong.blogspot.com/2017/06/karel-gott-lady-carneval.html"
+            }
+          ]
+        },
+        {
+          "id": "hudba-3",
+          "text": "Kdo napsal píseň Bratříčku, zavírej vrátka?",
+          "options": [
+            "Jaromír Nohavica",
+            "Karel Plíhal",
+            "Vladimír Merta",
+            "Karel Kryl"
+          ],
+          "correct": 3,
+          "explain": "Vznikla 22. srpna 1968, den po příjezdu okupačních vojsk.",
+          "sources": [
+            {
+              "label": "Wikipedia: Karel Kryl",
+              "url": "https://en.wikipedia.org/wiki/Karel_Kryl"
+            }
+          ]
+        },
+        {
+          "id": "hudba-4",
+          "text": "Ze kterého města pochází kapela Kabát?",
+          "options": [
+            "Z Ostravy",
+            "Z Teplic",
+            "Z Plzně",
+            "Ze Zlína"
+          ],
+          "correct": 1,
+          "explain": "V roce 2007 byla první českou účastí na Eurovizi. V semifinále skončila poslední.",
+          "sources": [
+            {
+              "label": "Wikipedia: Kabát",
+              "url": "https://en.wikipedia.org/wiki/Kab%C3%A1t"
+            }
+          ]
+        },
+        {
+          "id": "hudba-5",
+          "text": "Kdo složil polku Škoda lásky, ve světě známou jako Beer Barrel Polka?",
+          "options": [
+            "František Kmoch",
+            "Karel Vacek",
+            "Jaromír Vejvoda",
+            "Karel Hašler"
+          ],
+          "correct": 2,
+          "explain": "Původně se jmenovala Modřanská polka a neměla text.",
+          "sources": [
+            {
+              "label": "Wikipedie: Škoda lásky",
+              "url": "https://cs.wikipedia.org/wiki/%C5%A0koda_l%C3%A1sky"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zvyky",
+      "title": "Zvyky, slova a karty",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "zvyky-1",
+          "text": "Který svatý podle pranostiky přijíždí na bílém koni?",
+          "options": [
+            "Martin",
+            "Mikuláš",
+            "Václav",
+            "Ondřej"
+          ],
+          "correct": 0,
+          "explain": "Svátek má 11. listopadu a bílý kůň znamená první sníh.",
+          "sources": [
+            {
+              "label": "Wikipedia: Saint Martin's Day",
+              "url": "https://en.wikipedia.org/wiki/Saint_Martin%27s_Day"
+            }
+          ]
+        },
+        {
+          "id": "zvyky-2",
+          "text": "Kdo má v českém kalendáři svátek na Štědrý den?",
+          "options": [
+            "Štěpán",
+            "Adam a Eva",
+            "David",
+            "Silvestr"
+          ],
+          "correct": 1,
+          "explain": "Štěpán slaví 26., David 30. a Silvestr 31. prosince.",
+          "sources": [
+            {
+              "label": "Blesk: 24. prosinec",
+              "url": "https://www.blesk.cz/24-prosinec-svatek-ma-adam-a-eva"
+            }
+          ]
+        },
+        {
+          "id": "zvyky-3",
+          "text": "Co je v Brně šalina?",
+          "options": [
+            "Hospoda",
+            "Přehrada",
+            "Tramvaj",
+            "Peněženka"
+          ],
+          "correct": 2,
+          "explain": "Slovo vzniklo z německého elektrische Linie. Přehradě se říká Prýgl.",
+          "sources": [
+            {
+              "label": "Wikipedie: Hantec",
+              "url": "https://cs.wikipedia.org/wiki/Hantec"
+            }
+          ]
+        },
+        {
+          "id": "zvyky-4",
+          "text": "Kolik karet je v balíčku na mariáš?",
+          "options": [
+            "24",
+            "32",
+            "36",
+            "52"
+          ],
+          "correct": 1,
+          "explain": "Čtyři barvy po osmi kartách, od sedmy po eso.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Mariáš",
+              "url": "https://en.wikipedia.org/wiki/Mari%C3%A1%C5%A1"
+            }
+          ]
+        },
+        {
+          "id": "zvyky-5",
+          "text": "Které písmeno je v české abecedě hned po H?",
+          "options": [
+            "I",
+            "J",
+            "G",
+            "Ch"
+          ],
+          "correct": 3,
+          "explain": "Česká abeceda má 42 písmen a Ch je čtrnácté.",
+          "sources": [
+            {
+              "label": "Wikipedie: Česká abeceda",
+              "url": "https://cs.wikipedia.org/wiki/%C4%8Cesk%C3%A1_abeceda"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Rozstřel",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "Ve kterém roce byla založena pražská hospoda U Fleků?",
+          "options": [
+            "1399",
+            "1499",
+            "1599",
+            "1699"
+          ],
+          "correct": 1,
+          "explain": "Dodnes si vaří vlastní třináctku, tmavou i světlou.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: U Fleků",
+              "url": "https://en.wikipedia.org/wiki/U_Flek%C5%AF"
+            }
+          ]
+        },
+        {
+          "id": "tie-2",
+          "text": "Ve kterém roce měl v Praze premiéru film Tři oříšky pro Popelku?",
+          "options": [
+            "1969",
+            "1971",
+            "1973",
+            "1975"
+          ],
+          "correct": 2,
+          "explain": "Slavnostní premiéra byla v říjnu, do kin přišel film v listopadu.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Three Wishes for Cinderella (1973 film)",
+              "url": "https://en.wikipedia.org/wiki/Three_Wishes_for_Cinderella_(1973_film)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,449 @@
+{
+  "title": "Všeobecné znalosti",
+  "rev": 0,
+  "defaults": {
+    "reveal": "round",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 30,
+    "lang": "cs"
+  },
+  "rounds": [
+    {
+      "id": "world",
+      "title": "Cesta kolem světa",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "world-1",
+          "text": "Ve které zemi leží Machu Picchu?",
+          "options": [
+            "Bolívie",
+            "Chile",
+            "Peru",
+            "Ekvádor"
+          ],
+          "correct": 2,
+          "explain": "Incká pevnost stojí na hřebeni ve výšce 2 430 metrů nad mořem.",
+          "sources": [
+            {
+              "label": "Wikipedia: Machu Picchu",
+              "url": "https://en.wikipedia.org/wiki/Machu_Picchu"
+            }
+          ]
+        },
+        {
+          "id": "world-2",
+          "text": "Který ostrov je největší na světě?",
+          "options": [
+            "Grónsko",
+            "Borneo",
+            "Madagaskar",
+            "Nová Guinea"
+          ],
+          "correct": 0,
+          "explain": "Zhruba čtyři pětiny ostrova pokrývá ledovec.",
+          "sources": [
+            {
+              "label": "Wikipedia: Greenland",
+              "url": "https://en.wikipedia.org/wiki/Greenland"
+            }
+          ]
+        },
+        {
+          "id": "world-3",
+          "text": "Jak se jmenuje hlavní město Nového Zélandu?",
+          "options": [
+            "Auckland",
+            "Christchurch",
+            "Hamilton",
+            "Wellington"
+          ],
+          "correct": 3,
+          "explain": "Je to nejjižnější hlavní město samostatného státu. Do roku 1865 jím byl Auckland.",
+          "sources": [
+            {
+              "label": "Wikipedia: Wellington",
+              "url": "https://en.wikipedia.org/wiki/Wellington"
+            }
+          ]
+        },
+        {
+          "id": "world-4",
+          "text": "Která země má státní vlajku, která není obdélníková?",
+          "options": [
+            "Bhútán",
+            "Nepál",
+            "Srí Lanka",
+            "Mongolsko"
+          ],
+          "correct": 1,
+          "explain": "Spojuje dva trojúhelníkové praporky a jako jediná státní vlajka je vyšší než širší.",
+          "sources": [
+            {
+              "label": "Wikipedia: Flag of Nepal",
+              "url": "https://en.wikipedia.org/wiki/Flag_of_Nepal"
+            }
+          ]
+        },
+        {
+          "id": "world-5",
+          "text": "Které moře nemá žádné pobřeží?",
+          "options": [
+            "Sargasové",
+            "Korálové",
+            "Arabské",
+            "Tasmanovo"
+          ],
+          "correct": 0,
+          "explain": "Ohraničují ho jen čtyři mořské proudy. Jméno má podle řasy, která v něm plave.",
+          "sources": [
+            {
+              "label": "Wikipedia: Sargasso Sea",
+              "url": "https://en.wikipedia.org/wiki/Sargasso_Sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "title": "Jídlo a pití",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "food-1",
+          "text": "Co je hlavní surovinou guacamole?",
+          "options": [
+            "Okurka",
+            "Hrášek",
+            "Avokádo",
+            "Limetka"
+          ],
+          "correct": 2,
+          "explain": "Název pochází z jazyka Aztéků a znamená avokádová omáčka.",
+          "sources": [
+            {
+              "label": "Wikipedia: Guacamole",
+              "url": "https://en.wikipedia.org/wiki/Guacamole"
+            }
+          ]
+        },
+        {
+          "id": "food-2",
+          "text": "Z čeho se tradičně vyrábí marcipán?",
+          "options": [
+            "Z lískových ořechů",
+            "Z mandlí",
+            "Z vlašských ořechů",
+            "Z pistácií"
+          ],
+          "correct": 1,
+          "explain": "Levnější obdobou je persipan z meruňkových nebo broskvových jader.",
+          "sources": [
+            {
+              "label": "Wikipedia: Marzipan",
+              "url": "https://en.wikipedia.org/wiki/Marzipan"
+            }
+          ]
+        },
+        {
+          "id": "food-3",
+          "text": "Ze které země pochází sýr gouda?",
+          "options": [
+            "Z Belgie",
+            "Z Dánska",
+            "Ze Švýcarska",
+            "Z Nizozemska"
+          ],
+          "correct": 3,
+          "explain": "Jmenuje se podle města Gouda, kam sedláci vozili sýry na trh.",
+          "sources": [
+            {
+              "label": "Wikipedia: Gouda cheese",
+              "url": "https://en.wikipedia.org/wiki/Gouda_cheese"
+            }
+          ]
+        },
+        {
+          "id": "food-4",
+          "text": "Která látka dodává toniku hořkou chuť?",
+          "options": [
+            "Kofein",
+            "Chinin",
+            "Tanin",
+            "Mentol"
+          ],
+          "correct": 1,
+          "explain": "Tonik se původně pil na ochranu před malárií. Pod ultrafialovým světlem svítí.",
+          "sources": [
+            {
+              "label": "Wikipedia: Tonic water",
+              "url": "https://en.wikipedia.org/wiki/Tonic_water"
+            }
+          ]
+        },
+        {
+          "id": "food-5",
+          "text": "Které koření se získává z květů krokusu?",
+          "options": [
+            "Kurkuma",
+            "Kardamom",
+            "Hřebíček",
+            "Šafrán"
+          ],
+          "correct": 3,
+          "explain": "Na kilogram je potřeba asi 150 tisíc květů, proto je to nejdražší koření na světě.",
+          "sources": [
+            {
+              "label": "Wikipedia: Saffron",
+              "url": "https://en.wikipedia.org/wiki/Saffron"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "title": "Lidé a dějiny",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "history-1",
+          "text": "Která loď se v dubnu 1912 potopila po srážce s ledovcem?",
+          "options": [
+            "Titanic",
+            "Lusitania",
+            "Britannic",
+            "Olympic"
+          ],
+          "correct": 0,
+          "explain": "Plula na své první cestě ze Southamptonu do New Yorku.",
+          "sources": [
+            {
+              "label": "Wikipedia: Titanic",
+              "url": "https://en.wikipedia.org/wiki/Titanic"
+            }
+          ]
+        },
+        {
+          "id": "history-2",
+          "text": "Kdo byl prvním člověkem ve vesmíru?",
+          "options": [
+            "Neil Armstrong",
+            "Alan Shepard",
+            "Jurij Gagarin",
+            "John Glenn"
+          ],
+          "correct": 2,
+          "explain": "Letěl 12. dubna 1961, let trval 108 minut a Zemi oblétl jednou.",
+          "sources": [
+            {
+              "label": "Wikipedia: Yuri Gagarin",
+              "url": "https://en.wikipedia.org/wiki/Yuri_Gagarin"
+            }
+          ]
+        },
+        {
+          "id": "history-3",
+          "text": "Které město pohřbil výbuch Vesuvu v roce 79?",
+          "options": [
+            "Syrakusy",
+            "Ravennu",
+            "Kartágo",
+            "Pompeje"
+          ],
+          "correct": 3,
+          "explain": "Zasypaly ho čtyři až šest metrů popela a pemzy. Stejně dopadlo i Herculaneum.",
+          "sources": [
+            {
+              "label": "Wikipedia: Pompeii",
+              "url": "https://en.wikipedia.org/wiki/Pompeii"
+            }
+          ]
+        },
+        {
+          "id": "history-4",
+          "text": "Ve kterém roce padla Berlínská zeď?",
+          "options": [
+            "1985",
+            "1987",
+            "1989",
+            "1991"
+          ],
+          "correct": 2,
+          "explain": "Otevřela se 9. listopadu večer, po 28 letech.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Berlin Wall",
+              "url": "https://en.wikipedia.org/wiki/Berlin_Wall"
+            }
+          ]
+        },
+        {
+          "id": "history-5",
+          "text": "Která žena získala jako první Nobelovu cenu?",
+          "options": [
+            "Matka Tereza",
+            "Bertha von Suttnerová",
+            "Marie Curie-Skłodowska",
+            "Selma Lagerlöfová"
+          ],
+          "correct": 2,
+          "explain": "Dostala ji za fyziku v roce 1903 a znovu za chemii v roce 1911.",
+          "sources": [
+            {
+              "label": "Wikipedia: Marie Curie",
+              "url": "https://en.wikipedia.org/wiki/Marie_Curie"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fun",
+      "title": "Film, hudba a sport",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "fun-1",
+          "text": "Která kapela nahrála Bohemian Rhapsody?",
+          "options": [
+            "Queen",
+            "The Beatles",
+            "Pink Floyd",
+            "ABBA"
+          ],
+          "correct": 0,
+          "explain": "Napsal ji Freddie Mercury. Vyšla v roce 1975 a nemá refrén.",
+          "sources": [
+            {
+              "label": "Wikipedia: Bohemian Rhapsody",
+              "url": "https://en.wikipedia.org/wiki/Bohemian_Rhapsody"
+            }
+          ]
+        },
+        {
+          "id": "fun-2",
+          "text": "Kolik hráčů jednoho týmu je při basketbalu najednou na hřišti?",
+          "options": [
+            "4",
+            "5",
+            "6",
+            "7"
+          ],
+          "correct": 1,
+          "explain": "Když hra v roce 1891 vznikla, házelo se do opravdového koše na broskve.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Basketball",
+              "url": "https://en.wikipedia.org/wiki/Basketball"
+            }
+          ]
+        },
+        {
+          "id": "fun-3",
+          "text": "Kdo režíroval Čelisti, E.T. a Jurský park?",
+          "options": [
+            "George Lucas",
+            "James Cameron",
+            "Steven Spielberg",
+            "Ridley Scott"
+          ],
+          "correct": 2,
+          "explain": "Oscara za režii má za Schindlerův seznam a Zachraňte vojína Ryana.",
+          "sources": [
+            {
+              "label": "Wikipedia: Steven Spielberg filmography",
+              "url": "https://en.wikipedia.org/wiki/Steven_Spielberg_filmography"
+            }
+          ]
+        },
+        {
+          "id": "fun-4",
+          "text": "Kdo složil houslové koncerty Čtvero ročních dob?",
+          "options": [
+            "Antonio Vivaldi",
+            "Wolfgang Amadeus Mozart",
+            "Johann Sebastian Bach",
+            "Niccolò Paganini"
+          ],
+          "correct": 0,
+          "explain": "Každý koncert vyšel se sonetem, který popisuje, o čem hudba je.",
+          "sources": [
+            {
+              "label": "Wikipedia: The Four Seasons (Vivaldi)",
+              "url": "https://en.wikipedia.org/wiki/The_Four_Seasons_(Vivaldi)"
+            }
+          ]
+        },
+        {
+          "id": "fun-5",
+          "text": "Jak dlouhý je maraton?",
+          "options": [
+            "40,195 km",
+            "41,195 km",
+            "42,195 km",
+            "43,195 km"
+          ],
+          "correct": 2,
+          "explain": "Délka se převzala z olympiády v Londýně 1908 a od roku 1921 je závazná.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Marathon",
+              "url": "https://en.wikipedia.org/wiki/Marathon"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Rozstřel",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "Ve kterém roce se hrálo první mistrovství světa ve fotbale mužů?",
+          "options": [
+            "1922",
+            "1926",
+            "1930",
+            "1934"
+          ],
+          "correct": 2,
+          "explain": "Pořádala ho Uruguay a ve finále porazila Argentinu 4:2.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: 1930 FIFA World Cup",
+              "url": "https://en.wikipedia.org/wiki/1930_FIFA_World_Cup"
+            }
+          ]
+        },
+        {
+          "id": "tie-2",
+          "text": "Ve kterém roce se začal prodávat první iPhone?",
+          "options": [
+            "2005",
+            "2006",
+            "2007",
+            "2008"
+          ],
+          "correct": 2,
+          "explain": "Obchod s aplikacemi App Store přišel až o rok později.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: iPhone (1st generation)",
+              "url": "https://en.wikipedia.org/wiki/IPhone_(1st_generation)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

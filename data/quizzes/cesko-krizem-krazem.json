@@ -1,0 +1,455 @@
+{
+  "title": "Česko křížem krážem",
+  "rev": 0,
+  "defaults": {
+    "reveal": "round",
+    "scoring": "correct",
+    "timed": true,
+    "limit": 30,
+    "lang": "cs"
+  },
+  "rounds": [
+    {
+      "id": "mista",
+      "title": "Hory, řeky a města",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "mista-1",
+          "text": "Která hora je nejvyšší v Česku?",
+          "options": [
+            "Praděd",
+            "Lysá hora",
+            "Sněžka",
+            "Klínovec"
+          ],
+          "correct": 2,
+          "explain": "Měří 1 603 metrů a přes vrchol vede hranice s Polskem.",
+          "sources": [
+            {
+              "label": "Wikipedia: Sněžka",
+              "url": "https://en.wikipedia.org/wiki/Sn%C4%9B%C5%BEka"
+            }
+          ]
+        },
+        {
+          "id": "mista-2",
+          "text": "S kolika státy Česko sousedí?",
+          "options": [
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "correct": 1,
+          "explain": "S Německem, Polskem, Slovenskem a Rakouskem.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Czech Republic",
+              "url": "https://en.wikipedia.org/wiki/Czech_Republic"
+            }
+          ]
+        },
+        {
+          "id": "mista-3",
+          "text": "Nad kterým městem stojí Ještěd?",
+          "options": [
+            "Trutnov",
+            "Karlovy Vary",
+            "Ústí nad Labem",
+            "Liberec"
+          ],
+          "correct": 3,
+          "explain": "Věž s hotelem navrhl Karel Hubáček a dostal za ni Perretovu cenu.",
+          "sources": [
+            {
+              "label": "Wikipedia: Ještěd",
+              "url": "https://en.wikipedia.org/wiki/Je%C5%A1t%C4%9Bd"
+            }
+          ]
+        },
+        {
+          "id": "mista-4",
+          "text": "Která řeka je v Česku nejdelší?",
+          "options": [
+            "Labe",
+            "Vltava",
+            "Morava",
+            "Odra"
+          ],
+          "correct": 1,
+          "explain": "Měří 431 km a u Mělníka se vlévá do Labe.",
+          "note": "Labe je delší jen celkem, většina ho teče Německem.",
+          "sources": [
+            {
+              "label": "Wikipedia: Vltava",
+              "url": "https://en.wikipedia.org/wiki/Vltava"
+            }
+          ]
+        },
+        {
+          "id": "mista-5",
+          "text": "Který rybník je v Česku největší?",
+          "options": [
+            "Rožmberk",
+            "Bezdrev",
+            "Horusický rybník",
+            "Dehtář"
+          ],
+          "correct": 0,
+          "explain": "U Třeboně ho v letech 1584 až 1590 postavil Jakub Krčín.",
+          "sources": [
+            {
+              "label": "Wikipedia: Rožmberk Pond",
+              "url": "https://en.wikipedia.org/wiki/Ro%C5%BEmberk_Pond"
+            },
+            {
+              "label": "Kudy z nudy: Rybník Rožmberk",
+              "url": "https://www.kudyznudy.cz/aktivity/rybnik-rozmberk-nejvetsi-cesky-rybnik"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dejiny",
+      "title": "Dějiny",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "dejiny-1",
+          "text": "Kdo byl prvním československým prezidentem?",
+          "options": [
+            "Edvard Beneš",
+            "Emil Hácha",
+            "Tomáš Garrigue Masaryk",
+            "Klement Gottwald"
+          ],
+          "correct": 2,
+          "explain": "Jméno Garrigue přijal po své manželce Charlottě.",
+          "sources": [
+            {
+              "label": "Wikipedia: Tomáš Masaryk",
+              "url": "https://en.wikipedia.org/wiki/Tom%C3%A1%C5%A1_Masaryk"
+            }
+          ]
+        },
+        {
+          "id": "dejiny-2",
+          "text": "Který den bylo v roce 1918 vyhlášeno Československo?",
+          "options": [
+            "28. září",
+            "28. října",
+            "17. listopadu",
+            "24. prosince"
+          ],
+          "correct": 1,
+          "explain": "Prvního prezidenta zvolili o dva týdny později, 14. listopadu.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Czechoslovakia",
+              "url": "https://en.wikipedia.org/wiki/Czechoslovakia"
+            }
+          ]
+        },
+        {
+          "id": "dejiny-3",
+          "text": "Který panovník založil v roce 1348 pražskou univerzitu?",
+          "options": [
+            "Václav IV.",
+            "Přemysl Otakar II.",
+            "Rudolf II.",
+            "Karel IV."
+          ],
+          "correct": 3,
+          "explain": "Nadační listinu vydal 7. dubna.",
+          "sources": [
+            {
+              "label": "Wikipedie: Univerzita Karlova",
+              "url": "https://cs.wikipedia.org/wiki/Univerzita_Karlova"
+            }
+          ]
+        },
+        {
+          "id": "dejiny-4",
+          "text": "Kde byla 8. listopadu 1620 poražena vojska českých stavů?",
+          "options": [
+            "U Lipan",
+            "Na Bílé hoře",
+            "Na Moravském poli",
+            "U Hradce Králové"
+          ],
+          "correct": 1,
+          "explain": "Samotná bitva trvala jen asi hodinu.",
+          "sources": [
+            {
+              "label": "Wikipedia: Battle of White Mountain",
+              "url": "https://en.wikipedia.org/wiki/Battle_of_White_Mountain"
+            }
+          ]
+        },
+        {
+          "id": "dejiny-5",
+          "text": "Ve kterém roce vznikla samostatná Česká republika?",
+          "options": [
+            "1989",
+            "1990",
+            "1992",
+            "1993"
+          ],
+          "correct": 3,
+          "explain": "Československo se rozdělilo o půlnoci na 1. ledna.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Czech Republic",
+              "url": "https://en.wikipedia.org/wiki/Czech_Republic"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kultura",
+      "title": "Knihy, obrazy a hudba",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "kultura-1",
+          "text": "Kdo složil cyklus Má vlast?",
+          "options": [
+            "Bedřich Smetana",
+            "Antonín Dvořák",
+            "Leoš Janáček",
+            "Bohuslav Martinů"
+          ],
+          "correct": 0,
+          "explain": "Má šest symfonických básní. Skladatel při práci na nich ohluchl.",
+          "sources": [
+            {
+              "label": "Wikipedia: Má vlast",
+              "url": "https://en.wikipedia.org/wiki/M%C3%A1_vlast"
+            }
+          ]
+        },
+        {
+          "id": "kultura-2",
+          "text": "Kdo napsal knihu Babička?",
+          "options": [
+            "Karolina Světlá",
+            "Eliška Krásnohorská",
+            "Božena Němcová",
+            "Karel Jaromír Erben"
+          ],
+          "correct": 2,
+          "explain": "Vyšla v roce 1855. Autorku najdeš na pětisetkoruně.",
+          "sources": [
+            {
+              "label": "Wikipedia: Božena Němcová",
+              "url": "https://en.wikipedia.org/wiki/Bo%C5%BEena_N%C4%9Bmcov%C3%A1"
+            }
+          ]
+        },
+        {
+          "id": "kultura-3",
+          "text": "Kdo namaloval Slovanskou epopej?",
+          "options": [
+            "František Kupka",
+            "Mikoláš Aleš",
+            "Josef Lada",
+            "Alfons Mucha"
+          ],
+          "correct": 3,
+          "explain": "Je to 20 pláten, největší mají až šest krát osm metrů.",
+          "sources": [
+            {
+              "label": "Wikipedia: The Slav Epic",
+              "url": "https://en.wikipedia.org/wiki/The_Slav_Epic"
+            }
+          ]
+        },
+        {
+          "id": "kultura-4",
+          "text": "Který český spisovatel získal Nobelovu cenu za literaturu?",
+          "options": [
+            "Karel Čapek",
+            "Jaroslav Seifert",
+            "Bohumil Hrabal",
+            "Milan Kundera"
+          ],
+          "correct": 1,
+          "explain": "Dostal ji v roce 1984. Kvůli nemoci ji za něj převzala dcera.",
+          "sources": [
+            {
+              "label": "Wikipedia: List of Nobel laureates in Literature",
+              "url": "https://en.wikipedia.org/wiki/List_of_Nobel_laureates_in_Literature"
+            }
+          ]
+        },
+        {
+          "id": "kultura-5",
+          "text": "Kdo vytvořil otáčivou hlavu Franze Kafky v centru Prahy?",
+          "options": [
+            "Olbram Zoubek",
+            "Krištof Kintera",
+            "David Černý",
+            "Jaroslav Róna"
+          ],
+          "correct": 2,
+          "explain": "Skládá se ze 42 pohyblivých vrstev a měří přes deset metrů.",
+          "sources": [
+            {
+              "label": "Wikipedia: Head of Franz Kafka",
+              "url": "https://en.wikipedia.org/wiki/Head_of_Franz_Kafka"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uspechy",
+      "title": "Vynálezy a sport",
+      "kind": "main",
+      "questions": [
+        {
+          "id": "uspechy-1",
+          "text": "Čím házel Jan Železný?",
+          "options": [
+            "Oštěpem",
+            "Diskem",
+            "Kladivem",
+            "Koulí"
+          ],
+          "correct": 0,
+          "explain": "Má tři olympijská zlata a v roce 1996 hodil 98,48 metru.",
+          "sources": [
+            {
+              "label": "Wikipedia: Jan Železný",
+              "url": "https://en.wikipedia.org/wiki/Jan_%C5%BDelezn%C3%BD"
+            }
+          ]
+        },
+        {
+          "id": "uspechy-2",
+          "text": "Ve kterém městě vznikla v roce 1894 firma Baťa?",
+          "options": [
+            "V Třebíči",
+            "Ve Zlíně",
+            "V Kroměříži",
+            "V Uherském Hradišti"
+          ],
+          "correct": 1,
+          "explain": "Založili ji sourozenci Tomáš, Antonín a Anna Baťovi.",
+          "sources": [
+            {
+              "label": "Wikipedia: Bata (company)",
+              "url": "https://en.wikipedia.org/wiki/Bata_(company)"
+            }
+          ]
+        },
+        {
+          "id": "uspechy-3",
+          "text": "Co vynalezl Otto Wichterle?",
+          "options": [
+            "Bleskosvod",
+            "Lodní šroub",
+            "Měkké kontaktní čočky",
+            "Plastickou trhavinu Semtex"
+          ],
+          "correct": 2,
+          "explain": "První vyrobil o Vánocích 1961 doma na přístroji ze stavebnice Merkur.",
+          "sources": [
+            {
+              "label": "Wikipedia: Otto Wichterle",
+              "url": "https://en.wikipedia.org/wiki/Otto_Wichterle"
+            }
+          ]
+        },
+        {
+          "id": "uspechy-4",
+          "text": "Kolik zlatých medailí vyhrál Emil Zátopek na olympiádě 1952?",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct": 2,
+          "explain": "Na 5 km, 10 km a v maratonu, který tehdy běžel poprvé v životě.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Emil Zátopek",
+              "url": "https://en.wikipedia.org/wiki/Emil_Z%C3%A1topek"
+            }
+          ]
+        },
+        {
+          "id": "uspechy-5",
+          "text": "Ve kterém městě má pomník kostka cukru?",
+          "options": [
+            "V Kolíně",
+            "V Hodoníně",
+            "V Litovli",
+            "V Dačicích"
+          ],
+          "correct": 3,
+          "explain": "Vymyslel ji tam Jakub Kryštof Rad poté, co se jeho žena zranila při sekání homole.",
+          "sources": [
+            {
+              "label": "Wikipedia: Sugar cube",
+              "url": "https://en.wikipedia.org/wiki/Sugar_cube"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "title": "Rozstřel",
+      "kind": "tiebreak",
+      "questions": [
+        {
+          "id": "tie-1",
+          "text": "Ve kterém roce vyhráli čeští hokejisté olympiádu v Naganu?",
+          "options": [
+            "1994",
+            "1998",
+            "2002",
+            "2006"
+          ],
+          "correct": 1,
+          "explain": "Ve finále porazili Rusko 1:0.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Ice hockey at the 1998 Winter Olympics – Men's tournament",
+              "url": "https://en.wikipedia.org/wiki/Ice_hockey_at_the_1998_Winter_Olympics_%E2%80%93_Men%27s_tournament"
+            }
+          ]
+        },
+        {
+          "id": "tie-2",
+          "text": "Kolik krajů má Česko včetně hlavního města Prahy?",
+          "options": [
+            "12",
+            "13",
+            "14",
+            "15"
+          ],
+          "correct": 2,
+          "explain": "Třináct krajů a Praha, která je krajem i obcí zároveň.",
+          "keepOrder": true,
+          "sources": [
+            {
+              "label": "Wikipedia: Czech Republic",
+              "url": "https://en.wikipedia.org/wiki/Czech_Republic"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
