@@ -291,7 +291,7 @@ export interface PhoneView {
   qr?: boolean;
   maxPoints?: number;
   rank?: number;
-  /** The final ranking around this player: the one ahead, the player and the one behind. */
+  /** Five places of the final ranking with this player among them. */
   near?: { name: string; points: number; rank: number; me?: boolean }[];
   tie?: { playing: boolean; names: string[]; done: boolean; winner?: string };
 }
