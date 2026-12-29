@@ -21,6 +21,11 @@ const RIGHT = { fill: '#d3f0df', ink: '#0d5a33' };
 const NONE = { fill: '#fde3bd', ink: '#8a4b00' };
 const WRONG = { fill: '#f9d9dd', ink: '#8f1022' };
 
+/** Space around the text of a cell. */
+const PAD = 4;
+/** Headings of tables. */
+const HEAD = { size: 9, bold: true };
+
 interface Style { size?: number; bold?: boolean; color?: string }
 interface Run { text: string; font: string | null; width: number }
 interface Column { title: string; width: number; align?: 'left' | 'right' | 'center' }
@@ -106,22 +111,30 @@ class Paper {
     this.y += after;
   }
 
+  /** Widens columns with a word in the heading that does not fit, at the cost of the widest one. */
+  private fit(columns: Column[]): Column[] {
+    const out = columns.map((c) => ({ ...c, width: Math.max(c.width, ...c.title.split(/\s+/).map((word) => Math.ceil(this.width(word, HEAD)) + 2 * PAD)) }));
+    const sum = (list: Column[]): number => list.reduce((n, c) => n + c.width, 0);
+    const widest = out.reduce((a, b) => (b.width > a.width ? b : a));
+    widest.width -= sum(out) - sum(columns);
+    return out;
+  }
+
   private row(columns: Column[], cells: Cell[], head = false): void {
-    const pad = 4;
-    const laid = columns.map((c, i) => (cells[i]?.lines ?? []).flatMap((line) => this.wrap(line.text, c.width - 2 * pad, line).map((text) => ({ ...line, text }))));
+    const laid = columns.map((c, i) => (cells[i]?.lines ?? []).flatMap((line) => this.wrap(line.text, c.width - 2 * PAD, line).map((text) => ({ ...line, text }))));
     const tall = (lines: Line[]): number => lines.reduce((n, l) => n + (l.size ?? 10) * 1.3, 0);
-    const height = Math.max(...laid.map(tall)) + 2 * pad;
-    if (this.room(height) && !head) this.row(columns, columns.map((c) => ({ lines: [{ text: c.title }] })), true);
+    const height = Math.max(...laid.map(tall)) + 2 * PAD;
+    if (this.room(height) && !head) this.row(columns, columns.map((c) => ({ lines: [{ text: c.title, ...HEAD }] })), true);
     let x = PAGE.side;
     columns.forEach((c, i) => {
       const cell = cells[i];
       const fill = head ? GREEN : cell?.fill;
       if (fill) this.doc.rect(x, this.y, c.width, height).fill(fill);
-      let y = this.y + pad;
+      let y = this.y + PAD;
       for (const line of laid[i] ?? []) {
-        const style = { ...line, ...(head && { bold: true, color: '#ffffff', size: 9 }) };
-        const free = c.width - 2 * pad - this.width(line.text, style);
-        this.write(line.text, x + pad + (c.align === 'right' ? free : c.align === 'center' ? free / 2 : 0), y, style);
+        const style = { ...line, ...(head && { color: '#ffffff' }) };
+        const free = c.width - 2 * PAD - this.width(line.text, style);
+        this.write(line.text, x + PAD + (c.align === 'right' ? free : c.align === 'center' ? free / 2 : 0), y, style);
         y += (style.size ?? 10) * 1.3;
       }
       x += c.width;
@@ -131,10 +144,11 @@ class Paper {
   }
 
   /** A table whose header comes again on every page. */
-  table(columns: Column[], rows: Cell[][]): void {
+  table(given: Column[], rows: Cell[][]): void {
+    const columns = this.fit(given);
     // The header must not stay alone at the bottom.
     this.room(60);
-    this.row(columns, columns.map((c) => ({ lines: [{ text: c.title }] })), true);
+    this.row(columns, columns.map((c) => ({ lines: [{ text: c.title, ...HEAD }] })), true);
     for (const cells of rows) this.row(columns, cells);
     this.y += 14;
   }
