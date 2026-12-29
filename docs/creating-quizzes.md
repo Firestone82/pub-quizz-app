@@ -101,6 +101,7 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | `ready` | Seconds counted down before every question opens (up to 60), `0` = it opens at once |
 | `lead` | Shows the question before its options: seconds until they follow (up to 60), `-1` = on click, `0` = both at once |
 | `change` | Whether an answer can be changed while the question is open |
+| `letters` | `true` keeps the texts of the options on the presentation, the phones show only A, B, C |
 | `readyCheck` | `true` starts every round only after the players confirm that they are ready |
 | `shuffle` | Whether options are shuffled |
 | `standings` | Whether the standings are shown, always together with the correct answers |

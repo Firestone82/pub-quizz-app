@@ -6,7 +6,7 @@ export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
 export const MAX_POINTS = 1000;
 
-export const BASE_RULES: Rules = { reveal: 'end', auto: 0, readyCheck: false, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '' };
+export const BASE_RULES: Rules = { reveal: 'end', auto: 0, readyCheck: false, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, letters: false, shuffle: false, standings: true, board: 'side', lang: '' };
 
 /** Rounds are kept, listed and played in this order; within one kind the author decides. */
 const KINDS: RoundKind[] = ['main', 'extra', 'tiebreak'];
@@ -28,6 +28,7 @@ export function cleanRules(raw: Partial<Rules> | undefined): Rules {
     limit: limit > 0 ? Math.min(600, Math.max(3, limit)) : BASE_RULES.limit,
     // Before it had a setting of its own, only points for speed ruled a change out.
     change: typeof raw?.change === 'boolean' ? raw.change : raw?.scoring !== 'speed',
+    letters: raw?.letters === true,
     shuffle: raw?.shuffle === true,
     // It used to be a plain switch.
     // It used to say when they show and where at once.

@@ -44,6 +44,12 @@ h1 { font-size: 32px; }
 .opts.shown .mine.right { border-color: #fff; }
 .opts.shown .mine.wrong { border-color: var(--bad); opacity: 1; }
 .opts.shown .wrong small { color: var(--poor); }
+.letters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Only the letters, in the same places as on the presentation. The line for the mark is always there. */
+.letters button { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 20px; gap: 2px; min-height: 120px; justify-items: center; text-align: center; }
+.letters:is(.n3, .n5) button:last-of-type { grid-column: 1 / -1; }
+.letters b { font-size: 60px; align-self: end; }
+.letters small { line-height: 20px; text-align: center; }
 .verdict { font-size: 22px; font-weight: 700; }
 .rank { font: 700 min(110px, 24vw)/min(110px, 26vw) "Barlow Condensed", sans-serif; color: var(--glow); }
 /* Who is just ahead and just behind. */

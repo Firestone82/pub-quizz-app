@@ -12,7 +12,7 @@ const KEYS = {
 const RULES = {
   reveal: ['end', 'round', 'now'], scoring: ['correct', 'question', 'speed', 'difficulty'], standings: ['never', 'answer', 'round'],
   lang: ['', ...readdirSync(new URL('../src/shared/i18n/', import.meta.url)).map((f) => f.replace(/\.ts$/, '')).filter((f) => f !== 'index')],
-  timed: 'boolean', change: 'boolean', readyCheck: 'boolean', shuffle: 'boolean', limit: [3, 600], auto: [-1, 120], ready: [0, 60], lead: [-1, 60],
+  timed: 'boolean', change: 'boolean', letters: 'boolean', readyCheck: 'boolean', shuffle: 'boolean', limit: [3, 600], auto: [-1, 120], ready: [0, 60], lead: [-1, 60],
 };
 const isText = (v, max) => typeof v === 'string' && v.trim() !== '' && v.length <= max;
 

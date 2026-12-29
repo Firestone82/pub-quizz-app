@@ -343,7 +343,7 @@ export function frozen(g: Game): (keyof Rules)[] {
     ...(answering || g.phase === 'locked' ? [] : ['reveal'] as const),
     ...(g.tie || g.phase === 'final' ? ['auto', 'standings', 'board'] as const : []),
     // A tiebreak may still follow.
-    ...(g.phase === 'final' && !tieIds(g).length ? ['ready', 'lead'] as const : []),
+    ...(g.phase === 'final' && !tieIds(g).length ? ['ready', 'lead', 'letters'] as const : []),
   ];
 }
 
@@ -1092,7 +1092,8 @@ export function phoneView(g: Game, playerId: string): PhoneView {
     view.key = q.id;
     view.place = s.index >= 0 ? placeOf(g, s.index) : undefined;
     view.question = {
-      text: q.text, options: g.phase === 'preview' ? [] : q.options, slots: q.options.length,
+      text: q.text, options: g.phase === 'preview' ? [] : g.settings.letters ? q.options.map(() => '') : q.options, slots: q.options.length,
+      ...(g.settings.letters && { letters: true }),
       media: q.image && q.audio ? 'both' : q.image ? 'image' : q.audio ? 'audio' : undefined,
     };
     view.mine = s.given[playerId]?.i;

@@ -160,6 +160,7 @@ export const cs: Messages = {
     lead: 'Odpočet před odpověďmi', leadHelp: 'Nejdřív se ukáže otázka s prázdnými políčky. Odpovědi se doplní, až odpočet skončí, a čas na odpověď začne běžet s nimi.', leadWhen: 'Délka odpočtu', leadClick: 'kliknutím',
     answers: 'Odpovědi',
     change: 'Povolit změnu odpovědi', changeHelp: 'Dokud je otázka otevřená.', changeSpeedHelp: 'Dokud je otázka otevřená. Body se počítají podle poslední změny.',
+    letters: 'Texty odpovědí jen na prezentaci', lettersHelp: 'Na telefonech jsou jen barevná tlačítka s písmeny A, B, C.',
     shuffle: 'Zamíchat možnosti', shuffleHelp: 'Možnosti budou v náhodném pořadí, pro všechny stejném. Kde na pořadí záleží, vypneš míchání u otázky v editoru.',
     reveal: 'Kdy ukázat správné odpovědi',
     end: 'Až na konci', endHelp: 'Po poslední otázce si odpovědi společně projdete.',
