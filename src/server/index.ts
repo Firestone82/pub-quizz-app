@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import QRCode from 'qrcode';
@@ -18,7 +19,21 @@ const PING_MS = 2000;
 /** A sleeping phone never closes its socket, so silence has to count as a lost connection. */
 const DEAD_MS = 8000;
 const firstPort = Number(process.argv[2] ?? process.env.PORT) || 3000;
-const dataDir = path.resolve(process.env.QUIZ_DATA ?? path.join(__dirname, '..', 'data'));
+/** The app with Node inside, see scripts/app.mjs. Older versions of Node cannot be asked, but they cannot make it either. */
+const standalone = process.getBuiltinModule?.('node:sea')?.isSea() ?? false;
+const home = standalone ? path.dirname(process.execPath) : path.join(__dirname, '..');
+const dataDir = path.resolve(process.env.QUIZ_DATA ?? path.join(home, 'data'));
+
+/** Ends the app. Its window on Windows would close at once and take the reason with it, so it waits for Enter. */
+function fail(...reason: unknown[]): never {
+  console.error(...reason);
+  if (standalone && process.platform === 'win32' && process.stdin.isTTY) {
+    console.log(`\n${t.server.close}`);
+    try { fs.readSync(0, Buffer.alloc(1)); } catch { /* There is nobody to wait for. */ }
+  }
+  process.exit(1);
+}
+process.on('uncaughtException', (e) => fail(e));
 
 interface Phone { sock: WebSocket; seen: number; sent: string; ping: number | null }
 interface Tv { sent: string; blocked: boolean; local: boolean; seen: number }
@@ -411,8 +426,7 @@ setInterval(() => {
 
 server.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code === 'EADDRINUSE' && port < firstPort + 10) { server.listen(++port, '0.0.0.0'); return; }
-  console.error(t.server.startFailed, e.message);
-  process.exit(1);
+  fail(t.server.startFailed, e.message);
 });
 
 server.on('listening', () => {

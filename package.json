@@ -10,6 +10,8 @@
     "prestart": "npm run build",
     "start": "node dist/quiz.cjs",
     "build": "node scripts/build.mjs",
+    "app": "npm run build && node scripts/app.mjs",
+    "test-app": "node scripts/app-test.mjs",
     "check-quiz": "node scripts/check-quiz.mjs",
     "typecheck": "tsc -p src/server && tsc -p src/web",
     "test": "node scripts/build.mjs --test && node --test build/test/game.test.cjs build/test/store.test.cjs build/test/i18n.test.cjs build/test/results.test.cjs"
@@ -24,6 +26,7 @@
     "esbuild": "^0.28.2",
     "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
+    "resedit": "^3.1.1",
     "typescript": "^5.9.3",
     "wawoff2": "^2.0.1",
     "write-excel-file": "^4.1.24",

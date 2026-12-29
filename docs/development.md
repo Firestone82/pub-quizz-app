@@ -5,6 +5,8 @@ npm install
 npm test              # builds the pages, then runs the tests
 npm run typecheck
 npm run build         # writes dist/quiz.cjs
+npm run app           # makes the app that runs without Node, in dist/app/QuizApp
+npm run test-app      # starts a copy of that app and checks it
 ```
 
 `dist/quiz.cjs` contains the server, the pages and the fonts. It is not in git: `npm start` builds it before running, and releases have it ready.
@@ -26,7 +28,13 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Actions runs the checks and publishes a release with a zip that starts without `npm install`. See `.github/workflows/release.yml`.
+GitHub Actions runs the checks and publishes a release with the apps for Windows and Linux and a zip for those who have Node. See `.github/workflows/release.yml`. It makes the apps for every pull request too, they are among the artifacts of the run.
+
+## The app without Node
+
+`npm run app` puts `dist/quiz.cjs` into a copy of the Node it runs on, as a [single executable application](https://nodejs.org/api/single-executable-applications.html). It needs Node 25.5 or newer and makes the app for the system it runs on. The app is about 100 MB on Windows and 155 MB on Linux, nearly all of it Node, and less than half of that to download.
+
+The app keeps its data in `data` next to itself. `npm run app` puts the quizzes from git there the first time and leaves the folder alone afterwards.
 
 ## Structure
 
@@ -40,6 +48,7 @@ GitHub Actions runs the checks and publishes a release with a zip that starts wi
 | `src/server/results.ts` | Excel and CSV exports of the results |
 | `src/shared/` | Types, checks and texts used by both sides. `report.ts` has the statistics, `pdf.ts` the PDF, which the browser makes |
 | `scripts/build.mjs` | Puts each page into one HTML file and all of it into `dist/quiz.cjs` |
+| `scripts/app.mjs`, `scripts/app-test.mjs` | Makes the app that runs without Node, and checks it |
 | `scripts/check-quiz.mjs` | Checks quiz files |
 | `test/` | Tests of the game, the storage, the results and the languages |
 

@@ -478,6 +478,7 @@ export const en = {
     noNetwork: 'The computer is not connected to any network.',
     wsl: 'Careful: the game runs in WSL, where phones cannot reach it. Start it directly in Windows.',
     stop: 'Stop it with Ctrl+C. A game in progress is saved.',
+    close: 'Press Enter to close this window.',
     configUnreadable: 'The settings cannot be read, using the defaults.',
     cannotAdopt: (file: string): string => `${file} cannot be taken over:`,
     configUnsaved: 'The settings could not be saved:',
