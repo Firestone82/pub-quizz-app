@@ -6,7 +6,7 @@ export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
 export const MAX_POINTS = 1000;
 
-export const BASE_RULES: Rules = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '' };
+export const BASE_RULES: Rules = { reveal: 'end', auto: 0, readyCheck: false, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '' };
 
 /** Rounds are kept, listed and played in this order; within one kind the author decides. */
 const KINDS: RoundKind[] = ['main', 'extra', 'tiebreak'];
@@ -18,6 +18,7 @@ export function cleanRules(raw: Partial<Rules> | undefined): Rules {
   const limit = Math.round(Number(raw?.limit)) || 0;
   return {
     auto: Math.min(120, Math.max(-1, Math.round(Number(raw?.auto)) || 0)),
+    readyCheck: raw?.readyCheck === true,
     ready: Math.min(60, Math.max(0, Math.round(Number(raw?.ready)) || 0)),
     lead: Math.min(60, Math.max(-1, Math.round(Number(raw?.lead)) || 0)),
     reveal: oneOf(raw?.reveal, ['end', 'round', 'now'], 'end'),

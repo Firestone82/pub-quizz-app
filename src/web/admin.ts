@@ -254,7 +254,7 @@ function question(v: AdminView): Node[] {
   return [
     h('div', { class: 'about' }, h('p', { class: 'muted' }, v.tie ? t.admin.tieFor(t.list(v.tie?.names ?? []))
       : v.place ? [t.admin.placeOf(v.place.round, v.place.no, v.place.of, v.place.total, v.place.totalOf), v.place.worth ? `, ${t.points(v.place.worth)}` : ''] : ''),
-      v.canWithdraw && !v.results && h('button', { type: 'button', class: 'btn', id: 'withdraw', onclick: () => void withdraw(q.id) }, icon('undo'), t.admin.withdraw)),
+      v.canWithdraw && !v.results && !v.check && h('button', { type: 'button', class: 'btn', id: 'withdraw', onclick: () => void withdraw(q.id) }, icon('undo'), t.admin.withdraw)),
     h('h2', {}, q.text),
     h('div', { class: 'opts' }, q.options.map((o, i) => h('div', { class: `opt c${i}${q.correct === i ? ' right' : ''}` },
       h('i', { style: `width:${(100 * (counts[i] ?? 0)) / all}%` }), h('b', {}, LETTERS[i]), h('span', { 'data-text': t.admin.correct }, o), h('strong', {}, counts[i])))),
@@ -293,6 +293,7 @@ function stage(v: AdminView): Node[] {
 function nextLabel(v: AdminView): string {
   const text = t.admin.next;
   const p = v.place;
+  if (v.check) return text.anyway;
   if (v.results) return t.admin.hideResults;
   if (v.scoreNext) return p && p.no < p.of ? text.standings : text.score;
   const lastInRound = !!p && p.no === p.of;
@@ -347,7 +348,7 @@ function fillRows(list: AdminPlayer[], v: AdminView): void {
     const body = $('rows');
     // Moving the row would take the cursor out of the name being written.
     if (body.children[at] !== row.tr && !(editing && row.tr.isConnected)) body.insertBefore(row.tr, body.children[at] ?? null);
-    const shown = JSON.stringify([p, v.question?.correct, v.question?.id, v.phase]);
+    const shown = JSON.stringify([p, v.question?.correct, v.question?.id, v.phase, !v.check]);
     if (shown !== row.shown) { row.shown = shown; fillRow(row, p, v); }
   });
 }
@@ -360,7 +361,8 @@ function fillRow({ tr, cells, name, bin }: Row, p: AdminPlayer, v: AdminView): v
   name.textContent = p.name;
   name.setAttribute('aria-label', t.admin.renameTitle(p.name));
   bin.setAttribute('aria-label', t.admin.removeTitle(p.name));
-  answer.replaceChildren(...(p.answer === undefined ? [v.question ? h('span', { class: 'muted' }, t.admin.noneYet) : '']
+  if (p.ready !== undefined) answer.replaceChildren(h('span', { class: p.ready ? 'ok' : 'muted' }, p.ready ? t.admin.isReady : t.admin.notReady));
+  else answer.replaceChildren(...(p.answer === undefined ? [v.question ? h('span', { class: 'muted' }, t.admin.noneYet) : '']
     : [h('span', { class: `pick c${p.answer}` }, LETTERS[p.answer]), h('span', { class: right ? 'ok' : 'no' }, right ? t.admin.right : t.admin.wrong)]));
   score.className = 'num';
   score.textContent = p.points.toLocaleString(t.locale);
@@ -428,10 +430,10 @@ function draw(v: AdminView): void {
   document.body.classList.toggle('still', !v.config.motion);
   paint(v.config.theme, v.config.panel);
   if (inSettings()) drawSettings(v);
-  const { players, tv, qrShown, ...rest } = v;
+  const { players, tv, qrShown, check, ...rest } = v;
   const key = JSON.stringify(v.phase === 'lobby'
     ? [v.config, v.quizzes, v.rounds]
-    : [{ ...rest, clock: 0, auto: 0, addresses: 0 }, tv, players.map((p) => [p.name, p.answer, p.rank])]);
+    : [{ ...rest, check: !!check, clock: 0, auto: 0, addresses: 0 }, tv, players.map((p) => [p.name, p.answer, p.rank])]);
   if (key !== stageKey) {
     const focus = document.activeElement?.id;
     const step = `${v.phase}|${v.place?.total}|${v.question?.id}`;
@@ -452,6 +454,8 @@ function draw(v: AdminView): void {
   const why = t.admin.why;
   block($<HTMLButtonElement>('showResults'), v.results || !v.noResults ? '' : v.phase === 'lobby' ? why.resultsLobby : v.phase === 'final' ? why.resultsFinal : v.noResults === 'asking' ? why.resultsAsking : why.resultsEarly);
   $('showResults').textContent = v.results ? t.admin.hideResults : t.admin.showResults;
+  block($<HTMLButtonElement>('check'), v.noCheck ? why.check[v.noCheck] : '');
+  $('check').textContent = check ? t.admin.stopCheck : t.admin.check;
   $('tvState').textContent = v.tv.blocked ? t.admin.tvMuted : '';
   drawFar?.();
   $('tvState').className = v.tv.blocked ? 'alarm' : '';
@@ -460,7 +464,7 @@ function draw(v: AdminView): void {
   drawPlayers(v);
   const asked = v.question && v.tie ? v.tie.names.length : players.length;
   const done = players.filter((p) => p.answer !== undefined).length;
-  $('answered').textContent = v.question ? t.admin.answered(done, asked) : players.length ? t.players(players.length) : '';
+  $('answered').textContent = check ? t.tv.readyCount(check.ready, check.of) : v.question ? t.admin.answered(done, asked) : players.length ? t.players(players.length) : '';
 
   const canStart = players.length > 0 && v.rounds.some((r) => r.chosen);
   $('next').textContent = nextLabel(v);
@@ -468,10 +472,10 @@ function draw(v: AdminView): void {
   block($<HTMLButtonElement>('next'), missing);
   const idle = v.phase === 'lobby' || v.phase === 'final';
   $('back').hidden = $('finish').hidden = idle;
-  $('skip').hidden = !v.canSkip || v.results;
+  $('skip').hidden = !v.canSkip || v.results || !!check?.over;
   block($<HTMLButtonElement>('back'), idle || v.canBack ? '' : whyNoBack(v));
-  $('skipAnswers').hidden = !v.skipTo || v.results;
-  $('hint').textContent = v.results ? t.admin.resultsOn : v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
+  $('skipAnswers').hidden = !v.skipTo || v.results || !!check;
+  $('hint').textContent = check ? t.admin.checking : v.results ? t.admin.resultsOn : v.phase === 'locked' ? t.admin.locked : v.phase === 'preview' ? t.admin.onlyQuestion
     : missing;
   $('hint').hidden = !$('hint').textContent;
 }
@@ -541,6 +545,7 @@ $('finish').append(icon('stop'), t.admin.finish);
 $('finish').onclick = () => void finish();
 $('pause').onclick = () => void send({ t: 'pause' }, $('pause'), (view?.clock ?? view?.auto)?.left === undefined ? t.admin.clockStopped : t.admin.clockRunning);
 $('showResults').onclick = () => void send({ t: 'results', on: !view?.results }, $('showResults'));
+$('check').onclick = () => void send({ t: 'check', on: !view?.check }, $('check'));
 $('showQr').onclick = () => void send({ t: 'qr', on: !view?.qrShown }, $('showQr'));
 $('more').onclick = () => void send({ t: 'extend', seconds: 10 }, $('more'), t.admin.added);
 /** Redraws the open dialog about another device. */

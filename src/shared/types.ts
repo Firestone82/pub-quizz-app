@@ -34,6 +34,8 @@ export interface Rules {
   reveal: 'end' | 'round' | 'now';
   /** Seconds after which a waiting answer shows by itself, -1 = at once, 0 = when the quizmaster goes on. */
   auto: number;
+  /** Every round waits until the players confirm on their phones that they are ready. */
+  readyCheck: boolean;
   /** Seconds counted down before every question opens, 0 = it opens at once. */
   ready: number;
   /** The question is shown before its options: seconds until they follow, -1 = when the quizmaster goes on, 0 = both at once. */
@@ -119,6 +121,9 @@ export interface Place {
 /** Countdown to the current question or of it: when it opens or closes (server time) and how long it runs in total. */
 export interface Clock { end: number; span: number; /** Milliseconds left while the countdown is paused. */ left?: number }
 
+/** Players are confirming that they are ready. */
+export interface Check { ready: number; of: number }
+
 export interface AdminPlayer {
   id: string;
   name: string;
@@ -126,6 +131,8 @@ export interface AdminPlayer {
   /** Round trip in milliseconds, null until measured. */
   ping: number | null;
   answer?: number;
+  /** Whether the player has confirmed to be ready, only while everybody is asked to. */
+  ready?: boolean;
   points: number;
   rank: number;
 }
@@ -167,6 +174,10 @@ export interface AdminView {
   results: boolean;
   /** Why the results so far cannot be shown now: nobody has any points everybody knows, or a question is on. */
   noResults?: 'early' | 'asking';
+  /** `over`: the question to the players covers what was on the screens, and the game waits. */
+  check?: Check & { over: boolean };
+  /** Why the players cannot be asked whether they are ready. */
+  noCheck?: 'lobby' | 'tie' | 'final';
   /** There is a question on the screens that can be taken out of the game. */
   canWithdraw: boolean;
   /** A walkthrough of the answers follows after the last question. */
@@ -190,7 +201,8 @@ export interface AdminView {
 }
 
 export interface TvView {
-  phase: Phase;
+  /** `check`: the players are asked whether they are ready, and nothing else is on. */
+  phase: Phase | 'check';
   title: string;
   /** Summary of the rules, shown while people are joining. */
   settings: Settings;
@@ -199,7 +211,8 @@ export interface TvView {
   place?: Place;
   answered: number;
   answering: number;
-  /** Names of the last players without an answer, once most of the others have one. */
+  check?: Check;
+  /** Names of the last players without an answer or not ready yet, once most of the others are done. */
   waiting?: string[];
   question?: {
     /** Points for the correct answer, only when the game scores by question. */
@@ -242,7 +255,7 @@ export interface Sound { playing: boolean; start: number; seq: number; volume: n
 export interface PhoneView {
   /** Id of the question on screen; answers send it back. */
   key?: string;
-  phase: Phase;
+  phase: Phase | 'check';
   name: string;
   players: number;
   place?: Place;
@@ -255,6 +268,8 @@ export interface PhoneView {
     correct?: number;
     explain?: string;
   };
+  /** Whether this player has confirmed to be ready, only while everybody is asked to. */
+  ready?: boolean;
   mine?: number;
   open?: boolean;
   canChange?: boolean;
@@ -288,7 +303,8 @@ export type ToPhone =
 export type FromPhone =
   | { t: 'hello'; id: string; name: string; takeOver?: boolean }
   | { t: 'pong'; at: number }
-  | { t: 'answer'; key: string; i: number };
+  | { t: 'answer'; key: string; i: number }
+  | { t: 'ready' };
 
 export type ToTv =
   | { t: 'view'; view: TvView; now: number }
@@ -331,6 +347,8 @@ export type AdminCommand =
   | { t: 'addRounds'; ids: string[] }
   /** Shows the results so far on the presentation, or hides them and lets the game go on. */
   | { t: 'results'; on: boolean }
+  /** Asks the players whether they are ready, or stops asking. */
+  | { t: 'check'; on: boolean }
   | { t: 'newGame' }
   | { t: 'remove'; ids: string[] }
   | { t: 'rename'; id: string; name: string }

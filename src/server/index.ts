@@ -235,6 +235,10 @@ function onPhone(sock: WebSocket): void {
       const ms = Date.now() - Number(m.at);
       if (ms >= 0 && ms < 60_000) phone.ping = ms;
     }
+    if (m.t === 'ready' && engine.confirmReady(game, id)) {
+      tick();
+      changed();
+    }
     if (m.t === 'answer' && engine.answer(game, id, String(m.key), m.i, Date.now())) {
       tick();
       changed();
@@ -246,8 +250,8 @@ function onPhone(sock: WebSocket): void {
 let movedAt = 0;
 function tick(): boolean {
   if (!engine.tick(game, online, Date.now())) return false;
-  // Otherwise it has only started waiting for the answer.
-  if (!game.auto) movedAt = Date.now();
+  // Otherwise it has only started waiting for the answer, or everybody has just got ready.
+  if (!game.auto && !game.check) movedAt = Date.now();
   return true;
 }
 const late = (): boolean => Date.now() - movedAt < 500;
@@ -339,9 +343,10 @@ function obey(m: AdminCommand): boolean {
       return true;
     case 'next': case 'back': {
       if (m.t === 'next' && late()) return true;
-      const before = JSON.stringify([game.phase, game.index, game.review, game.tie, game.results]);
+      const at = (): string => JSON.stringify([game.phase, game.index, game.review, game.tie, game.results, !game.check]);
+      const before = at();
       step(m.t);
-      return JSON.stringify([game.phase, game.index, game.review, game.tie, game.results]) !== before;
+      return at() !== before;
     }
     default:
   }
@@ -358,6 +363,7 @@ function obey(m: AdminCommand): boolean {
       case 'tiebreak': return engine.startTie(game, quiz(), now);
       case 'addRounds': return Array.isArray(m.ids) && engine.addRounds(game, quiz(), m.ids.map(String));
       case 'results': return engine.showResults(game, m.on === true, now);
+      case 'check': return engine.askReady(game, m.on === true, now);
       case 'newGame': qrUntil = 0; game = engine.newGame(game.players, game.settings); return true;
       case 'rename': return engine.renamePlayer(game, String(m.id), cleanName(m.name), online);
       case 'remove': {

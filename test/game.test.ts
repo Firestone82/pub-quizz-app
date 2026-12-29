@@ -14,7 +14,7 @@ const quiz: Quiz = {
     { id: 'rx', title: 'Extra', kind: 'extra', questions: [q('x1', 1)] },
   ],
 };
-const settings: Settings = { reveal: 'end', auto: 0, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '', roundIds: ['r1', 'r2'] };
+const settings: Settings = { reveal: 'end', auto: 0, readyCheck: false, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '', roundIds: ['r1', 'r2'] };
 const look = { qr: true, motion: true, lang: 'en', theme: 'forest', mode: 'dark' } as const;
 const all = (): boolean => true;
 const none = (): boolean => false;
@@ -456,14 +456,14 @@ test('rules that cannot matter any more are reported as frozen', () => {
   while (game.index + 1 < game.items.length) step(game);
   step(game);
   assert.equal(game.phase, 'question');
-  assert.equal(list(), 'shuffle');
+  assert.equal(list(), 'shuffle,readyCheck');
   step(game);
-  assert.equal(list(), 'timed,limit,change,shuffle');
+  assert.equal(list(), 'timed,limit,change,shuffle,readyCheck');
   step(game);
   assert.equal(game.phase, 'reviewIntro');
-  assert.equal(list(), 'timed,limit,change,shuffle,reveal');
+  assert.equal(list(), 'timed,limit,change,shuffle,readyCheck,reveal');
   finish(game);
-  assert.equal(list(), 'timed,limit,change,shuffle,reveal,auto,standings,board,ready,lead');
+  assert.equal(list(), 'timed,limit,change,shuffle,readyCheck,reveal,auto,standings,board,ready,lead');
   assert.deepEqual(g.frozen(g.newGame()), []);
 });
 
@@ -1104,4 +1104,109 @@ test('a question shows its points when the game scores by question', () => {
     return [g.tvView(game, quiz, settings, all, look).question?.worth, g.phoneView(game, 'Ann').place?.worth];
   };
   assert.deepEqual([worth('question'), worth('correct')], [[1, 1], [undefined, undefined]]);
+});
+
+test('a round waits until everybody is ready, or until the quizmaster goes on', () => {
+  const game = begin({ readyCheck: true });
+  assert.equal(game.phase, 'round');
+  assert.equal(g.phoneView(game, 'Ann').ready, false);
+  assert.ok(g.confirmReady(game, 'Ann'));
+  assert.equal(g.confirmReady(game, 'Ann'), false, 'once is enough');
+  assert.equal(g.confirmReady(game, 'stranger'), false);
+  assert.equal(g.phoneView(game, 'Ann').ready, true);
+  assert.equal(g.tick(game, all, 1000), false, 'Bob is not ready');
+  const tv = g.tvView(game, quiz, settings, all, { ...look, waiting: true });
+  assert.deepEqual([tv.phase, tv.check, tv.waiting], ['round', { ready: 1, of: 2 }, ['Bob']]);
+  assert.deepEqual(view(game).players.map((p) => p.ready), [true, false]);
+  g.confirmReady(game, 'Bob');
+  assert.ok(g.tick(game, all, 2000));
+  assert.equal(game.phase, 'round', 'everybody sees for a while that all are ready');
+  assert.equal(g.tick(game, all, 3000), false);
+  assert.ok(g.tick(game, all, 3200));
+  assert.deepEqual([game.phase, game.check, game.openedAt], ['question', null, 3200]);
+  step(game, 2);
+  assert.deepEqual([game.phase, view(game).check], ['round', { ready: 0, of: 2, over: false }], 'the next round asks again');
+  step(game);
+  assert.equal(game.phase, 'question', 'the quizmaster does not have to wait');
+  assert.equal(g.phoneView(game, 'Ann').ready, undefined);
+});
+
+test('a player who joins or leaves changes whom the ready check waits for', () => {
+  const game = begin({ readyCheck: true });
+  g.confirmReady(game, 'Ann');
+  g.confirmReady(game, 'Bob');
+  g.tick(game, all, 0);
+  g.join(game, 'Cid', 'Cid', none);
+  assert.ok(g.tick(game, all, 5000));
+  assert.equal(game.phase, 'round', 'Cid is not ready');
+  assert.ok('player' in g.join(game, 'Ann2', 'Ann', none), 'Ann on another phone');
+  assert.equal(g.phoneView(game, 'Ann2').ready, true);
+  g.removePlayer(game, 'Cid');
+  g.tick(game, all, 6000);
+  g.tick(game, all, 7200);
+  assert.equal(game.phase, 'question');
+});
+
+test('the ready check can interrupt a question, which then goes on with the time it had', () => {
+  const game = begin({ timed: true, limit: 10, scoring: 'speed' });
+  assert.ok(g.askReady(g.newGame(), true, 0) === false, 'not before the game');
+  step(game, 1, 0);
+  assert.ok(g.askReady(game, true, 4000));
+  assert.equal(g.answer(game, 'Ann', 'q1', 0, 4500), false);
+  assert.equal(g.tick(game, all, 60_000), false, 'the time stands still');
+  assert.equal(g.pause(game, 60_000), false);
+  assert.equal(g.withdraw(game, quiz, 60_000), false);
+  const phone = g.phoneView(game, 'Ann');
+  assert.deepEqual([phone.phase, phone.ready, phone.question, phone.key], ['check', false, undefined, undefined]);
+  const tv = g.tvView(game, quiz, settings, all, look);
+  assert.deepEqual([tv.phase, tv.question, tv.clock], ['check', undefined, undefined]);
+  assert.equal(g.onStage(game), null, 'the clip stops');
+  for (const id of ['Ann', 'Bob']) g.confirmReady(game, id);
+  g.tick(game, all, 62_800);
+  g.tick(game, all, 64_000);
+  assert.deepEqual([game.phase, game.check, g.deadline(game)], ['question', null, 70_000]);
+  // Taking an accidental check back leaves a countdown paused before it as it was.
+  g.pause(game, 65_000);
+  g.askReady(game, true, 66_000);
+  assert.ok(g.canBack(game));
+  g.back(game, 67_000);
+  assert.deepEqual([game.check, game.pausedAt], [null, 65_000]);
+  g.askReady(game, true, 68_000);
+  step(game, 1, 69_000);
+  assert.deepEqual([game.phase, game.pausedAt, g.deadline(game)], ['question', null, 74_000]);
+});
+
+test('rules changed during the ready check do not start the time', () => {
+  const game = begin({ ready: 5 });
+  step(game, 1, 0);
+  g.askReady(game, true, 1000);
+  g.setRules(game, { ...game.settings, ready: 0, lead: 5 }, 2000);
+  assert.deepEqual([game.phase, g.deadline(game)], ['preview', undefined]);
+  g.askReady(game, false, 10_000);
+  assert.equal(g.deadline(game), 15_000);
+});
+
+test('after a break the ready check hides the results and goes on, without asking twice', () => {
+  const game = begin({ readyCheck: true, reveal: 'now', board: 'full' });
+  step(game, 6);
+  assert.equal(game.phase, 'score');
+  assert.ok(g.showResults(game, true, 0));
+  assert.ok(g.askReady(game, true, 0));
+  assert.equal(g.tvView(game, quiz, settings, all, look).phase, 'check');
+  g.askReady(game, false, 0);
+  assert.equal(g.tvView(game, quiz, settings, all, look).results, true, 'back to the results');
+  g.askReady(game, true, 0);
+  for (const id of ['Ann', 'Bob']) g.confirmReady(game, id);
+  g.tick(game, all, 0);
+  g.tick(game, all, 2000);
+  assert.deepEqual([game.phase, game.results, game.check], ['round', false, null]);
+});
+
+test('switching the ready check applies to the round on the screens', () => {
+  const game = begin();
+  assert.equal(game.check, null);
+  g.setRules(game, { ...game.settings, readyCheck: true }, 0);
+  assert.ok(game.check);
+  g.setRules(game, { ...game.settings, readyCheck: false }, 0);
+  assert.equal(game.check, null);
 });
