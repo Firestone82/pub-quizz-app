@@ -227,14 +227,19 @@ function placeLine(v: PhoneView): Node | false {
   return !!v.place && h('p', { class: 'place' }, h('span', {}, v.place.round), h('span', {}, t.phone.questionOf(v.place.no, v.place.of)));
 }
 
-/** Confirms that the player is ready. Its place and size stay the same afterwards. */
+/** When the ready button was last tapped. A double tap must not take the confirmation back at once. */
+let readyAt = 0;
+/** Confirms that the player is ready, and takes it back. Its place and size stay the same. */
 function readyButton(v: PhoneView): Node | false {
   if (v.ready === undefined) return false;
-  const button = h('button', {
-    type: 'button', class: `go ready${v.ready ? ' done' : ''}`, id: 'imReady', disabled: v.ready,
-    onclick: () => { button.disabled = true; send({ t: 'ready' }); },
-  }, ...(v.ready ? [icon('check'), t.phone.othersReady] : [t.phone.imReady]));
-  return button;
+  return h('button', {
+    type: 'button', class: `go ready${v.ready ? ' done' : ''}`, id: 'imReady',
+    onclick: () => {
+      if (Date.now() - readyAt < 600) return;
+      readyAt = Date.now();
+      send({ t: 'ready', on: !v.ready });
+    },
+  }, ...(v.ready ? [h('span', {}, icon('check'), t.phone.othersReady), h('small', {}, t.phone.undoReady)] : [t.phone.imReady]));
 }
 
 /** A picture for a moment with nothing to read or to pick. */

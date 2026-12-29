@@ -308,7 +308,8 @@ export type FromPhone =
   | { t: 'hello'; id: string; name: string; takeOver?: boolean }
   | { t: 'pong'; at: number }
   | { t: 'answer'; key: string; i: number }
-  | { t: 'ready' };
+  /** Confirms that the player is ready, or takes it back. */
+  | { t: 'ready'; on: boolean };
 
 export type ToTv =
   | { t: 'view'; view: TvView; now: number }
