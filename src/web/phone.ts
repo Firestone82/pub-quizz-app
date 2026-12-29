@@ -245,6 +245,20 @@ function readyButton(v: PhoneView): Node | false {
 /** A picture for a moment with nothing to read or to pick. */
 const cheers = (): Node => $<HTMLTemplateElement>('cheers').content.cloneNode(true);
 
+/** Something to do before the game: the glasses clink here and the player's name jumps on the presentation. */
+function cheersButton(): Node {
+  const button = h('button', {
+    type: 'button', class: 'clinker',
+    onclick: () => {
+      send({ t: 'cheers' });
+      button.classList.remove('clink');
+      void button.offsetWidth; // starts the animation again
+      button.classList.add('clink');
+    },
+  }, cheers(), h('span', {}, t.phone.cheers));
+  return button;
+}
+
 /** The number is filled in by showPoints(), which also lets it run to the new total. */
 const tally = (): Node => h('div', { class: 'tally' }, h('span', {}, t.phone.total), h('b', { id: 'total' }));
 
@@ -283,12 +297,11 @@ const mid = (...children: (Node | false)[]): Node[] => [h('div', { class: 'mid' 
 
 function screen(v: PhoneView): Node[] {
   switch (v.phase) {
-    case 'lobby': return mid(
-      h('h1', {}, t.phone.inGame(v.name)),
-      h('p', {}, t.phone.lobby(v.players)),
-      h('p', {}, t.phone.sleep),
-      h('button', { type: 'button', class: 'link', onclick: () => leave('') }, t.phone.rename),
-    );
+    case 'lobby': return [
+      h('div', { class: 'ticket' }, h('p', {}, t.phone.inGame), h('h1', {}, v.name),
+        h('button', { type: 'button', 'aria-label': t.phone.rename, onclick: () => leave('') }, icon('pencil'))),
+      cheersButton(),
+      h('p', { class: 'soon' }, t.phone.lobby)];
     case 'round': return [h('div', { class: 'mid center' },
       h('p', {}, t.phone.roundOf(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)),
       h('div', { class: 'badge', 'aria-hidden': 'true' }, v.place?.roundNo),
@@ -329,7 +342,7 @@ let drawnKey = '';
 let drawnShown = false;
 let drawnEarly = false;
 function draw(): void {
-  $('who').textContent = joining ? t.quiz : name;
+  $('who').textContent = joining ? t.quiz : view?.title || name;
   if (joining) { document.body.classList.remove('off'); $('line').hidden = true; }
   if (joining || !view) $('state').textContent = joining ? '' : t.phone.connecting;
   else if (view.points === undefined) $('state').textContent = t.phone.connected;
