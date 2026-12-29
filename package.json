@@ -14,6 +14,7 @@
     "app": "npm run build && node scripts/app.mjs",
     "test-app": "node scripts/app-test.mjs",
     "check-quiz": "node scripts/check-quiz.mjs",
+    "language": "node scripts/language.mjs",
     "typecheck": "tsc -p src/server && tsc -p src/web",
     "test": "node scripts/build.mjs --test && node --test build/test/game.test.cjs build/test/store.test.cjs build/test/i18n.test.cjs build/test/results.test.cjs"
   },

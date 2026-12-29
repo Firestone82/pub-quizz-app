@@ -17,6 +17,6 @@ A quiz needs no change in the code and no build.
 Read [docs/development.md](docs/development.md). In short:
 
 - Run `npm run typecheck` and `npm test`, then `npm run build`. The build in `dist/` is not in git.
-- Texts belong to `src/shared/i18n/`, in every language, never directly into the code.
+- Texts belong to `src/shared/i18n/`, in every language, never directly into the code. `npm run language` shows what is not translated.
 - A phone or the presentation must never receive the correct answer before it is revealed. Tests guard this.
 - Try things on a copy of the data and another port, a real game may be running: set `QUIZ_DATA` to the copy and `NO_OPEN=1`, then run `node dist/quiz.cjs 3700`.
