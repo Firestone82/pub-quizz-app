@@ -87,9 +87,12 @@ legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
 /* The same space above and below as the choice next to it. */
 .with select { flex: none; width: auto; margin-block: 5px; }
 .check small { display: block; color: var(--soft); font-size: 15px; }
-.rules { gap: 26px 40px; }
-.rules legend { margin-bottom: 6px; font-size: 18px; }
+.rules { gap: 34px 40px; }
+/* A group has a line under its name, so that it holds together with everything below. */
+.rules legend { width: 100%; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 20px; }
 .line + .line { margin-top: 4px; }
+/* Between a choice of one and the switch below it. */
+[data-rule=reveal] + .line, [data-rule=scoring] + .line { margin-top: 12px; }
 /* Says why a control is switched off. */
 [data-tip], [data-tip] input:disabled { cursor: help; }
 [data-tip]:disabled { pointer-events: none; }
