@@ -41,7 +41,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Players:** click a name to change it, `Enter` or a click elsewhere keeps it and `Esc` does not. The bin removes one player, **Remove all** everybody.
 - **Waiting for the start:** before the game every phone shows the player's own name, with a pencil to change it. **Cheers!** clinks the glasses, and the player's name jumps on the presentation.
 - **Passing the game on:** before the game every phone has the QR code too, under the icon at the top. During the game it is there only when **Settings** keep the code on the presentation all the time. A player shows it to the next ones and they can do the same, so nobody has to queue at the screen. The code closes by itself when the next question comes.
-- **Results on the phones:** every phone shows the player's place and points, and who is just ahead and just behind.
+- **Results on the phones:** every phone shows the player's place and points, and five places of the ranking with the player among them.
 - **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
 - **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
 

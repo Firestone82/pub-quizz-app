@@ -40,7 +40,7 @@ npm start
 2. Click **Open presentation** and choose **On this computer**, then move that window to the TV or projector. If the TV has its own notebook, choose **On another device** and open the address there.
 3. Players scan the QR code and enter a name. Every phone can show the code to the next players before the game starts.
 4. Click **Start game**, then go on with the big button, `→` or a slide clicker. **Show results** puts the results so far on the presentation for a break. **Ready check** waits until every player has confirmed on the phone, for example after it.
-5. At the end every phone shows its place and who is just ahead and just behind. If there is time left, go on with extra rounds and the points carry over.
+5. At the end every phone shows its place and the players around it. If there is time left, go on with extra rounds and the points carry over.
 
 ### Quizzes to start with
 

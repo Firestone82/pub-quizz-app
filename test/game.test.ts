@@ -859,9 +859,9 @@ test('the results on a phone show who is just ahead and just behind', () => {
   assert.equal(g.phoneView(game, 'Ann').near, undefined, 'not before the end');
   finish(game);
   const near = (n: string): string | undefined => g.phoneView(game, n).near?.map((r) => `${r.rank} ${r.name} ${r.points}${r.me ? ' me' : ''}`).join(', ');
-  assert.equal(near('Ann'), '1 Ann 3 me, 2 Bob 2');
-  assert.equal(near('Cid'), '2 Bob 2, 3 Cid 1 me, 4 Dan 0');
-  assert.equal(near('Dan'), '3 Cid 1, 4 Dan 0 me');
+  assert.equal(near('Ann'), '1 Ann 3 me, 2 Bob 2, 3 Cid 1, 4 Dan 0');
+  assert.equal(near('Cid'), '1 Ann 3, 2 Bob 2, 3 Cid 1 me, 4 Dan 0');
+  assert.equal(near('Dan'), '1 Ann 3, 2 Bob 2, 3 Cid 1, 4 Dan 0 me');
   assert.ok(g.phoneView(game, 'Bob').near?.every((r) => !('id' in r)), 'an id would let one play for another');
 });
 
@@ -1246,4 +1246,12 @@ test('a player can take back being ready while the game still waits', () => {
   g.tick(game, all, 7200);
   assert.equal(game.phase, 'question');
   assert.equal(g.setReady(game, 'Ann', false), false, 'too late');
+});
+
+test('the final ranking on a phone has five places with the player among them', () => {
+  const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const game = begin({}, names);
+  finish(game);
+  const near = (n: string): string | undefined => g.phoneView(game, n).near?.map((r) => (r.me ? `(${r.name})` : r.name)).join('');
+  assert.deepEqual(names.map(near), ['(A)BCDE', 'A(B)CDE', 'AB(C)DE', 'BC(D)EF', 'CD(E)FG', 'DE(F)GH', 'DEF(G)H', 'DEFG(H)']);
 });

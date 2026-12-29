@@ -1069,6 +1069,9 @@ export function onStage(g: Game): { q: Question; asking: boolean } | null {
   return s && { q: s.item.q, asking: ['preview', 'question'].includes(g.phase) || (g.phase === 'tiebreak' && !s.shown) };
 }
 
+/** Places of the final ranking on a phone. The player is in the middle, except near the top and the bottom. */
+const NEAR = 5;
+
 /** Everything one phone may know. The correct answer must never get here early. */
 export function phoneView(g: Game, playerId: string, title = ''): PhoneView {
   const s = stage(g);
@@ -1114,7 +1117,7 @@ export function phoneView(g: Game, playerId: string, title = ''): PhoneView {
     const at = rows.findIndex((r) => r.id === playerId);
     const row = rows[at];
     // Without the ids, which are what a phone proves itself with.
-    if (row && rows.length > 1) view.near = rows.slice(Math.max(0, at - 1), at + 2).map((r) => ({ name: r.name, points: r.points, rank: r.rank, ...(r === row && { me: true }) }));
+    if (row && rows.length > 1) view.near = rows.slice(Math.max(0, Math.min(at - 2, rows.length - NEAR))).slice(0, NEAR).map((r) => ({ name: r.name, points: r.points, rank: r.rank, ...(r === row && { me: true }) }));
     view.rank = row?.rank;
     view.maxPoints = maxPoints(g);
   }
