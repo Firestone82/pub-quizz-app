@@ -25,6 +25,7 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 ![Game page](images/control.jpg)
 
 - **Choosing a quiz:** before the game, pick one from the list or click **Load from a file** to add an exported quiz. **Select all** and **Deselect all** switch its rounds at once. The arrow next to a round unfolds its questions with their correct answers.
+- **Many players:** when their names no longer fit on the presentation in a readable size, they roll through it. A new name is shown as soon as it joins.
 - **Keyboard:** `→`, `Space` or `Page Down` goes on, `←` or `Page Up` goes back. Slide clickers work too, also with the presentation in front.
 - **Time:** the countdown can be paused or extended by 10 seconds.
 - **QR code:** hidden during the game. **Show QR code** brings it up for 30 seconds so that latecomers can join. **Settings** can make the button a switch, or keep the code on screen all the time.
