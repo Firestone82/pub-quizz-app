@@ -94,7 +94,7 @@ Changes save themselves. Drag rounds and questions to reorder them. Questions ar
 ## Phones cannot connect
 
 - The laptop and the phones have to be on the same Wi-Fi. Guest networks often keep devices apart.
-- When Windows asks about the firewall, allow Node.js to use the network.
+- When Windows asks about the firewall, allow QuizApp (or Node.js) to use the network.
 - If the laptop has more networks, pick the right address in the settings.
 - Run the game directly in Windows, not in WSL.
 - `node scripts/wifi-test.cjs` tests the connection before the event.

@@ -1,6 +1,6 @@
 # QuizApp
 
-[![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Windows and Linux](https://img.shields.io/badge/app-Windows%20%7C%20Linux-5FA04E)](#run)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](docs/development.md)
 [![No install, no internet](https://img.shields.io/badge/runs-offline-0b3a28)](#run)
 [![Languages: English, Czech](https://img.shields.io/badge/languages-English%20%7C%20Czech-ffc83d)](docs/development.md#adding-a-language)
@@ -12,11 +12,15 @@ A pub quiz that runs on one laptop. Players join from their phones over local Wi
 
 ## Run
 
-You need [Node.js](https://nodejs.org/) 18 or newer.
+Download the app from [Releases](https://github.com/Firestone82/pub-quizz-app/releases). There is nothing to install.
 
-**To play**, download the zip from [Releases](https://github.com/Firestone82/pub-quizz-app/releases), unzip it and double-click `start.cmd`, or run `node dist/quiz.cjs` in its folder. There is nothing to install.
+- **Windows:** unzip the whole `windows.zip` and double-click `QuizApp.exe`. The app is not signed, so Windows may warn about it: click **More info**, then **Run anyway**.
+- **Linux:** unpack `linux.tar.gz` and run `./QuizApp` in a terminal.
+- **Anything else**, such as a Mac: `node.zip` needs [Node.js](https://nodejs.org/) 18 or newer. Run `node dist/quiz.cjs` in its folder.
 
-**From the source:**
+The game opens in your browser and runs until you close its window. Quizzes, settings and results are in the `data` folder next to the app. To move to a newer version, copy that folder over the new one.
+
+**From the source** you need [Node.js](https://nodejs.org/) 18 or newer:
 
 ```
 git clone https://github.com/Firestone82/pub-quizz-app.git
