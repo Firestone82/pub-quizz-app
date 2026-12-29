@@ -38,22 +38,22 @@ jobs:
           mkdir packed
           cd dist/app
           # A tar keeps the permission to run the program.
-          if [ '${{ matrix.name }}' = windows ]; then 7z a -bd ../../packed/windows.zip QuizApp; else tar -czf ../../packed/linux.tar.gz QuizApp; fi
-      - uses: actions/upload-artifact@v4
+          if [ '${{ matrix.name }}' = windows ]; then 7z a -bd ../../packed/QuizApp-windows.zip QuizApp; else tar -czf ../../packed/QuizApp-linux.tar.gz QuizApp; fi
+      # As it is, GitHub would put it into one more zip otherwise. The artifact is named after the file.
+      - uses: actions/upload-artifact@v7
         with:
-          name: QuizApp-${{ matrix.name }}
           path: packed/*
-          compression-level: 0
+          archive: false
           retention-days: 14
 
+  # A pull request goes all the way up to publishing, so a tag does not run anything for the first time.
   release:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: app
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'try' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: packed
           merge-multiple: true
@@ -73,9 +73,14 @@ jobs:
           git archive HEAD start.cmd data docs/usage.md docs/images | tar -x -C QuizApp
           cp -r dist QuizApp/
           zip -r "QuizApp-$TAG-node.zip" QuizApp
-          mv packed/windows.zip "QuizApp-$TAG-windows.zip"
-          mv packed/linux.tar.gz "QuizApp-$TAG-linux.tar.gz"
+          mv packed/QuizApp-windows.zip "QuizApp-$TAG-windows.zip"
+          mv packed/QuizApp-linux.tar.gz "QuizApp-$TAG-linux.tar.gz"
+          # The program has to be right inside, not in another archive.
+          unzip -l "QuizApp-$TAG-windows.zip" QuizApp/QuizApp.exe
+          tar -tvf "QuizApp-$TAG-linux.tar.gz" QuizApp/QuizApp
+          unzip -l "QuizApp-$TAG-node.zip" QuizApp/dist/quiz.cjs
       - name: Publish
+        if: github.ref_type == 'tag'
         run: |
           cat > notes.md <<'EOF'
           | Download | For | Start |
