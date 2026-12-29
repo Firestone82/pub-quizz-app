@@ -60,4 +60,5 @@ const root = path.dirname(process.execPath);
 const licence = [path.join(root, 'LICENSE'), path.join(root, '..', 'LICENSE')].find((f) => existsSync(f));
 if (!licence) throw new Error(`The licence of Node.js is not next to ${process.execPath}.`);
 await copyFile(licence, path.join(out, 'LICENSE-node.txt'));
+await copyFile('LICENSE', path.join(out, 'LICENSE.txt'));
 console.log(program);
