@@ -259,7 +259,8 @@ export interface PhoneView {
   key?: string;
   phase: Phase | 'check';
   name: string;
-  players: number;
+  /** The name of the quiz, only before the game starts. */
+  title?: string;
   place?: Place;
   question?: {
     text: string;
@@ -309,12 +310,16 @@ export type FromPhone =
   | { t: 'pong'; at: number }
   | { t: 'answer'; key: string; i: number }
   /** Confirms that the player is ready, or takes it back. */
-  | { t: 'ready'; on: boolean };
+  | { t: 'ready'; on: boolean }
+  /** The player clinks the glasses while waiting for the start. */
+  | { t: 'cheers' };
 
 export type ToTv =
   | { t: 'view'; view: TvView; now: number }
   | { t: 'sound'; sound: Sound }
   | { t: 'qr'; svg: string; url: string }
+  /** The name of a player who says cheers before the game. */
+  | { t: 'cheers'; name: string }
   | { t: 'ping' };
 
 export type FromTv =

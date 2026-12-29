@@ -31,6 +31,7 @@ function connect(): void {
       clock.set(view.clock, m.now);
     }
     if (m.t === 'sound') follow(m.sound);
+    if (m.t === 'cheers') cheer(m.name);
     if (m.t === 'qr') {
       // The markup comes from our own server, which draws it from the laptop's address.
       $('qr').innerHTML = m.svg;
@@ -260,6 +261,18 @@ function greet(v: TvView): void {
   document.querySelectorAll('.chips span').forEach((el) => el.classList.toggle('in', !known.has(el.textContent ?? '')));
   known = new Set(v.players.map((p) => p.name));
 }
+
+/** A player who clinks the glasses on the phone sees the own name jump here. */
+function cheer(name: string): void {
+  const el = [...document.querySelectorAll<HTMLElement>('.chips span')].find((e) => e.textContent === name);
+  if (!el) return;
+  el.classList.remove('in', 'cheer');
+  void el.offsetWidth; // starts the animation again
+  el.classList.add('cheer');
+  clearTimeout(cheering.get(name));
+  cheering.set(name, window.setTimeout(() => el.classList.remove('cheer'), 900));
+}
+const cheering = new Map<string, number>();
 
 /** Confetti for the winner. */
 function party(delay: number): void {

@@ -29,6 +29,16 @@ const view = (game: g.Game): ReturnType<typeof g.adminView> => g.adminView(game,
 const step = (game: g.Game, n = 1, now = 0): void => { for (let i = 0; i < n; i++) g.next(game, quiz, now); };
 const finish = (game: g.Game): void => { for (let i = 0; i < 99 && game.phase !== 'final'; i++) step(game); };
 
+test('a phone gets the name of the quiz before the game, and nobody else\'s name', () => {
+  const game = g.newGame();
+  for (const n of ['Ann', 'Bob']) g.join(game, n, n, none);
+  const phone = g.phoneView(game, 'Ann', 'T');
+  assert.equal(phone.title, 'T');
+  assert.ok(!JSON.stringify(phone).includes('Bob'));
+  assert.ok(g.start(game, quiz, settings));
+  assert.equal(g.phoneView(game, 'Ann', 'T').title, undefined);
+});
+
 test('plays through and reveals answers only in the final walkthrough', () => {
   const game = begin();
   assert.equal(game.items.length, 3, 'the unfinished question is skipped');

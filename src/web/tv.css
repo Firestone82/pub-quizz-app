@@ -53,6 +53,7 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); }
 .chips span { background: var(--moss); border-radius: 10px; padding: .25em .7em; font-weight: 700; font-size: calc(var(--u) * 2.3); overflow-wrap: anywhere; }
 .chips .away { opacity: .5; }
+.chips .cheer { background: var(--accent); color: var(--ink); transform-origin: left; animation: cheer .6s ease-out; }
 .title { display: grid; justify-items: center; text-align: center; gap: calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.6); }
 .title h1 { font-size: calc(var(--u) * 9.5); text-wrap: balance; overflow-wrap: anywhere; }
 .badge { width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--ink); font: 700 calc(var(--u) * 9)/1 "Barlow Condensed", sans-serif; }
@@ -124,6 +125,7 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 .fresh.board li { animation: rise .35s ease-out backwards; animation-delay: calc(var(--i) * .16s); }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes land { from { transform: scale(.8); } }
+@keyframes cheer { 25% { transform: translateY(-40%) scale(1.12); } 55% { transform: none; } 75% { transform: translateY(-14%); } }
 @keyframes overtake { from, 50% { background: var(--moss); } }
 @keyframes show { from { opacity: 0; } }
 @keyframes fill { from { background: color-mix(in srgb, var(--c1) 26%, transparent); } }

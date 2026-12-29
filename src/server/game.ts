@@ -1070,10 +1070,11 @@ export function onStage(g: Game): { q: Question; asking: boolean } | null {
 }
 
 /** Everything one phone may know. The correct answer must never get here early. */
-export function phoneView(g: Game, playerId: string): PhoneView {
+export function phoneView(g: Game, playerId: string, title = ''): PhoneView {
   const s = stage(g);
-  const view: PhoneView = { phase: g.phase, name: nameOf(g, playerId), players: g.players.length };
-  if (g.phase !== 'lobby') view.points = pointsOf(g, playerId, knownNow(g));
+  const view: PhoneView = { phase: g.phase, name: nameOf(g, playerId) };
+  if (g.phase === 'lobby') view.title = title;
+  else view.points = pointsOf(g, playerId, knownNow(g));
   if (g.check) view.ready = g.check.ready.includes(playerId);
   if (covered(g)) return { ...view, phase: 'check' };
   if (g.results) return { ...view, phase: 'score' };

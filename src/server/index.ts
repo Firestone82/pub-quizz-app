@@ -35,7 +35,7 @@ function fail(...reason: unknown[]): never {
 }
 process.on('uncaughtException', (e) => fail(e));
 
-interface Phone { sock: WebSocket; seen: number; sent: string; ping: number | null }
+interface Phone { sock: WebSocket; seen: number; sent: string; ping: number | null; cheered: number }
 interface Tv { sent: string; blocked: boolean; local: boolean; seen: number }
 
 const store = new Store(dataDir);
@@ -173,7 +173,7 @@ function broadcast(): void {
   }
   const lang = quizLang();
   for (const [id, phone] of phones) {
-    const view = JSON.stringify({ ...engine.phoneView(game, id), qr: store.config.qr === 'always' || game.phase === 'lobby', motion: store.config.motion, lang, theme: store.config.theme, mode: store.config.show });
+    const view = JSON.stringify({ ...engine.phoneView(game, id, quiz().title), qr: store.config.qr === 'always' || game.phase === 'lobby', motion: store.config.motion, lang, theme: store.config.theme, mode: store.config.show });
     if (phone.sent === view) continue;
     phone.sent = view;
     raw(phone.sock, `{"t":"view","now":${now},"view":${view}}`);
@@ -222,7 +222,7 @@ function onPhone(sock: WebSocket): void {
         phones.delete(seat);
         old?.sock.close(4000, 'replaced');
       }
-      phones.set(id, { sock, seen: Date.now(), sent: '', ping: null });
+      phones.set(id, { sock, seen: Date.now(), sent: '', ping: null, cheered: 0 });
       toPhone(sock, { t: 'ping', at: Date.now() });
       toPhone(sock, { t: 'qr', ...qr });
       changed();
@@ -234,6 +234,11 @@ function onPhone(sock: WebSocket): void {
     if (m.t === 'pong') {
       const ms = Date.now() - Number(m.at);
       if (ms >= 0 && ms < 60_000) phone.ping = ms;
+    }
+    if (m.t === 'cheers' && game.phase === 'lobby' && Date.now() - phone.cheered > 400) {
+      phone.cheered = Date.now();
+      const name = game.players.find((p) => p.id === id)?.name;
+      if (name) for (const tv of tvs.keys()) toTv(tv, { t: 'cheers', name });
     }
     if (m.t === 'ready' && engine.setReady(game, id, m.on === true)) {
       tick();
