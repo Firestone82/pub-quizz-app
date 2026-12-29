@@ -5,6 +5,7 @@
 [![No install, no internet](https://img.shields.io/badge/runs-offline-0b3a28)](#run)
 [![Languages: English, Czech](https://img.shields.io/badge/languages-English%20%7C%20Czech-ffc83d)](docs/development.md#adding-a-language)
 [![Quizzes by AI agents](https://img.shields.io/badge/quizzes-agent%20ready-6b2f8a)](AGENTS.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0b3a28)](LICENSE)
 
 A pub quiz that runs on one laptop. Players join from their phones over local Wi-Fi by scanning a QR code. Nothing to install on the phones, no internet needed.
 
@@ -101,3 +102,7 @@ npm start
 ```
 
 The code is TypeScript in `src/`. The build in `dist/` is not in git, pushing a tag such as `v1.0.0` publishes it as a release. Architecture, releases and adding a language: [docs/development.md](docs/development.md).
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it, also commercially.

@@ -73,7 +73,7 @@ jobs:
       - name: Pack
         run: |
           mkdir QuizApp
-          git archive HEAD start.cmd data docs/usage.md docs/images | tar -x -C QuizApp
+          git archive HEAD LICENSE start.cmd data docs/usage.md docs/images | tar -x -C QuizApp
           cp -r dist QuizApp/
           zip -r packed/QuizApp-node.zip QuizApp
           # The program has to be right inside, not in another archive.
