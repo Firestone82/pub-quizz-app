@@ -72,19 +72,33 @@ The bin moves the results to `data/deleted/`.
 
 Every quiz has its own defaults, edited in the editor. Changes made in **Settings** apply to the game and leave the quiz alone until you click **Save to quiz**.
 
+**Game settings** belong to the quiz and follow the order of a game:
+
 | Setting | Options |
 | --- | --- |
-| Points | One per correct answer, as many as the question has set in the editor, 500 to 1000 by speed, or 100 to 1000 by difficulty: the fewer players are right, the more they get |
-| Time per question | No limit, or answers lock after a set time |
+| **Before answering** | |
+| Wait until everybody is ready | Off, or every round waits until all players confirm on the phone to be ready |
 | Countdown before the question | Off, or 3 to 60 seconds. The question stays hidden until it ends; **Open now** skips the rest |
 | Countdown before the answers | Off, or the question shows first with empty boxes and the answers fill in on a click or after 3 to 60 seconds. The time for answering starts with the options |
-| Start of a round | At once, or once every player has confirmed on the phone to be ready |
-| Answers | Allow changing the answer, show the texts of the answers only on the presentation and just A, B, C on the phones, shuffle options, show answers automatically at once or after 2 to 30 seconds |
-| Correct answers | At the end, after every round, or right after every question |
-| Standings on the presentation | Off, or shown with the correct answers: in the right panel or on full screen. After a round and at the end always on full screen |
-| Language of the quiz | Language of the presentation and the phones |
+| **Answering** | |
+| Time limit | No limit, or answers lock after a set time |
+| Allow changing the answer | While the question is open |
+| Answer texts only on the presentation | The phones show just A, B, C |
+| Shuffle options | A random order, the same for everyone |
+| **When to show correct answers** | At the end, after every round, or right after every question |
+| Automatically show answers | Off, or at once or after 2 to 30 seconds |
+| **Points and standings** | One point per correct answer, as many as the question has set in the editor, 500 to 1000 by speed, or 100 to 1000 by difficulty: the fewer players are right, the more they get |
+| Show the standings | Off, or shown with the correct answers: in the right panel or on full screen. After a round and at the end always on full screen |
+| **Language of the quiz** | Language of the presentation and the phones |
 
-The **App** section has the language of the game page and the editor, the address the QR code leads to, six colour themes, each with its own accent, light or dark separately for the audience (presentation and phones) and for you (game page and editor), when the QR code is shown, whether the last players without an answer are named, animations and volume.
+**App settings** are the same for all quizzes:
+
+| Setting | Options |
+| --- | --- |
+| **Joining the game** | The address the QR code leads to, and when the code is on the presentation during the game |
+| **Appearance** | Six colour themes, each with its own accent, light or dark separately for the audience (presentation and phones) and for you (game page and editor), and animations |
+| **Questions on the presentation** | Whether the last players without an answer are named, and the volume of clips |
+| **Language of the app** | Language of the game page and the editor |
 
 ![The six colour themes, dark and light](images/themes.jpg)
 
