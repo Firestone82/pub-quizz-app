@@ -33,6 +33,7 @@ const LINES = {
   ready: { keys: ['ready'], say: (r) => (r.ready ? t.seconds(r.ready) : t.rules.say.off) },
   lead: { keys: ['lead'], say: (r) => (!r.lead ? t.rules.say.off : r.lead < 0 ? t.rules.leadClick : t.seconds(r.lead)) },
   change: { keys: ['change'], say: (r) => (r.change ? t.rules.say.allowed : t.rules.say.forbidden) },
+  letters: { keys: ['letters'], say: (r) => (r.letters ? t.rules.say.on : t.rules.say.off) },
   shuffle: { keys: ['shuffle'], say: (r) => (r.shuffle ? t.rules.say.on : t.rules.say.off) },
   reveal: { keys: ['reveal'], say: (r) => t.rules.say.reveal[r.reveal] },
   auto: { keys: ['auto'], say: (r) => t.rules.say.auto(r.auto) },
@@ -57,7 +58,7 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
   const radio = <K extends 'reveal' | 'scoring'>(key: K, value: Rules[K], text: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'radio', id: `${key}-${value}`, name: key, disabled: off(key), checked: r[key] === value, onchange: () => set({ [key]: value }) }),
     h('span', {}, text, h('small', {}, help)));
-  const check = (key: 'change' | 'shuffle' | 'readyCheck', text: string, help: string): Node => h('label', { class: 'check' },
+  const check = (key: 'change' | 'letters' | 'shuffle' | 'readyCheck', text: string, help: string): Node => h('label', { class: 'check' },
     h('input', { type: 'checkbox', id: `set-${key}`, disabled: off(key), checked: r[key], onchange: (e: Event) => set({ [key]: (e.target as HTMLInputElement).checked }) }),
     h('span', {}, text, h('small', {}, help)));
   const select = (id: string, label: string, disabled: boolean, values: [string, string][], now: string, use: (value: string) => void): Node =>
@@ -95,6 +96,7 @@ export function rulesForm(r: Rules, set: (patch: Partial<Rules>) => void, saved?
     h('fieldset', {}, h('legend', {}, t.rules.roundStart), line('readyCheck', check('readyCheck', t.rules.readyCheck, t.rules.readyCheckHelp))),
     h('fieldset', {}, h('legend', {}, t.rules.answers),
       line('change', check('change', t.rules.change, speed ? t.rules.changeSpeedHelp : t.rules.changeHelp)),
+      line('letters', check('letters', t.rules.letters, t.rules.lettersHelp)),
       line('shuffle', check('shuffle', t.rules.shuffle, t.rules.shuffleHelp)),
       line('auto', h('div', { class: 'with' },
         h('label', { class: 'check' },

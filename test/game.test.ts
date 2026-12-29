@@ -14,7 +14,7 @@ const quiz: Quiz = {
     { id: 'rx', title: 'Extra', kind: 'extra', questions: [q('x1', 1)] },
   ],
 };
-const settings: Settings = { reveal: 'end', auto: 0, readyCheck: false, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, shuffle: false, standings: true, board: 'side', lang: '', roundIds: ['r1', 'r2'] };
+const settings: Settings = { reveal: 'end', auto: 0, readyCheck: false, ready: 0, lead: 0, scoring: 'correct', timed: false, limit: 20, change: true, letters: false, shuffle: false, standings: true, board: 'side', lang: '', roundIds: ['r1', 'r2'] };
 const look = { qr: true, motion: true, lang: 'en', theme: 'forest', mode: 'dark' } as const;
 const all = (): boolean => true;
 const none = (): boolean => false;
@@ -463,7 +463,7 @@ test('rules that cannot matter any more are reported as frozen', () => {
   assert.equal(game.phase, 'reviewIntro');
   assert.equal(list(), 'timed,limit,change,shuffle,readyCheck,reveal');
   finish(game);
-  assert.equal(list(), 'timed,limit,change,shuffle,readyCheck,reveal,auto,standings,board,ready,lead');
+  assert.equal(list(), 'timed,limit,change,shuffle,readyCheck,reveal,auto,standings,board,ready,lead,letters');
   assert.deepEqual(g.frozen(g.newGame()), []);
 });
 
@@ -1209,4 +1209,16 @@ test('switching the ready check applies to the round on the screens', () => {
   assert.ok(game.check);
   g.setRules(game, { ...game.settings, readyCheck: false }, 0);
   assert.equal(game.check, null);
+});
+
+test('with the texts only on the presentation, a phone never gets them', () => {
+  const game = begin({ letters: true, reveal: 'now' });
+  step(game);
+  for (let i = 0; i < 2; i++) {
+    const { question } = g.phoneView(game, 'Ann');
+    assert.deepEqual([question?.options, question?.slots, question?.letters], [['', '', '', ''], 4, true]);
+    assert.deepEqual(g.tvView(game, quiz, settings, all, look).question?.options, ['a', 'b', 'c', 'd']);
+    if (!i) assert.ok(g.answer(game, 'Ann', 'q1', 3, 5));
+    step(game);
+  }
 });

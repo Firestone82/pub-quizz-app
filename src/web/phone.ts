@@ -251,13 +251,14 @@ function questionScreen(v: PhoneView): Node[] {
   const right = shown && mine === q.correct;
   const watching = v.tie && !v.tie.playing;
   const early = v.phase === 'preview';
+  const letters = q.letters ? ` letters n${q.slots}` : '';
   const fixed = !v.open || (mine !== undefined && !v.canChange);
   return [
     v.tie ? h('p', { class: 'place' }, h('span', {}, t.phone.tiebreak), h('span', {}, watching ? t.phone.tiePlayers(t.list(v.tie.names)) : t.phone.tieRule)) : placeLine(v) || h('span'),
     h('h2', { class: 'q' }, q.text, v.place?.worth ? [' ', h('span', { class: 'worth' }, t.points(v.place.worth))] : ''),
     ...(q.media && !shown ? [h('p', { class: 'media' }, t.phone.media[q.media])] : []),
-    early ? h('div', { class: 'opts' }, Array.from({ length: q.slots }, (_, i) => h('button', { type: 'button', disabled: true, class: `empty c${i}`, 'aria-label': LETTERS[i] })), dial(!!v.clock))
-    : h('div', { class: `opts${fixed ? ' closed' : ''}${shown ? ' shown' : ''}` }, q.options.map((o, i) => h('button', {
+    early ? h('div', { class: `opts${letters}` }, Array.from({ length: q.slots }, (_, i) => h('button', { type: 'button', disabled: true, class: `empty c${i}`, 'aria-label': LETTERS[i] })), dial(!!v.clock))
+    : h('div', { class: `opts${letters}${fixed ? ' closed' : ''}${shown ? ' shown' : ''}` }, q.options.map((o, i) => h('button', {
       type: 'button', disabled: fixed, class: `c${i}${mine === i ? ' mine' : ''}${wrong(q, i, mine) ? ' wrong' : ''}${q.correct === i ? ' right' : ''}`, 'aria-pressed': String(mine === i),
       onclick: () => {
         if (!v.key) return;
@@ -265,7 +266,7 @@ function questionScreen(v: PhoneView): Node[] {
         send({ t: 'answer', key: v.key, i });
         draw();
       },
-    }, h('b', {}, LETTERS[i]), h('span', {}, o), h('small', {}, shown && q.correct === i ? t.phone.markRight : wrong(q, i, mine) ? t.phone.markWrong : mine === i ? t.phone.markMine : '')))),
+    }, h('b', {}, LETTERS[i]), !q.letters && h('span', {}, o), h('small', {}, shown && q.correct === i ? t.phone.markRight : wrong(q, i, mine) ? t.phone.markWrong : mine === i ? t.phone.markMine : '')))),
     ...(shown && !watching ? [h('p', { class: `verdict ${right ? 'good' : mine === undefined ? '' : 'poor'}`, role: 'status' }, mine === undefined ? t.phone.noAnswer : right ? t.phone.right : t.phone.wrong)] : []),
     ...(shown && !v.tie ? [tally()] : []),
     ...(shown && q.explain ? [h('p', {}, q.explain)] : []),

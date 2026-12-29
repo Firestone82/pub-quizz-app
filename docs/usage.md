@@ -78,7 +78,7 @@ Every quiz has its own defaults, edited in the editor. Changes made in **Setting
 | Countdown before the question | Off, or 3 to 60 seconds. The question stays hidden until it ends; **Open now** skips the rest |
 | Countdown before the answers | Off, or the question shows first with empty boxes and the answers fill in on a click or after 3 to 60 seconds. The time for answering starts with the options |
 | Start of a round | At once, or once every player has confirmed on the phone to be ready |
-| Answers | Allow changing the answer, shuffle options, show answers automatically at once or after 2 to 30 seconds |
+| Answers | Allow changing the answer, show the texts of the answers only on the presentation and just A, B, C on the phones, shuffle options, show answers automatically at once or after 2 to 30 seconds |
 | Correct answers | At the end, after every round, or right after every question |
 | Standings on the presentation | Off, or shown with the correct answers: in the right panel or on full screen. After a round and at the end always on full screen |
 | Language of the quiz | Language of the presentation and the phones |

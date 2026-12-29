@@ -50,6 +50,8 @@ export interface Rules {
   limit: number;
   /** Whether an answer may be changed while the question is open. */
   change: boolean;
+  /** The phones show only the letters and colours of the options, their texts are on the presentation. */
+  letters: boolean;
   /** Shuffles the options of every question that does not opt out. */
   shuffle: boolean;
   /** Whether the presentation shows the running standings. They follow the correct answers, see `reveal`. */
@@ -264,6 +266,8 @@ export interface PhoneView {
     options: string[];
     /** How many options there are, known before the options themselves. */
     slots: number;
+    /** The texts of the options are only on the presentation, here they are empty. */
+    letters?: boolean;
     media?: 'image' | 'audio' | 'both';
     correct?: number;
     explain?: string;

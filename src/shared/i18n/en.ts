@@ -160,6 +160,7 @@ export const en = {
     lead: 'Countdown before the answers', leadHelp: 'The question shows first with empty boxes. The answers fill in when the countdown ends, and the time for answering starts with them.', leadWhen: 'Length of the countdown', leadClick: 'on click',
     answers: 'Answers',
     change: 'Allow changing the answer', changeHelp: 'While the question is open.', changeSpeedHelp: 'While the question is open. Points go by the last change.',
+    letters: 'Answer texts only on the presentation', lettersHelp: 'The phones show just coloured buttons with A, B, C.',
     shuffle: 'Shuffle options', shuffleHelp: 'The options come in random order, the same for everyone. Where the order matters, turn shuffling off for that question in the editor.',
     reveal: 'When to show correct answers',
     end: 'At the end', endHelp: 'You go through the answers together after the last question.',
