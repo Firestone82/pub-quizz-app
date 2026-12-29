@@ -2,15 +2,18 @@ import fs from 'node:fs';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import type { Report, ResultInfo } from '../shared/report';
 import type { Question } from '../shared/types';
 import { lang, t } from '../shared/i18n';
 import type { Mode, Theme } from '../shared/look';
 import { isMediaName } from '../shared/quiz';
 import { isLocal, sameOrigin } from './net';
+import { resultsCsv, resultsXlsx, separatorFor } from './results';
 import { mediaType, type Store } from './store';
 import adminPage from '../../build/admin.html';
 import editorPage from '../../build/editor.html';
 import phonePage from '../../build/phone.html';
+import resultsPage from '../../build/results.html';
 import tvPage from '../../build/tv.html';
 
 const MAX_JSON = 5_000_000;
@@ -22,9 +25,9 @@ class HttpError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-function reply(res: ServerResponse, status: number, type: string, body: string): void {
+function reply(res: ServerResponse, status: number, type: string, body: string | Buffer): void {
   res.writeHead(status, {
-    'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
+    'content-type': typeof body === 'string' ? `${type}; charset=utf-8` : type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
   });
   res.end(body);
@@ -77,6 +80,25 @@ async function sendMedia(store: Store, name: string, req: IncomingMessage, res: 
   await pipeline(fs.createReadStream(file, { start, end }), res);
 }
 
+/** Offers the reply as a file. Plain names are for the few clients that do not understand the other one. */
+function download(res: ServerResponse, name: string, plain: string): void {
+  const safe = encodeURIComponent(name.replace(/[\\/:*?"<>|\p{Cc}]/gu, '')).replace(/['()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
+  res.setHeader('content-disposition', `attachment; filename="${plain}"; filename*=UTF-8''${safe}`);
+}
+
+async function sendResults(r: Report, type: string, kind: string | null, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const day = new Date(r.startedAt).toLocaleDateString('sv');
+  if (type === 'xlsx') {
+    const file = Buffer.from(await resultsXlsx(r));
+    download(res, `${r.title} ${day}.xlsx`, `results-${day}.xlsx`);
+    return reply(res, 200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file);
+  }
+  const what = kind === 'questions' || kind === 'answers' ? kind : 'ranking';
+  download(res, `${r.title} ${day} ${t.results.csvNames[what]}.csv`, `results-${day}-${what}.csv`);
+  // The mark at the start makes Excel read it as UTF-8.
+  return reply(res, 200, 'text/csv', `\uFEFF${resultsCsv(r, what, separatorFor(req.headers['accept-language']))}`);
+}
+
 async function saveMedia(store: Store, original: string, req: IncomingMessage): Promise<string> {
   const name = store.mediaPath(original);
   if (!name) throw new HttpError(415, t.server.badType);
@@ -99,8 +121,10 @@ export interface Hooks {
   quizChanged: () => void;
   /** The question on stage, whose media the presentation may load. */
   onStage: () => Question | undefined;
-  /** The finished game as a table, null while it is still played. */
-  results: (languages?: string) => { title: string; csv: string } | null;
+  /** The game being played now, null when there is none. */
+  running: () => ResultInfo | null;
+  /** Results of a finished game, or those so far of the running one. */
+  result: (id: string) => Report | null;
   /** Language of the presentation and the phones. */
   lang: () => string;
 }
@@ -133,18 +157,24 @@ export function createHttp(store: Store, hooks: Hooks): http.Server {
     if (reading) {
       if (at === '/admin') return page(res, adminPage, store.config.theme, store.config.panel);
       if (at === '/editor') return page(res, editorPage, store.config.theme, store.config.panel);
+      if (at === '/results') return page(res, resultsPage, store.config.theme, store.config.panel);
       if (at === '/host') { res.writeHead(302, { location: '/admin' }).end(); return; }
       if (at === '/api/quizzes') return json(res, { quizzes: store.list(), active: store.config.file, motion: store.config.motion, theme: store.config.theme, mode: store.config.panel });
       if (at === '/api/results') {
-        const results = hooks.results(req.headers['accept-language']);
-        if (!results) throw new HttpError(409, t.server.noResults);
-        const day = new Date().toLocaleDateString('sv');
-        const name = `${results.title} ${day}.csv`.replace(/[\\/:*?"<>|]/g, '');
-        res.setHeader('content-disposition', `attachment; filename="results-${day}.csv"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`);
-        // The mark at the start makes Excel read it as UTF-8.
-        return reply(res, 200, 'text/csv', `\uFEFF${results.csv}`);
+        const running = hooks.running();
+        return json(res, { results: [...(running ? [running] : []), ...store.results().filter((r) => r.id !== running?.id)], motion: store.config.motion });
       }
       if (at.startsWith('/media/')) return sendMedia(store, decodeURIComponent(at.slice(7)), req, res);
+    }
+    const [, resultId = '', type = ''] = /^\/api\/results\/(\d+)(?:\.(csv|xlsx))?$/.exec(at) ?? [];
+    if (resultId && reading) {
+      const result = hooks.result(resultId);
+      if (!result) throw new HttpError(404, t.server.noResults);
+      return type ? sendResults(result, type, url.searchParams.get('kind'), req, res) : json(res, result);
+    }
+    if (resultId && req.method === 'DELETE') {
+      if (!store.removeResult(resultId)) throw new HttpError(404, t.server.noResults);
+      return json(res, {});
     }
     if (at === '/api/quizzes' && req.method === 'POST') {
       const { title, from } = (await readBody(req)) as { title?: unknown; from?: unknown };

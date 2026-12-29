@@ -12,6 +12,7 @@
 | --- | --- |
 | `http://localhost:3000/admin` | Runs the game, has the settings. Only on the laptop |
 | `http://localhost:3000/editor` | Edits quizzes. Only on the laptop |
+| `http://localhost:3000/results` | Results of all games, exports. Only on the laptop |
 | `http://localhost:3000/tv` | Presentation for the audience |
 | `http://<laptop address>:3000/` | Game on a phone, the QR code leads here |
 
@@ -37,11 +38,31 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 - **Tie at first place:** a tiebreak question decides, the fastest correct answer wins.
 - **Sound:** plays from the presentation. The browser allows it after one click into that window.
 - **Players:** click a name to change it, `Enter` or a click elsewhere keeps it and `Esc` does not. The bin removes one player, **Remove all** everybody.
-- **Export:** after the game, **Export the results** on the game page saves a table for Excel with the ranking and everybody's answers.
 - **Passing the game on:** before the game every phone has the QR code too, under the icon at the top. During the game it is there only when **Settings** keep the code on the presentation all the time. A player shows it to the next ones and they can do the same, so nobody has to queue at the screen. The code closes by itself when the next question comes.
-- **Results:** every phone shows the player's place and points, and who is just ahead and just behind.
+- **Results on the phones:** every phone shows the player's place and points, and who is just ahead and just behind.
 - **Lost phone:** it comes back by itself after waking up. The same name continues on another phone with all points.
 - **Closing the game:** `Ctrl+C` in the terminal. A game in progress is saved and continues after the next start.
+
+## Results
+
+The **Results** page keeps every finished game by itself, also after a new one starts. A running game is there too, with the questions closed so far. A cancelled game is not kept.
+
+- **Game** and **Round** at the top choose what is counted. With a round chosen, everything on the page, places included, is only about that round.
+- **Players:** the ranking with correct and wrong answers, average time and the fastest correct answer. Click a column to sort by it, click a player to see each of their answers, how long it took and what they changed it from. **Place after each round** opens how the player went up and down.
+- **Questions:** how many were right and how long it took on average, sorted as played or by difficulty or time. Click a question to see who picked what.
+- **Answers:** a table of all players and questions with their answers, times or points.
+
+Time counts from when the options appear. When an answer is changed, it counts to the last change.
+
+**Export** always has the whole game:
+
+| Format | Content |
+| --- | --- |
+| PDF | Ranking, then every round with its questions and everybody's answers |
+| Excel | Sheets **Overall** with the scoring of every round, **Rounds** with what each player answered in every round, **Questions**, and **All answers** ready for filtering |
+| CSV | One of three tables: ranking, questions, or all answers |
+
+The bin moves the results to `data/deleted/`.
 
 ## Settings
 
@@ -84,4 +105,5 @@ Changes save themselves. Drag rounds and questions to reorder them. Questions ar
 | `data/quizzes/` | Quizzes, one JSON file each |
 | `data/media/` | Pictures and sounds |
 | `data/config.json`, `data/game.json` | Settings and the game in progress, not in git |
-| `data/backup/`, `data/deleted/` | Backups made at start and deleted quizzes, not in git |
+| `data/results/` | Finished games, not in git |
+| `data/backup/`, `data/deleted/` | Backups made at start, deleted quizzes and results, not in git |

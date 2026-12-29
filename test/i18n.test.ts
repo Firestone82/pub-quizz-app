@@ -16,7 +16,7 @@ test('every language has the same texts', () => {
 });
 
 test('texts named in the pages exist in every language', () => {
-  for (const page of ['admin', 'editor', 'phone', 'tv']) {
+  for (const page of ['admin', 'editor', 'results', 'phone', 'tv']) {
     const html = fs.readFileSync(`src/web/${page}.html`, 'utf8');
     assert.ok(html.includes('<html lang="en">'), 'the server replaces exactly this');
     for (const [, path = ''] of html.matchAll(/data-t(?:-[a-z-]+)?="([^"]+)"/g)) {

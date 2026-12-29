@@ -16,6 +16,7 @@ const PATHS = {
   people: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 19.5a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.3',
   open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   chevron: 'm6 9 6 6 6-6',
+  download: 'M12 4v11M7 10.5l5 5 5-5M5 20h14',
   close: 'M6 6l12 12M18 6 6 18',
   stop: 'M6 6h12v12H6z',
   expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',

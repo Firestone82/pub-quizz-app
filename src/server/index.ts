@@ -12,8 +12,7 @@ import { cleanName, cleanRules, problems } from '../shared/quiz';
 import * as engine from './game';
 import { createHttp } from './http';
 import { addresses, isLocal, sameOrigin } from './net';
-import { resultsCsv, separatorFor } from './results';
-import { Store } from './store';
+import { infoOf, Store } from './store';
 
 const PING_MS = 2000;
 /** A sleeping phone never closes its socket, so silence has to count as a lost connection. */
@@ -168,6 +167,7 @@ function broadcast(): void {
 
 function changed(): void {
   store.saveGame(game);
+  if (game.phase === 'final') store.keepResult(game, quiz().title);
   broadcast();
   followSound();
 }
@@ -377,7 +377,8 @@ function onAdmin(sock: WebSocket): void {
 
 // ---------- server ----------
 const server = createHttp(store, { quizChanged: broadcast, onStage: () => engine.onStage(game)?.q, lang: quizLang,
-  results: (languages) => (game.phase === 'final' ? { title: quiz().title, csv: resultsCsv(game, quiz().title, separatorFor(languages)) } : null) });
+  running: () => (['lobby', 'final'].includes(game.phase) ? null : infoOf(engine.report(game, quiz().title, null))),
+  result: (id) => (id === String(game.startedAt) && !['lobby', 'final'].includes(game.phase) ? engine.report(game, quiz().title, null) : store.result(id)) });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
 server.on('upgrade', (req, socket, head) => {
   const at = (req.url ?? '').split('?')[0];
@@ -422,6 +423,7 @@ server.on('listening', () => {
   row(t.server.presentation, `${base}/tv`);
   row(t.server.editor, `${base}/editor`);
   quiz(); // settles which file is the active one
+  if (game.phase === 'final') store.keepResult(game, quiz().title);
   void refreshQr();
   followSound();
   for (const a of nets) row(t.server.phones, `${a.url}  (${a.name})`);
