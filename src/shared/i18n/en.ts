@@ -1,5 +1,6 @@
-const num = (n: number): string => n.toLocaleString('en');
-const count = (n: number, one: string, many: string): string => `${num(n)} ${n === 1 ? one : many}`;
+import { plurals } from '../plural';
+
+const { num, count } = plurals('en');
 const questions = (n: number): string => count(n, 'question', 'questions');
 const players = (n: number): string => count(n, 'player', 'players');
 const seconds = (n: number): string => count(n, 'second', 'seconds');

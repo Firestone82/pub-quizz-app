@@ -3,7 +3,7 @@
 [![Windows and Linux](https://img.shields.io/badge/app-Windows%20%7C%20Linux-5FA04E)](#run)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](docs/development.md)
 [![No install, no internet](https://img.shields.io/badge/runs-offline-0b3a28)](#run)
-[![Languages: English, Czech](https://img.shields.io/badge/languages-English%20%7C%20Czech-ffc83d)](docs/development.md#adding-a-language)
+[![Languages: English, Czech, Polish](https://img.shields.io/badge/languages-English%20%7C%20Czech%20%7C%20Polish-ffc83d)](docs/development.md#adding-a-language)
 [![Quizzes by AI agents](https://img.shields.io/badge/quizzes-agent%20ready-6b2f8a)](AGENTS.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0b3a28)](LICENSE)
 
@@ -62,7 +62,7 @@ The **Results** page keeps every finished game: the ranking, how each question w
 
 ### Settings
 
-The app is in English and Czech. **Settings** has one language for the app and one for the quiz, which the presentation and the phones use.
+The app is in English, Czech and Polish, and [another language](docs/development.md#adding-a-language) is one file to translate. **Settings** has one language for the app and one for the quiz, which the presentation and the phones use.
 
 It also has six colour themes. Light or dark is chosen separately for the audience and for the quizmaster.
 

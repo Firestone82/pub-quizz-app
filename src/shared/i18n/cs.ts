@@ -1,14 +1,14 @@
+import { plurals } from '../plural';
 import type { Messages } from './en';
 
-const num = (n: number): string => n.toLocaleString('cs');
-const count = (n: number, one: string, few: string, many: string): string => `${num(n)} ${n === 1 ? one : n > 1 && n < 5 ? few : many}`;
+const { count, word } = plurals('cs');
 const questions = (n: number): string => count(n, 'otázka', 'otázky', 'otázek');
 const players = (n: number): string => count(n, 'hráč', 'hráči', 'hráčů');
 const seconds = (n: number): string => count(n, 'sekunda', 'sekundy', 'sekund');
 const forSeconds = (n: number): string => count(n, 'sekundu', 'sekundy', 'sekund');
 const points = (n: number): string => count(n, 'bod', 'body', 'bodů');
 const rounds = (n: number): string => count(n, 'kolo', 'kola', 'kol');
-const are = (n: number): string => (n > 1 && n < 5 ? 'jsou' : 'je');
+const are = (n: number): string => word(n, 'je', 'jsou', 'je');
 
 export const cs: Messages = {
   locale: 'cs',
