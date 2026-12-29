@@ -981,7 +981,8 @@ export function adminView(g: Game, quiz: Quiz, online: (id: string) => boolean, 
     players: g.players.map((p) => ({
       id: p.id, name: p.name, online: online(p.id), ping: ping(p.id), answer: s?.given[p.id]?.i, ...(g.check && { ready: g.check.ready.includes(p.id) }),
       points: rows.get(p.id)?.points ?? 0, rank: rows.get(p.id)?.rank ?? 0,
-    })).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, t.locale)),
+      // Those the game waits for come first, so nobody has to look for them in a long list.
+    })).sort((a, b) => Number(!!a.ready) - Number(!!b.ready) || a.rank - b.rank || a.name.localeCompare(b.name, t.locale)),
     place: placeNow(g, s),
     question: s?.item.q,
     shown: !!s?.shown,

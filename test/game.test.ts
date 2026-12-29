@@ -1116,6 +1116,18 @@ test('a question shows its points when the game scores by question', () => {
   assert.deepEqual([worth('question'), worth('correct')], [[1, 1], [undefined, undefined]]);
 });
 
+test('players who are not ready are at the top of the game page while the game waits', () => {
+  const game = begin({ readyCheck: true }, ['Ann', 'Bob', 'Cid']);
+  const names = (): string[] => view(game).players.map((p) => p.name);
+  g.setReady(game, 'Ann', true);
+  assert.deepEqual(names(), ['Bob', 'Cid', 'Ann']);
+  g.setReady(game, 'Ann', false);
+  assert.deepEqual(names(), ['Ann', 'Bob', 'Cid']);
+  g.setReady(game, 'Ann', true);
+  step(game);
+  assert.deepEqual(names(), ['Ann', 'Bob', 'Cid'], 'by rank and name again');
+});
+
 test('a round waits until everybody is ready, or until the quizmaster goes on', () => {
   const game = begin({ readyCheck: true });
   assert.equal(game.phase, 'round');
@@ -1127,7 +1139,7 @@ test('a round waits until everybody is ready, or until the quizmaster goes on', 
   assert.equal(g.tick(game, all, 1000), false, 'Bob is not ready');
   const tv = g.tvView(game, quiz, settings, all, { ...look, waiting: true });
   assert.deepEqual([tv.phase, tv.check, tv.waiting], ['round', { ready: 1, of: 2 }, ['Bob']]);
-  assert.deepEqual(view(game).players.map((p) => p.ready), [true, false]);
+  assert.deepEqual(view(game).players.map((p) => [p.name, p.ready]), [['Bob', false], ['Ann', true]]);
   g.setReady(game, 'Bob', true);
   assert.ok(g.tick(game, all, 2000));
   assert.equal(game.phase, 'round', 'everybody sees for a while that all are ready');
