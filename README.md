@@ -32,8 +32,16 @@ npm start
 1. The game page opens by itself. Pick a quiz and its rounds.
 2. Click **Open presentation** and choose **On this computer**, then move that window to the TV or projector. If the TV has its own notebook, choose **On another device** and open the address there.
 3. Players scan the QR code and enter a name. Every phone can show the code to the next players before the game starts.
-4. Click **Start game**, then go on with the big button, `→` or a slide clicker.
-5. At the end every phone shows its place and who is just ahead and just behind. The **Results** page keeps every finished game with all answers and times, and exports it to PDF, Excel or CSV.
+4. Click **Start game**, then go on with the big button, `→` or a slide clicker. **Show results** puts the results so far on the presentation for a break.
+5. At the end every phone shows its place and who is just ahead and just behind. If there is time left, go on with extra rounds and the points carry over.
+
+### Results
+
+The **Results** page keeps every finished game: the ranking, how each question went, and who answered what and how fast. Export it to PDF, Excel or CSV.
+
+![Results page with the ranking of the players](docs/images/results-page.jpg)
+
+### Settings
 
 The app is in English and Czech. **Settings** has one language for the app and one for the quiz, which the presentation and the phones use.
 
@@ -41,7 +49,7 @@ It also has six colour themes. Light or dark is chosen separately for the audien
 
 ![The six colour themes, dark and light](docs/images/themes.jpg)
 
-Scoring, time limits, when answers are shown and what to do when phones cannot connect: [docs/usage.md](docs/usage.md).
+Scoring, time limits, countdowns, when answers and standings are shown, and what to do when phones cannot connect: [docs/usage.md](docs/usage.md).
 
 ## Create a quiz
 
