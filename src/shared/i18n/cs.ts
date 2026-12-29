@@ -477,6 +477,7 @@ export const cs: Messages = {
     noNetwork: 'Počítač není připojený k žádné síti.',
     wsl: 'Pozor: hra běží ve WSL a telefony se na ni nedostanou. Spusť ji přímo ve Windows.',
     stop: 'Ukončíš ho klávesami Ctrl+C. Rozehraná hra se ukládá.',
+    close: 'Okno zavřeš klávesou Enter.',
     configUnreadable: 'Nastavení hry nejde načíst, použiju výchozí.',
     cannotAdopt: (file) => `Soubor ${file} nejde převzít:`,
     configUnsaved: 'Nastavení se nepodařilo uložit:',
