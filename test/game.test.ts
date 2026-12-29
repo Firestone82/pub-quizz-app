@@ -1255,3 +1255,35 @@ test('the final ranking on a phone has five places with the player among them', 
   const near = (n: string): string | undefined => g.phoneView(game, n).near?.map((r) => (r.me ? `(${r.name})` : r.name)).join('');
   assert.deepEqual(names.map(near), ['(A)BCDE', 'A(B)CDE', 'AB(C)DE', 'BC(D)EF', 'CD(E)FG', 'DE(F)GH', 'DEF(G)H', 'DEFG(H)']);
 });
+
+test('players can be ready before the game, which only the quizmaster starts', () => {
+  const lobby = (): g.Game => {
+    const game = g.newGame();
+    for (const n of ['Ann', 'Bob']) g.join(game, n, n, none);
+    g.readyInLobby(game, true);
+    return game;
+  };
+  const rules = { ...settings, readyCheck: true };
+  let game = lobby();
+  assert.equal(g.phoneView(game, 'Ann').ready, false);
+  assert.ok(g.setReady(game, 'Ann', true));
+  g.readyInLobby(game, true);
+  const tv = g.tvView(game, quiz, rules, all, { ...look, waiting: true });
+  assert.deepEqual([tv.phase, tv.check, tv.waiting, tv.players.map((p) => p.ready)], ['lobby', { ready: 1, of: 2 }, undefined, [true, false]]);
+  assert.equal(g.askReady(game, false, 0), false);
+  assert.ok(g.start(game, quiz, rules));
+  assert.deepEqual(game.check?.ready, ['Ann'], 'only Bob has to confirm for the first round');
+
+  game = lobby();
+  for (const id of ['Ann', 'Bob']) g.setReady(game, id, true);
+  g.tick(game, all, 0);
+  step(game);
+  assert.equal(g.tick(game, all, 9000), false);
+  assert.equal(game.phase, 'lobby', 'more players may be on their way');
+  assert.ok(g.start(game, quiz, rules));
+  assert.deepEqual([game.phase, game.check], ['round', null], 'nobody confirms twice');
+
+  game = lobby();
+  g.readyInLobby(game, false);
+  assert.equal(g.phoneView(game, 'Ann').ready, undefined);
+});

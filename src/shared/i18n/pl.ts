@@ -157,7 +157,7 @@ export const pl: Messages = {
     timed: 'Limit czasu', timedHelp: 'Po upływie czasu odpowiedzi zostają zablokowane.',
     lockAfter: 'Zablokuj za',
     ready: 'Odliczanie przed pytaniem', readyHelp: 'Prezentacja i telefony najpierw odliczają, a pytanie pozostaje do tego czasu ukryte.', readyFor: 'Długość odliczania',
-    roundStart: 'Początek rundy', readyCheck: 'Czekaj, aż wszyscy będą gotowi', readyCheckHelp: 'Gracze potwierdzają to na telefonach przed każdą rundą, a pierwsze pytanie pojawia się potem samo. Zawsze możesz iść dalej bez czekania.',
+    roundStart: 'Początek rundy', readyCheck: 'Czekaj, aż wszyscy będą gotowi', readyCheckHelp: 'Gracze potwierdzają to na telefonach przed grą i przed każdą rundą. Pierwsze pytanie rundy pojawia się potem samo. Zawsze możesz kontynuować bez czekania.',
     lead: 'Odliczanie przed odpowiedziami', leadHelp: 'Najpierw pojawia się pytanie z pustymi polami. Odpowiedzi wypełniają je po odliczaniu i dopiero wtedy rusza czas na odpowiedź.', leadWhen: 'Długość odliczania', leadClick: 'kliknięciem',
     answers: 'Odpowiedzi',
     change: 'Pozwól zmieniać odpowiedź', changeHelp: 'Dopóki pytanie jest otwarte.', changeSpeedHelp: 'Dopóki pytanie jest otwarte. Punkty liczą się według ostatniej zmiany.',

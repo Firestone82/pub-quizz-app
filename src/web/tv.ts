@@ -1,4 +1,4 @@
-import type { FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
+import type { Check, FromTv, RankRow, Sound, ToTv, TvView } from '../shared/types';
 import { LETTERS, limitOf } from '../shared/quiz';
 import { lang, t } from '../shared/i18n';
 import { $, Countdown, calm, dial, fadeDial, glide, h, paint, pop, showDial, useLang } from './dom';
@@ -214,11 +214,13 @@ function verdict(v: TvView): (Node | string | undefined | false)[] {
   ];
 }
 
+const readyText = (c: Check): string => (c.ready === c.of ? t.tv.allReady : t.tv.readyCount(c.ready, c.of));
+
 function stage(v: TvView): Node {
   switch (v.phase) {
     case 'lobby': return h('div', { class: 'crowd' }, h('h1', {}, v.title),
-      h('div', { class: 'chips' }, v.players.map((p) => h('span', { class: p.online ? '' : 'away' }, p.name))),
-      h('p', {}, v.players.length ? t.tv.inGame(v.players.length) : t.tv.waiting),
+      h('div', { class: 'chips' }, v.players.map((p) => h('span', { class: `${p.online ? '' : 'away'}${p.ready ? ' ready' : ''}` }, p.ready !== undefined && h('i'), p.name))),
+      h('p', {}, !v.players.length ? t.tv.waiting : v.check ? readyText(v.check) : t.tv.inGame(v.players.length)),
       h('p', {}, summary(v)));
     case 'round': {
       const { round = '', of = 0, roundNo = 1, roundOf = 1 } = v.place ?? {};
@@ -379,7 +381,7 @@ function draw(v: TvView): void {
   const count = !!answering && !['lobby', 'final'].includes(v.phase);
   const answers = asking || shown || v.phase === 'review';
   $('count').hidden = !count;
-  $('countText').textContent = check ? check.ready === check.of ? t.tv.allReady : t.tv.readyCount(check.ready, check.of) : !answers ? t.tv.inGame(answering) : answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
+  $('countText').textContent = check ? readyText(check) : !answers ? t.tv.inGame(answering) : answered === answering ? t.tv.everybody : t.tv.answered(answered, answering);
   $('beer').style.transform = `translateY(${106 * (1 - (check ? check.ready / Math.max(1, check.of) : !answers ? 0 : answering ? answered / answering : 0))}px)`;
   $('waiting').hidden = !waiting;
   $('waiting').textContent = waiting ? t.tv.waitingFor(t.list(waiting)) : '';

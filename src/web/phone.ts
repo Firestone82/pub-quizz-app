@@ -301,7 +301,7 @@ function screen(v: PhoneView): Node[] {
       h('div', { class: 'ticket' }, h('p', {}, t.phone.inGame), h('h1', {}, v.name),
         h('button', { type: 'button', 'aria-label': t.phone.rename, onclick: () => leave('') }, icon('pencil'))),
       cheersButton(),
-      h('p', { class: 'soon' }, t.phone.lobby)];
+      readyButton(v) || h('p', { class: 'soon' }, t.phone.lobby)];
     case 'round': return [h('div', { class: 'mid center' },
       h('p', {}, t.phone.roundOf(v.place?.roundNo ?? 1, v.place?.roundOf ?? 1)),
       h('div', { class: 'badge', 'aria-hidden': 'true' }, v.place?.roundNo),

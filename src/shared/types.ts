@@ -209,7 +209,8 @@ export interface TvView {
   /** Summary of the rules, shown while people are joining. */
   settings: Settings;
   counts: { rounds: number; questions: number };
-  players: { name: string; online: boolean }[];
+  /** `ready` is set only while everybody is asked to confirm it. */
+  players: { name: string; online: boolean; ready?: boolean }[];
   place?: Place;
   answered: number;
   answering: number;

@@ -157,7 +157,7 @@ export const en = {
     timed: 'Time limit', timedHelp: 'Answers lock when time runs out.',
     lockAfter: 'Lock after',
     ready: 'Countdown before the question', readyHelp: 'The presentation and the phones count down first, the question stays hidden until then.', readyFor: 'Length of the countdown',
-    roundStart: 'Start of a round', readyCheck: 'Wait until everybody is ready', readyCheckHelp: 'Players confirm it on their phones before every round and the first question then comes by itself. You can always go on without waiting.',
+    roundStart: 'Start of a round', readyCheck: 'Wait until everybody is ready', readyCheckHelp: 'Players confirm it on their phones before the game and before every round. The first question of the round then comes by itself. You can always go on without waiting.',
     lead: 'Countdown before the answers', leadHelp: 'The question shows first with empty boxes. The answers fill in when the countdown ends, and the time for answering starts with them.', leadWhen: 'Length of the countdown', leadClick: 'on click',
     answers: 'Answers',
     change: 'Allow changing the answer', changeHelp: 'While the question is open.', changeSpeedHelp: 'While the question is open. Points go by the last change.',
