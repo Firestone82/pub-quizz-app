@@ -12,11 +12,13 @@ A pub quiz that runs on one laptop. Players join from their phones over local Wi
 
 ## Run
 
-Download the app from [Releases](https://github.com/Firestone82/pub-quizz-app/releases). There is nothing to install.
+**[Download for Windows](https://github.com/Firestone82/pub-quizz-app/releases/latest/download/QuizApp-windows.zip)** · **[Download for Linux](https://github.com/Firestone82/pub-quizz-app/releases/latest/download/QuizApp-linux.tar.gz)**
 
-- **Windows:** unzip the whole `windows.zip` and double-click `QuizApp.exe`. The app is not signed, so Windows may warn about it: click **More info**, then **Run anyway**.
-- **Linux:** unpack `linux.tar.gz` and run `./QuizApp` in a terminal.
-- **Anything else**, such as a Mac: `node.zip` needs [Node.js](https://nodejs.org/) 18 or newer. Run `node dist/quiz.cjs` in its folder.
+There is nothing to install. The links lead to the latest version, older ones are in [Releases](https://github.com/Firestone82/pub-quizz-app/releases).
+
+- **Windows:** unzip the whole download and double-click `QuizApp.exe`. The app is not signed, so Windows may warn about it: click **More info**, then **Run anyway**.
+- **Linux:** unpack the download and run `./QuizApp` in a terminal.
+- **Anything else**, such as a Mac: [QuizApp-node.zip](https://github.com/Firestone82/pub-quizz-app/releases/latest/download/QuizApp-node.zip) needs [Node.js](https://nodejs.org/) 18 or newer. Run `node dist/quiz.cjs` in its folder.
 
 The game opens in your browser and runs until you close its window. Quizzes, settings and results are in the `data` folder next to the app. To move to a newer version, copy that folder over the new one.
 
