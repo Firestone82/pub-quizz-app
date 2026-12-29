@@ -53,7 +53,7 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'try' }}
+      TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -67,28 +67,27 @@ jobs:
         with:
           path: packed
           merge-multiple: true
+      # Without the version in their names, the links in the README always lead to the latest release.
       - name: Pack
         run: |
           mkdir QuizApp
           git archive HEAD start.cmd data docs/usage.md docs/images | tar -x -C QuizApp
           cp -r dist QuizApp/
-          zip -r "QuizApp-$TAG-node.zip" QuizApp
-          mv packed/QuizApp-windows.zip "QuizApp-$TAG-windows.zip"
-          mv packed/QuizApp-linux.tar.gz "QuizApp-$TAG-linux.tar.gz"
+          zip -r packed/QuizApp-node.zip QuizApp
           # The program has to be right inside, not in another archive.
-          unzip -l "QuizApp-$TAG-windows.zip" QuizApp/QuizApp.exe
-          tar -tvf "QuizApp-$TAG-linux.tar.gz" QuizApp/QuizApp
-          unzip -l "QuizApp-$TAG-node.zip" QuizApp/dist/quiz.cjs
+          unzip -l packed/QuizApp-windows.zip QuizApp/QuizApp.exe
+          tar -tvf packed/QuizApp-linux.tar.gz QuizApp/QuizApp
+          unzip -l packed/QuizApp-node.zip QuizApp/dist/quiz.cjs
       - name: Publish
         if: github.ref_type == 'tag'
         run: |
           cat > notes.md <<'EOF'
           | Download | For | Start |
           | --- | --- | --- |
-          | `windows.zip` | Windows 10 and 11, 64-bit | Unzip it all and double-click `QuizApp.exe` |
-          | `linux.tar.gz` | Linux, 64-bit | Unpack it and run `./QuizApp` in a terminal |
-          | `node.zip` | Any system with [Node.js](https://nodejs.org/) 18 or newer | Unzip and double-click `start.cmd`, or run `node dist/quiz.cjs` |
+          | `QuizApp-windows.zip` | Windows 10 and 11, 64-bit | Unzip it all and double-click `QuizApp.exe` |
+          | `QuizApp-linux.tar.gz` | Linux, 64-bit | Unpack it and run `./QuizApp` in a terminal |
+          | `QuizApp-node.zip` | Any system with [Node.js](https://nodejs.org/) 18 or newer | Unzip and double-click `start.cmd`, or run `node dist/quiz.cjs` |
 
           To move from an older version, copy its `data` folder over the new one.
           EOF
-          gh release create "$TAG" QuizApp-"$TAG"-* --title "QuizApp $TAG" --generate-notes --notes-file notes.md
+          gh release create "$TAG" packed/* --title "QuizApp $TAG" --generate-notes --notes-file notes.md
