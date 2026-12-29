@@ -36,15 +36,16 @@ GitHub Actions runs the checks and publishes a release with a zip that starts wi
 | `src/server/index.ts` | WebSockets, commands from the game page, timers |
 | `src/server/http.ts` | Pages, media, the API of the editor |
 | `src/server/store.ts` | Quizzes, settings and the saved game on disk |
-| `src/web/` | Pages in plain TypeScript: `admin`, `editor`, `tv`, `phone` |
-| `src/shared/` | Types, checks and texts used by both sides |
+| `src/web/` | Pages in plain TypeScript: `admin`, `editor`, `results`, `tv`, `phone` |
+| `src/server/results.ts` | Excel and CSV exports of the results |
+| `src/shared/` | Types, checks and texts used by both sides. `report.ts` has the statistics, `pdf.ts` the PDF, which the browser makes |
 | `scripts/build.mjs` | Puts each page into one HTML file and all of it into `dist/quiz.cjs` |
 | `scripts/check-quiz.mjs` | Checks quiz files |
-| `test/` | Tests of the game, the storage and the languages |
+| `test/` | Tests of the game, the storage, the results and the languages |
 
 The server holds the whole state. After every change it sends each screen its complete view, and the page redraws what differs. `adminView`, `tvView` and `phoneView` in `game.ts` decide what each screen may know. The correct answer must not leave them for a phone or the presentation before it is revealed.
 
-The game page and the editor answer only on `localhost`. Phones and the presentation are open to the network.
+The game page, the editor and the results answer only on `localhost`. Phones and the presentation are open to the network.
 
 ## Adding a language
 

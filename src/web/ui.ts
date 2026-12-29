@@ -3,10 +3,10 @@ import { glide, h } from './dom';
 import { t } from '../shared/i18n';
 import { icon } from './icons';
 
-export type Tab = 'admin' | 'editor' | 'settings';
+export type Tab = 'admin' | 'editor' | 'results' | 'settings';
 
-const TABS: [Tab, 'game' | 'editor' | 'settings', string][] = [
-  ['admin', 'game', '/admin#game'], ['editor', 'editor', '/editor'], ['settings', 'settings', '/admin#settings'],
+const TABS: [Tab, 'game' | 'editor' | 'results' | 'settings', string][] = [
+  ['admin', 'game', '/admin#game'], ['editor', 'editor', '/editor'], ['results', 'results', '/results'], ['settings', 'settings', '/admin#settings'],
 ];
 
 /** Tabs switch within the same window. `leave` may first finish what is in progress. */

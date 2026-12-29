@@ -272,7 +272,7 @@ function final(v: AdminView): Node[] {
     h('p', { class: 'muted' }, best.length > 1 ? t.admin.sharedWin : t.admin.winner),
     h('h2', {}, best.length ? t.list(best.map((p) => p.name)) : t.admin.noPoints),
     ...(v.tie ? [h('div', { class: 'row' }, v.tie.left ? h('button', { type: 'button', class: 'btn gold', onclick: (e: Event) => void send({ t: 'tiebreak' }, e.currentTarget as HTMLElement) }, t.admin.playTie) : t.admin.noTie)] : []),
-    h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/results', download: '' }, t.admin.export.button), h('span', { class: 'muted' }, t.admin.export.help)),
+    h('div', { class: 'row' }, h('a', { class: 'btn', id: 'seeResults', href: '/results' }, t.admin.seeResults), h('span', { class: 'muted' }, t.admin.seeResultsHelp)),
   ];
 }
 

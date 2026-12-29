@@ -5,7 +5,9 @@ import type { Config, Quiz, QuizFile, Rules } from '../shared/types';
 import { DEFAULT_LANG, isLang, setLang, t } from '../shared/i18n';
 import { isMode, isTheme } from '../shared/look';
 import { cleanQuiz, cleanRules } from '../shared/quiz';
-import { cleanSettings, newGame, type Game } from './game';
+import { cleanSettings, newGame, report, type Game } from './game';
+import type { Report, ResultInfo } from '../shared/report';
+import { ranked } from '../shared/report';
 
 export const newId = (): string => randomUUID().slice(0, 8);
 
@@ -42,12 +44,21 @@ export const DEFAULT_CONFIG: Config = {
   file: '', rules: {}, rounds: {}, qr: 'button', waiting: true, motion: true, theme: 'forest', show: 'dark', panel: 'light', lang: DEFAULT_LANG, volume: 100, url: '',
 };
 
+/** A finished game as it is kept for the results. */
+interface Kept { title: string; endedAt: number; game: Game }
+
 /** A quiz exported to one file together with its pictures and sounds. */
 interface Bundle { format: 'quiz-app'; quiz: Quiz; media: Record<string, string> }
+
+export const infoOf = (r: Report): ResultInfo => ({
+  id: r.id, title: r.title, startedAt: r.startedAt, live: r.endedAt === null, players: r.players.length,
+  winners: r.endedAt === null ? [] : ranked(r).filter((p) => p.rank === 1 && p.points > 0).map((p) => p.name),
+});
 
 export class Store {
   readonly mediaDir: string;
   private readonly quizDir: string;
+  private readonly resultDir: string;
   private readonly gameFile: string;
   private readonly configFile: string;
   private gameTimer: NodeJS.Timeout | null = null;
@@ -59,6 +70,7 @@ export class Store {
   constructor(readonly dir: string) {
     this.mediaDir = path.join(dir, 'media');
     this.quizDir = path.join(dir, 'quizzes');
+    this.resultDir = path.join(dir, 'results');
     this.gameFile = path.join(dir, 'game.json');
     this.configFile = path.join(dir, 'config.json');
     fs.mkdirSync(this.mediaDir, { recursive: true });
@@ -220,7 +232,10 @@ export class Store {
   loadGame(): Game {
     try {
       const g = readJson(this.gameFile) as Game | undefined;
-      if (g && Array.isArray(g.players) && Array.isArray(g.items)) return { ...newGame(), ...g, settings: cleanSettings(g.settings) };
+      if (g && Array.isArray(g.players) && Array.isArray(g.items)) {
+        // Games started by an older version do not know when it was.
+        return { ...newGame(), ...g, startedAt: g.startedAt || (g.phase === 'lobby' ? 0 : Date.now()), settings: cleanSettings(g.settings) };
+      }
     } catch {
       console.warn(t.server.gameUnreadable);
     }
@@ -240,6 +255,62 @@ export class Store {
     } catch (e) {
       console.error(t.server.gameUnsaved, (e as Error).message);
     }
+  }
+
+  // ---------- results ----------
+  private kept(id: string): Kept | null {
+    if (!/^\d+$/.test(id)) return null;
+    try {
+      const raw = readJson(path.join(this.resultDir, `${id}.json`)) as Kept | undefined;
+      if (!raw || !Array.isArray(raw.game?.items) || !Array.isArray(raw.game.players)) return null;
+      return { ...raw, game: { ...newGame(), ...raw.game, settings: cleanSettings(raw.game.settings) } };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Keeps a finished game. Called again whenever something in it changes, such as a name or the winner of a tiebreak. */
+  keepResult(game: Game, title: string, now = Date.now()): void {
+    // When everybody is removed after the game, it is to make room for the next one.
+    if (!game.players.length || !game.items.length) return;
+    const id = String(game.startedAt);
+    const before = this.kept(id);
+    const same = before?.game.items.length === game.items.length ? before : null;
+    // Those who come after the end are waiting for the next game.
+    const played = (id: string): boolean => Object.values(game.answers).some((given) => given[id]);
+    const players = same ? game.players.filter((p) => played(p.id) || same.game.players.some((x) => x.id === p.id || x.name === p.name)) : game.players;
+    const kept: Kept = { title, endedAt: same?.endedAt ?? now, game: { ...game, players, auto: null } };
+    if (JSON.stringify(before?.game) === JSON.stringify({ ...newGame(), ...kept.game }) && before?.title === title) return;
+    try {
+      fs.mkdirSync(this.resultDir, { recursive: true });
+      writeJson(path.join(this.resultDir, `${id}.json`), kept);
+    } catch (e) {
+      console.error(t.server.resultsUnsaved, (e as Error).message);
+    }
+  }
+
+  result(id: string): Report | null {
+    const kept = this.kept(id);
+    return kept && report(kept.game, kept.title, kept.endedAt);
+  }
+
+  /** Games played so far, the latest first. */
+  results(): ResultInfo[] {
+    if (!fs.existsSync(this.resultDir)) return [];
+    return fs.readdirSync(this.resultDir).flatMap((file) => {
+      const r = file.endsWith('.json') ? this.result(file.slice(0, -5)) : null;
+      return r ? [infoOf(r)] : [];
+    }).sort((a, b) => b.startedAt - a.startedAt);
+  }
+
+  /** Moves the results aside, like a deleted quiz. */
+  removeResult(id: string): boolean {
+    const from = path.join(this.resultDir, `${id}.json`);
+    if (!/^\d+$/.test(id) || !fs.existsSync(from)) return false;
+    const to = path.join(this.dir, 'deleted');
+    fs.mkdirSync(to, { recursive: true });
+    fs.renameSync(from, path.join(to, `results-${id}.json`));
+    return true;
   }
 
   // ---------- media ----------

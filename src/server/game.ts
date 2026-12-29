@@ -3,6 +3,7 @@ import type {
   AdminView, Clock, Phase, PhoneView, Place, Question, Quiz, RankRow, Rules, Settings, TvView,
 } from '../shared/types';
 import { t, type Messages } from '../shared/i18n';
+import type { Report } from '../shared/report';
 import { boardOf, BASE_RULES, cleanRules, limitOf, problems } from '../shared/quiz';
 
 export interface Player {
@@ -11,7 +12,7 @@ export interface Player {
   /** Name the phone still has, when it was renamed while away. */
   was?: string;
 }
-export interface Answer { i: number; ms: number }
+export interface Answer { i: number; ms: number; /** Options picked before, when the answer was changed. */ was?: number[] }
 
 /** One question in the running game. It is a copy, so edits made meanwhile cannot break the game. */
 export interface Item {
@@ -61,6 +62,10 @@ export interface Game {
   /** Tiebreak questions already asked and questions that were withdrawn: none of them may come again. */
   usedTie: string[];
   champion: string | null;
+  /** Tiebreaks already decided, for the results. */
+  ties: Pick<Tie, 'ids' | 'item' | 'answers' | 'winner'>[];
+  /** When the game started. The results are kept under it. */
+  startedAt: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = { ...BASE_RULES, roundIds: [] };
@@ -68,7 +73,7 @@ export const DEFAULT_SETTINGS: Settings = { ...BASE_RULES, roundIds: [] };
 export function newGame(players: Player[] = [], settings: Settings = DEFAULT_SETTINGS): Game {
   return {
     phase: 'lobby', settings, players, items: [], index: 0, answers: {}, openedAt: 0, extra: 0, pausedAt: null, auto: null, summary: null,
-    review: { from: 0, index: 0, shown: false }, tie: null, results: false, usedTie: [], champion: null,
+    review: { from: 0, index: 0, shown: false }, tie: null, results: false, usedTie: [], champion: null, ties: [], startedAt: 0,
   };
 }
 
@@ -100,12 +105,12 @@ function itemsOf(quiz: Quiz, roundId: string, shuffle: boolean, random: Random =
   }));
 }
 
-export function start(g: Game, quiz: Quiz, raw: Settings, random: Random = Math.random): boolean {
+export function start(g: Game, quiz: Quiz, raw: Settings, random: Random = Math.random, now = Date.now()): boolean {
   if (g.phase !== 'lobby') return false;
   const settings = cleanSettings(raw);
   const items = quiz.rounds.filter((r) => settings.roundIds.includes(r.id)).flatMap((r) => itemsOf(quiz, r.id, settings.shuffle, random));
   if (!items.length) return false;
-  Object.assign(g, newGame(g.players, settings), { items, phase: 'round' });
+  Object.assign(g, newGame(g.players, settings), { items, phase: 'round', startedAt: now });
   return true;
 }
 
@@ -394,6 +399,7 @@ export function withdraw(g: Game, quiz: Quiz, now: number): boolean {
   g.pausedAt = null;
   if (g.tie) {
     // It is among the used ones already, so another one takes its place while there is any.
+    g.ties = g.ties.filter((x) => x.item.q.id !== id);
     g.tie = null;
     g.champion = null;
     g.phase = 'final';
@@ -599,7 +605,8 @@ export function answer(g: Game, playerId: string, questionId: string, i: number,
   const given = (g.answers[questionId] ??= {});
   if (given[playerId] && !canChange(g)) return false;
   // Tapping the same option again must not make the answer look slower.
-  if (given[playerId]?.i !== i) given[playerId] = { i, ms: time(g, now) - g.openedAt };
+  const before = given[playerId];
+  if (before?.i !== i) given[playerId] = { i, ms: time(g, now) - g.openedAt, ...(before && { was: [...(before.was ?? []), before.i] }) };
   return true;
 }
 
@@ -685,6 +692,7 @@ function finishTie(g: Game): void {
   tie.done = true;
   tie.winner = right[0]?.[0] ?? null;
   g.champion = tie.winner;
+  g.ties.push({ ids: tie.ids, item: tie.item, answers: tie.answers, winner: tie.winner });
 }
 
 const same = (a: string, b: string): boolean => a.localeCompare(b, t.locale, { sensitivity: 'accent' }) === 0;
@@ -725,13 +733,15 @@ export function join(
 
 function rename(g: Game, from: string, to: string): void {
   for (const p of g.players) if (p.id === from) p.id = to;
-  for (const given of [...Object.values(g.answers), ...(g.tie ? [g.tie.answers] : [])]) {
+  // The open tiebreak shares its answers with the list of the decided ones.
+  for (const given of new Set([...Object.values(g.answers), ...[g.tie, ...g.ties].flatMap((x) => (x ? [x.answers] : []))])) {
     const a = given[from];
     if (a) { given[to] = a; delete given[from]; }
   }
-  if (g.tie) {
-    g.tie.ids = g.tie.ids.map((x) => (x === from ? to : x));
-    if (g.tie.winner === from) g.tie.winner = to;
+  for (const tie of [g.tie, ...g.ties]) {
+    if (!tie) continue;
+    tie.ids = tie.ids.map((x) => (x === from ? to : x));
+    if (tie.winner === from) tie.winner = to;
   }
   if (g.champion === from) g.champion = to;
 }
@@ -749,6 +759,11 @@ export function removePlayer(g: Game, id: string): void {
   g.players = g.players.filter((p) => p.id !== id);
   for (const given of Object.values(g.answers)) delete given[id];
   if (g.tie) g.tie.ids = g.tie.ids.filter((x) => x !== id);
+  for (const tie of g.ties) {
+    tie.ids = tie.ids.filter((x) => x !== id);
+    delete tie.answers[id];
+    if (tie.winner === id) tie.winner = null;
+  }
   if (g.champion === id) g.champion = null;
 }
 
@@ -764,6 +779,26 @@ const placeOf = (g: Game, index: number): Place | undefined => {
     ...(g.settings.scoring === 'question' && { worth: worth(it) }),
   };
 };
+
+/** Everything the results page and the exports need. Questions that are still open or have not been asked are left out. */
+export function report(g: Game, title: string, endedAt: number | null): Report {
+  const over = !!g.tie || g.phase === 'final';
+  const closed = g.items.filter((_, i) => over || i < g.index || (i === g.index && !['round', 'ready', 'preview', 'question'].includes(g.phase)));
+  const limit = limitOf(g.settings);
+  return {
+    id: String(g.startedAt), title, startedAt: g.startedAt, endedAt, total: g.items.length, scoring: g.settings.scoring, champion: g.champion,
+    players: g.players.map(({ id, name }) => ({ id, name })),
+    rounds: [...new Map(closed.map((it) => [it.roundId, { id: it.roundId, title: it.round || t.untitledRound }])).values()],
+    questions: closed.map((it, i) => ({
+      id: it.q.id, roundId: it.roundId, no: i + 1, text: it.q.text, options: it.q.options, correct: it.q.correct,
+      ...(it.q.explain && { explain: it.q.explain }), ...(it.q.image && { image: it.q.image }),
+      ...((it.limit ?? limit) > 0 && { limit: it.limit ?? limit }),
+      ...(g.settings.scoring === 'question' && { worth: worth(it) }),
+      answers: Object.fromEntries(Object.entries(g.answers[it.q.id] ?? {}).map(([id, a]) => [id, { ...a, points: pointsFor(g, it, a) }])),
+    })),
+    ties: g.ties.map(({ ids, item: { q }, answers, winner }) => ({ text: q.text, options: q.options, correct: q.correct, ids, answers, winner })),
+  };
+}
 
 /** The question on stage now, whichever phase it is, and whether its answer may be seen. */
 function stage(g: Game): { item: Item; shown: boolean; given: Record<string, Answer>; index: number } | null {
