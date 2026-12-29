@@ -1,6 +1,6 @@
 {
   "name": "quiz-app",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Pub quiz that runs on one laptop and is played from phones over local Wi-Fi",
   "engines": {
