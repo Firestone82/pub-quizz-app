@@ -47,6 +47,8 @@ Another port: `npm start -- 8080`. When a port is taken, the game tries the next
 
 The **Results** page keeps every finished game by itself, also after a new one starts. A running game is there too, with the questions closed so far. A cancelled game is not kept.
 
+![Results page](images/results-page.jpg)
+
 - **Game** and **Round** at the top choose what is counted. With a round chosen, everything on the page, places included, is only about that round.
 - **Players:** the ranking with correct and wrong answers, average time and the fastest correct answer. Click a column to sort by it, click a player to see each of their answers, how long it took and what they changed it from. **Place after each round** opens how the player went up and down.
 - **Questions:** how many were right and how long it took on average, sorted as played or by difficulty or time. Click a question to see who picked what.
