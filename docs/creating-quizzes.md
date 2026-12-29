@@ -106,4 +106,4 @@ Set `lang` to the language of the questions, so that the presentation matches th
 | `shuffle` | Whether options are shuffled |
 | `standings` | Whether the standings are shown, always together with the correct answers |
 | `board` | Where they are: at the `side` or over the `full` screen. Only with `reveal` set to `now`, otherwise always over the full screen |
-| `lang` | Language of the presentation and the phones: `en`, `cs`, or empty for the language of the app |
+| `lang` | Language of the presentation and the phones: `en`, `cs`, `pl`, or empty for the language of the app |
